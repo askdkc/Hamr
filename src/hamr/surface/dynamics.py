@@ -27,17 +27,23 @@ def frames(
     gravity=(0.0, -9.81, 0.0),
     sphere=None,
     damping=0.16,
+    rest_strength=0.0,
+    guides_only=False,
 ):
     if not (
         2 <= count <= 120 and 12 <= fps <= 120 and 1 <= substeps <= 12 and 2 <= iterations <= 24
     ):
         raise ValueError("unsupported motion budget")
-    if p.strands.shape[0] * p.strands.shape[1] * count > 20_000_000:
+    if guides_only and np.prod(p.sim_guides.shape[:2]) * count > 4_000_000:
+        raise ValueError("motion cache exceeds 4 million guide control points")
+    if not guides_only and p.strands.shape[0] * p.strands.shape[1] * count > 20_000_000:
         raise ValueError("motion packet series exceeds 20 million render control points")
     if not all(
         len(v) == 3 and all(math.isfinite(x) and abs(x) <= 40 for x in v) for v in (wind, gravity)
     ):
         raise ValueError("expected finite acceleration triples up to 40 m/s^2")
+    if not 0 <= rest_strength <= 1:
+        raise ValueError("rest strength must be in [0, 1]")
     if not 0 <= damping < 1:
         raise ValueError("invalid guide damping")
     center = radius = None
@@ -66,13 +72,16 @@ def frames(
             if len(a):
                 lengths = np.linalg.norm(rest[:, a] - rest[:, b], axis=-1)
                 groups.append((a, b, lengths, compliance / dt**2))
-    yield p
+    yield p.sim_guides if guides_only else p
     for frame in range(1, count):
         for sub in range(substeps):
             prev = x.copy()
             phase = ((frame - 1) * substeps + sub) * dt
             accel = np.asarray(gravity) + np.asarray(wind) * math.sin(2 * math.pi * 1.25 * phase)
             x += speed * dt + accel * dt * dt * inv_mass[None, :, None]
+            # Per-second fraction restored before distance and contact projection.
+            if rest_strength:
+                x += (rest - x) * (1 - (1 - rest_strength) ** dt)
             x[:, :2] = rest[:, :2]
             lambdas = [np.zeros_like(target) for _, _, target, _ in groups]
             for _ in range(iterations):
@@ -97,6 +106,9 @@ def frames(
             raise ValueError("nonfinite guide state")
         sim = p.sim_guides.copy()
         sim[..., :3] = x
+        if guides_only:
+            yield sim
+            continue
         strands = p.strands.copy()
         strands[..., :3] += (x - rest)[p.render_parent]
         yield replace(p, sim_guides=sim, strands=strands)
@@ -106,6 +118,7 @@ def run(args):
     if args.motion_op != "simulate":
         raise ValueError("unsupported motion operation")
     _, p, path = groom_ir.verified(args.groom)
+    compact = getattr(args, "guides_only", False)
     process = frames(
         p,
         count=args.frames,
@@ -115,6 +128,9 @@ def run(args):
         gravity=args.gravity,
         wind=args.wind,
         sphere=args.sphere,
+        rest_strength=args.rest_strength,
+        damping=args.damping,
+        guides_only=compact,
     )
     first = next(process)
     args.out.mkdir(parents=True, exist_ok=False)
@@ -127,13 +143,44 @@ def run(args):
         "wind": args.wind,
         "gravity": args.gravity,
         "sphere": args.sphere,
+        "rest_strength": args.rest_strength,
+        "damping": args.damping,
         "frames": [],
         "scope": "guide-only CPU XPBD; no cloth coupling, self-contact or native GPU solving",
     }
+
+    def lengths(guides):
+        return np.linalg.norm(np.diff(guides[..., :3], axis=1), axis=-1).sum(axis=1)
+
+    initial = lengths(p.sim_guides)
+    if compact:
+        data["version"] = "astrally.guide-motion/1"
+        data["shape"] = [args.frames, *p.sim_guides.shape[:2], 3]
+        offsets = np.empty(data["shape"], dtype="<f4")
     for idx, g in enumerate(_prepend(first, process)):
-        f = args.out / f"f{idx:04}.asgroom"
-        groom_ir.write_packet(f, g)
-        data["frames"].append({"file": f.name, "sha256": sha256(f)})
+        entry = {}
+        if compact:
+            guides = g
+            offsets[idx] = guides[..., :3] - p.sim_guides[..., :3]
+            root_error = np.linalg.norm(offsets[idx, :, 0], axis=-1)
+        else:
+            guides = g.sim_guides
+            f = args.out / f"f{idx:04}.asgroom"
+            groom_ir.write_packet(f, g)
+            entry = dict(file=f.name, sha256=sha256(f))
+            root_error = np.linalg.norm(g.strands[:, 0, :3] - first.strands[:, 0, :3], axis=-1)
+        data["frames"].append(
+            dict(
+                **entry,
+                max_root_error_m=float(root_error.max()),
+                max_guide_length_drift=float(np.max(np.abs(lengths(guides) / initial - 1))),
+            )
+        )
+    if compact:
+        cache = args.out / "guide-offsets.f32"
+        with cache.open("xb") as stream:
+            offsets.tofile(stream)
+        data["offsets_sha256"] = sha256(cache)
     (args.out / "motion.json").write_text(json.dumps(data, indent=2) + "\n")
     return data
 
@@ -166,4 +213,9 @@ def register(ops: argparse._SubParsersAction) -> None:
     p.add_argument("--wind", type=float, nargs=3, default=[0.8, 0.0, 0.0])
     p.add_argument("--gravity", type=float, nargs=3, default=[0.0, -9.81, 0.0])
     p.add_argument("--sphere", type=float, nargs=4)
+    p.add_argument("--rest-strength", type=float, default=0.0)
+    p.add_argument("--damping", type=float, default=0.16)
+    p.add_argument(
+        "--guides-only", action="store_true", help="Store only guide offsets for Blender"
+    )
     p.set_defaults(func=cli)

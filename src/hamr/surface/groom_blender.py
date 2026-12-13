@@ -13,6 +13,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from hamr.surface.fibers import parameter  # noqa: E402
 from hamr.surface.groom_ir import lod, read_packet  # noqa: E402
 
 
@@ -27,6 +28,7 @@ def add_curves(scene, name, packet, ids, parents=None, material=None, visible=Tr
     g.add_curves([points] * count)
     g.position_data.foreach_set("vector", np.ascontiguousarray(packet[..., :3]).ravel())
     attribute(g, "radius", "FLOAT", "POINT", packet[..., 3])
+    attribute(g, "root_to_tip", "FLOAT", "POINT", parameter(packet[..., :3]).astype(np.float32))
     attribute(g, "astrally_id_bits", "INT", "CURVE", ids.view(np.int32))
     if parents is not None:
         attribute(g, "astrally_parent_id_bits", "INT", "CURVE", parents.view(np.int32))
@@ -57,6 +59,58 @@ def hair_material(profile, model):
         bsdf.inputs["Aspect Ratio"].default_value = 0.83
     mat.node_tree.links.new(bsdf.outputs[0], output.inputs["Surface"])
     return mat
+
+
+def apply_scalp(obj, scalp, selected, packet):
+    if not scalp:
+        return
+    path = Path(scalp["path"])
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != scalp["sha256"]:
+        raise ValueError("changed root attributes")
+    fields = scalp["fields"]
+    data = np.frombuffer(payload, "<f4").reshape(len(packet.strands), len(fields))[selected]
+    for name, column in zip(fields, data.T, strict=True):
+        if name in ("part", "triangle"):
+            attribute(obj.data, name, "INT", "CURVE", column.astype(np.int32))
+        else:
+            attribute(obj.data, name, "FLOAT", "CURVE", column)
+    guide = packet.render_parent[selected]
+    attribute(obj.data, "clump_id", "INT", "CURVE", packet.sim_ids[guide].view(np.int32))
+    tree = obj.data.materials[0].node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_HAIR_PRINCIPLED")
+    bsdf.parametrization = "MELANIN"
+    bsdf.location = (360, 0)
+    tree.nodes.get("Material Output").location = (680, 0)
+
+    def source(name, y):
+        node = tree.nodes.new("ShaderNodeAttribute")
+        node.attribute_name = name
+        node.location = (-800, y)
+        return node.outputs["Fac"]
+
+    def op(kind, a, b, x, y):
+        node = tree.nodes.new("ShaderNodeMath")
+        node.operation = kind
+        node.location = (x, y)
+        tree.links.new(a, node.inputs[0])
+        if isinstance(b, (int, float)):
+            node.inputs[1].default_value = b
+        else:
+            tree.links.new(b, node.inputs[1])
+        return node.outputs[0]
+
+    along = source("root_to_tip", 400)
+    for name, y in (("melanin", 150), ("roughness", -250)):
+        start = source(name, y)
+        change = op("SUBTRACT", start, scalp["tip_" + name], -590, y)
+        amount = op("MULTIPLY", change, along, -380, y)
+        value = op("SUBTRACT", start, amount, -170, y)
+        if name == "roughness":
+            loss = op("MULTIPLY", source("wetness", -540), -0.55, -380, -540)
+            scale = op("ADD", loss, 1.0, -170, -540)
+            value = op("MULTIPLY", value, scale, 40, y)
+        tree.links.new(value, bsdf.inputs[name.title()])
 
 
 def point_at(obj, target):
@@ -105,6 +159,11 @@ def main():
         data.sim_ids[data.render_parent[chosen]],
         hair_material(options["profile"], hue),
     )
+    apply_scalp(g, options.get("scalp"), chosen, data)
+    if options.get("motion"):
+        from hamr.surface import groom_motion_blender
+
+        offsets = groom_motion_blender.bind(scene, data, chosen, options)
     g["groom_sha256"] = options["sha256"]
     camera_data = bpy.data.cameras.new("Matched ortho camera")
     camera_data.type = "ORTHO"
@@ -130,7 +189,24 @@ def main():
         source.location = center + np.asarray(shift) * width
         point_at(source, center)
     scene["groom_packet_sha256"] = options["sha256"]
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "groom.blend"), check_existing=False)
+    saved = str(dest / "groom.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=saved, check_existing=False)
+    bpy.ops.wm.open_mainfile(filepath=saved, load_ui=False, use_scripts=False)
+    curves = bpy.context.scene.objects["Render strands"].data
+    if len(curves.curves) != len(chosen) or "root_to_tip" not in curves.attributes:
+        raise ValueError("missing editable groom data after reopen")
+    if options.get("scalp"):
+        mat = curves.materials[0]
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_HAIR_PRINCIPLED")
+        if (
+            bsdf.model != hue
+            or not bsdf.inputs["Melanin"].is_linked
+            or not bsdf.inputs["Roughness"].is_linked
+            or any(name not in curves.attributes for name in options["scalp"]["fields"])
+        ):
+            raise ValueError("scalp map binding lost after reopen")
+    if options.get("motion"):
+        groom_motion_blender.check(dest, data, chosen, offsets)
 
 
 if __name__ == "__main__":

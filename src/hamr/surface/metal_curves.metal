@@ -196,6 +196,33 @@ CurveHit next_fibre(thread intersector<curve_data>& it, primitive_acceleration_s
     return hit;
 }
 
+// Independent, repeatable paths. Keep the same samples through a shot for
+// the same pixel, subpixel and strand. No frame-dependent reseeding.
+float random_unit(thread uint& state) {
+    state = state * 747796405u + 2891336453u;
+    uint v = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (float(((v >> 22u) ^ v) >> 9u) + .5f) * (1.f / 8388608.f);
+}
+
+// Power-cosine proposals around forward transmission and reflection, plus
+// a uniform sphere for full support. Evaluate the mixture PDF in sr^-1.
+float3 sample_fibre(Fibre g, float3 at, float3 wo, float roughness,
+                    thread uint& rng, thread float& pdf) {
+    float3 radial=at-g.center;
+    radial-=dot(radial,g.tangent)*g.tangent;
+    float3 n=length_squared(radial)>1e-18f ? normalize(radial) : fallback_side(g.tangent);
+    float3 forward=-wo, specular=reflect(forward,n);
+    float power=clamp(1.f/(roughness*roughness),1.f,64.f);
+    float choose=random_unit(rng), u=random_unit(rng), phi=TAU*random_unit(rng);
+    float3 axis=choose<.6f ? forward : specular;
+    float3 x=fallback_side(axis), y=cross(axis,x);
+    float z=choose<.2f ? (2.f*u-1.f) : pow(u,1.f/(1.f+power));
+    float3 wi=normalize(z*axis+cos_from_sin(z)*(cos(phi)*x+sin(phi)*y));
+    pdf=.2f/(4.f*PI)+.4f*(power+1.f)/TAU*
+        (pow(max(0.f,dot(wi,forward)),power)+pow(max(0.f,dot(wi,specular)),power));
+    return wi;
+}
+
 kernel void astrally_curve_rt(
     primitive_acceleration_structure scene [[buffer(0)]],
     const device packed_float3* points [[buffer(1)]],
@@ -274,6 +301,34 @@ kernel void astrally_curve_rt(
                         indirect+=shade(f,second,wi,-w,hair,15u)*shade(g,at,w,front,hair,mask);
                     }
                     light+=indirect*(4.f*PI/float(count));
+                }
+                if (mode==3u) {
+                    float3 indirect=0.f;
+                    for (uint k=0;k<count;++k) {
+                        uint rng=(pixel*1597334677u)^(id*3812015801u)^
+                                 ((x+y*axis)*2798796415u)^(k*2246822519u);
+                        Fibre f=g;
+                        float3 point=at, wo=front, weight=1.f;
+                        uint owner=id;
+                        for (uint depth=0;depth<4u;++depth) {
+                            float pdf;
+                            float3 w=sample_fibre(f,point,wo,hair.roughTiltAspect.x,rng,pdf);
+                            auto h=next_fibre(tester,scene,point,w,owner,f.radius,strandIDs,extent);
+                            if (h.type!=intersection_type::curve || strandIDs[h.primitive_id]==owner)
+                                break;
+                            // shade() already returns a directional density.
+                            weight*=shade(f,point,w,wo,hair,depth==0u ? mask : 15u)/pdf;
+                            if (all(weight==float3(0))) break;
+                            owner=strandIDs[h.primitive_id];
+                            point+=w*h.distance;
+                            wo=-w;
+                            f=curve_at(h.primitive_id,h.curve_parameter,points,starts,radii,cam.cubicBasis);
+                            auto shadow=next_fibre(tester,scene,point,wi,owner,f.radius,strandIDs,extent);
+                            if (shadow.type!=intersection_type::curve)
+                                indirect+=weight*shade(f,point,wi,wo,hair,15u);
+                        }
+                    }
+                    light+=indirect/float(count);
                 }
             }
             accumulated += light*hair.incidentPower.w;

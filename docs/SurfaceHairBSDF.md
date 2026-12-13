@@ -42,8 +42,8 @@ affects the PNG but not the recorded scene-linear output.
   rough transmission integral, exact elliptical intersection and full cuticle
   treatments.
 - Both use the same opaque first-curve intersection, area-coverage samples
-  and guide deformation. There is no strand-to-strand shadowing or
-  multiple-fibre scattering. The PNG uses a simple sRGB display transfer and
+  and guide deformation. The default direct mode skips strand visibility.
+  See the optional transport modes below. The PNG uses a simple sRGB display transfer and
   highlight clipping; `radiance.rgba32le` stores four little-endian float32
   values per pixel (linear RGB and fractional curve coverage, rows top-down).
 - The GPU also integrates the same scattering evaluator over 49,152
@@ -75,13 +75,23 @@ from another illuminated strand using fixed equal-solid-angle sphere
 quadrature. This is separate from the higher-order *inside one fibre* lobe.
 `direct` remains the default for compatibility. Proof JSON records the executed
 kernel mode and ray count. Match geometry, camera, light and display controls
-before comparing the three modes, and compare raw linear RGB rather than
-display brightness when testing energy.
+before comparing modes. Use raw linear RGB for energy tests. For compatibility
+the `hair_model` in proof.json names the single-fibre evaluator, including
+its historical `-direct` suffix. Read `hair.configuration.transport` for
+the actual transport mode.
 
-This is an opaque visibility approximation for the directional light, one
-inter-strand bounce, no refraction of shadow rays, no sampled environment or
-MIS and no claim of convergence, Pixar parity or energy conservation of the
-integrator. Dense fibres may make opaque visibility too dark. The
+The `path` mode adds up to four inter-strand bounces. It samples a mixture
+of forward and reflected power-cosine proposals (40% each) and a uniform
+sphere (20%). Each step divides the directional scattering density by the
+full mixture PDF. A visibility ray at the new hit tests direct light.
+The GPU budget counts maximum depth × primary rays × paths per hit and
+rejects more than 134,217,728 continuation steps. For example, use 512 ×
+512, 4 coverage samples and 32 paths. The seed is a function of pixel,
+subpixel, strand ID and path number. The result can still be noisy.
+
+These modes use opaque directional visibility. They omit refraction of
+shadow rays and sampled environment lighting. The integrator has no
+convergence or energy conservation guarantee. Dense fibres may make opaque visibility too dark. The
 per-fibre energy audit is not a validation of subsequent bounces. Compare
 isolated strand (no indirect) and blocked neighbouring-strand controls before
 interpreting a dense groom; compare visibility-only against one-bounce to

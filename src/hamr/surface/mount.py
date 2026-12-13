@@ -12,7 +12,7 @@ from pathlib import Path
 from hamr.blender_bridge.runner import resolve_blender
 from hamr.movie.project import fingerprint, read_json, sha256
 
-from . import groom_ir
+from . import groom_ir, scalp
 
 
 def frame_inputs(run, mapping, frame, initial_sha):
@@ -96,6 +96,7 @@ def assemble(
         "origin_blender_m": list(origin),
         "lod": lod,
         "profile": profile["profile"],
+        "scalp": scalp.control(groom, profile),
         "fiber_model": model,
         "contact": contact,
     }

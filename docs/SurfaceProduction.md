@@ -197,3 +197,7 @@ still be evaluated separately. `--render` requires Metal and makes body-only
 and fitted views at 0°, 45° and 90°; those inspection settings are not saved
 into the output master. These are standalone shoulder plates, not automatic
 fitting of the rest of a costume or merging with a previous atlas build.
+
+## Fibre construction and inspection
+
+See [Fiber production](FiberProduction.md) for the shared diagnostic script, mapped scalp guides, live cloth attachments, Cycles Metal comparisons and experimental angular reflection fit.

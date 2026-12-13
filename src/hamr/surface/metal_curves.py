@@ -31,7 +31,7 @@ NO_HIT = 0xFFFFFFFF
 
 HAIR_CONFIG = struct.Struct("<16f4I")
 HAIR_MODELS = ("chiang", "huang-inspired")
-TRANSPORT = ("direct", "shadow", "one-bounce")
+TRANSPORT = ("direct", "shadow", "one-bounce", "path")
 LOBE_MASKS = {"all": 15, "r": 1, "tt": 2, "trt": 4, "tail": 8}
 BSDF_GRID = (9, 192, 256, 4)
 
@@ -95,7 +95,7 @@ class HairStyle:
             HAIR_MODELS.index(self.model) + 1,
             LOBE_MASKS[self.lobes],
             TRANSPORT.index(self.transport),
-            self.transport_rays if self.transport == "one-bounce" else 0,
+            self.transport_rays if self.transport in {"one-bounce", "path"} else 0,
         )
 
 
@@ -389,8 +389,10 @@ def render_strands(
                 raise RuntimeError("native hair linear readback or evidence mismatch")
             if proof.get("transport_mode") != TRANSPORT.index(hair.transport) or proof.get(
                 "sphere_rays_per_primary_hit"
-            ) != (hair.transport_rays if hair.transport == "one-bounce" else 0):
+            ) != (hair.transport_rays if hair.transport in {"one-bounce", "path"} else 0):
                 raise RuntimeError("native hair transport proof mismatched its input")
+            if hair.transport == "path" and proof.get("max_inter_fibre_bounces") != 4:
+                raise RuntimeError("missing curve path depth evidence")
             raw = np.frombuffer(optical_bytes, dtype="<f4").reshape(-1, 4)
             if (
                 not np.isfinite(raw).all()
@@ -426,6 +428,7 @@ def render_strands(
                     "direct": "one-light first-fibre scattering, no visibility or bounces",
                     "shadow": "direct with opaque directional curve visibility",
                     "one-bounce": "one additional inter-strand bounce with opaque visibility",
+                    "path": "up to four importance-sampled inter-strand bounces, opaque visibility",
                 }[hair.transport]
             ),
             strand_count=n,

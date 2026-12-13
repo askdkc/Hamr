@@ -98,7 +98,8 @@ def compare(native: Path, scene_dir: Path, out: Path, samples: int) -> dict:
     combined.paste(b, (width, 0))
     d = ImageDraw.Draw(combined)
     d.text((12, height + 9), f"Cycles {result['cycles_material_model']} | single directional light")
-    d.text((width + 12, height + 9), f"Metal {evidence['hair_model']} | same view")
+    mode = hair.get("transport", "direct")
+    d.text((width + 12, height + 9), f"Metal {hair['model']} / {mode} | same view")
     combined.save(out / "Astrally-Hair-Scattering-Comparison.png")
     ma, mb = (np.max(q, axis=2) >= 3.0 for q in (aa, bb))
     union = ma | mb

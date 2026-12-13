@@ -79,6 +79,9 @@ def main():
         raise ValueError(f"Cycles {n.model} lacks {sorted(mandatory - enabled_inputs)}")
     for socket in n.inputs:
         if socket.enabled and socket.name in authored:
+            # Isolate constant reference controls from painted root attributes.
+            for link in list(socket.links):
+                n.id_data.links.remove(link)
             socket.default_value = authored[socket.name]
     for obj in list(scene.objects):
         if obj.type == "LIGHT":
@@ -97,10 +100,11 @@ def main():
     scene.cycles.samples = request["cycles_samples"]
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False
-    scene.cycles.max_bounces = 1
+    depth = {"one-bounce": 1, "path": 4}.get(h.get("transport"), 0)
+    scene.cycles.max_bounces = max(1, depth)
     scene.cycles.diffuse_bounces = 0
-    scene.cycles.glossy_bounces = 0
-    scene.cycles.transmission_bounces = 0
+    scene.cycles.glossy_bounces = depth
+    scene.cycles.transmission_bounces = depth
     scene.render.film_transparent = False
     scene.render.resolution_x, scene.render.resolution_y = request["dimensions"]
     scene.render.resolution_percentage = 100
@@ -121,13 +125,15 @@ def main():
         "cycles_material_model": n.model,
         "blender_version": bpy.app.version_string,
         "cycles_samples": request["cycles_samples"],
+        "cycles_glossy_transmission_limit": depth,
+        "native_transport": h.get("transport", "direct"),
         "elapsed_wall_seconds": monotonic() - start,
         "strand_count": strands,
         "packet_sha256": request["packet_sha256"],
         "dimensions": request["dimensions"],
         "matching": "nominal directional light and camera; not a photometric calibration",
         "limitations": [
-            "Cycles shadow visibility is not disabled; Metal direct preview has no self-shadowing",
+            "Cycles uses its own visibility. Metal indirect modes use opaque shadow rays.",
             "Cycles Huang does not expose the native ellipse roll or separate radial roughness",
             "Cycles radius/end-cap and transmission handling differ from native "
             f"{request['native_primitive']}",

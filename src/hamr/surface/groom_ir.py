@@ -17,7 +17,7 @@ import numpy as np
 
 MAGIC = b"ASGROOM1"
 HEADER = struct.Struct("<8s4I")
-MAX_POINTS = 12_000_000
+MAX_POINTS = 14_000_000
 LOD_COUNTS = {"near": 1, "mid": 4, "far": 16}
 GOLD = (math.sqrt(5) - 1) / 2
 
@@ -290,8 +290,26 @@ def build(args):
 
         row = get(args.template)
     profile = normalize_profile(row)
-    custom = _read(args.guides)["positions_m"] if args.guides else None
-    packet = generate(profile, args.styles, args.sim_guides, args.strands, custom, args.phase)
+    pin = sha256(args.guides) if args.guides else None
+    custom = _read(args.guides) if args.guides else {}
+    if args.guides and sha256(args.guides) != pin:
+        raise ValueError("authored guides changed during load")
+    if "scalp" in custom:
+        from . import scalp
+
+        packet, maps, patch = scalp.generate(
+            profile,
+            custom["positions_m"],
+            custom["scalp"],
+            args.sim_guides,
+            args.strands,
+            args.phase,
+        )
+    else:
+        positions = custom["positions_m"] if args.guides else None
+        packet = generate(
+            profile, args.styles, args.sim_guides, args.strands, positions, args.phase
+        )
     args.out.mkdir(parents=True, exist_ok=False)
     packet_path = args.out / "groom.astrgroom"
     write_packet(packet_path, packet)
@@ -300,7 +318,7 @@ def build(args):
         profile=profile,
         source_sha256=(sha256(args.profile) if args.profile else None),
         catalog_row_sha256=(fingerprint(row) if getattr(args, "template", None) else None),
-        authored_guides_sha256=sha256(args.guides) if args.guides else None,
+        authored_guides_sha256=pin,
         phase=args.phase,
         units="metres",
         axes="right-up-toward",
@@ -308,6 +326,8 @@ def build(args):
         sha256=sha256(packet_path),
         **_stats(packet),
     )
+    if "scalp" in custom:
+        manifest["scalp"] = scalp.store(args.out, maps, patch)
     _save(args.out / "groom.json", manifest)
     return manifest
 
@@ -325,15 +345,68 @@ def verified(directory):
     )
     packet = read_packet(path)
     _check(all(manifest.get(k) == v for k, v in _stats(packet).items()), "groom manifest mismatch")
+    if "scalp" in manifest:
+        from . import scalp
+
+        scalp.control(directory, manifest)
     return manifest, packet, path
+
+
+def guide_offsets(packet, digest, control):
+    """Verify the compact cache in both the CLI and the Blender process."""
+    import hashlib
+
+    frames = control["frames"]
+    fps = control["fps"]
+    _check(
+        control["version"] == "astrally.guide-motion/1"
+        and control["source_sha256"] == digest
+        and type(fps) is int
+        and 12 <= fps <= 120
+        and isinstance(frames, list)
+        and 2 <= len(frames) <= 120,
+        "expected --guides-only motion for this groom",
+    )
+    shape = (len(frames), *packet.sim_guides.shape[:2], 3)
+    file = Path(control["path"])
+    _check(
+        list(shape) == control["shape"]
+        and math.prod(shape) <= 12_000_000
+        and file.stat().st_size == math.prod(shape) * 4,
+        "invalid guide cache shape or length",
+    )
+    data = file.read_bytes()
+    _check(
+        hashlib.sha256(data).hexdigest() == control["offsets_sha256"], "guide cache digest mismatch"
+    )
+    offsets = np.frombuffer(data, dtype="<f4").reshape(shape)
+    _check(
+        np.isfinite(offsets).all()
+        and abs(offsets).max() <= 1000
+        and not offsets[0].any()
+        and not offsets[:, :, :2].any(),
+        "invalid initial pose or moving guide roots",
+    )
+    return offsets
 
 
 def blender(args):
     from hamr.blender_bridge.runner import resolve_blender
     from hamr.movie.project import sha256
 
+    from . import fibers, scalp
+
     manifest, packet, path = verified(args.groom)
     tier = tier_for_distance(args.projected_width) if args.projected_width is not None else args.lod
+    trace = None
+    if getattr(args, "projected_widths", None):
+        trace = fibers.shot_lod(args.projected_widths, [80, 200, 800])
+        tier = "near" if trace["locked"] == "macro" else trace["locked"]
+    motion = None
+    if getattr(args, "motion", None):
+        motion = _read(args.motion / "motion.json")
+        motion["path"] = str((args.motion / "guide-offsets.f32").resolve())
+        guide_offsets(packet, manifest["sha256"], motion)
     args.out.mkdir(parents=True, exist_ok=False)
     points = packet.strands[lod(packet, tier)]
     low, high = points[..., :3].min(axis=(0, 1)), points[..., :3].max(axis=(0, 1))
@@ -345,7 +418,11 @@ def blender(args):
         model=args.model,
         framing=framing,
         profile=manifest["profile"],
+        scalp=scalp.control(args.groom, manifest),
+        projected_lod=trace,
     )
+    if motion:
+        control["motion"] = motion
     _save(args.out / "worker.json", control)
     worker = Path(__file__).with_name("groom_blender.py")
     python_root = worker.parents[2]
@@ -365,7 +442,9 @@ def blender(args):
         str(args.out.resolve()),
     ]
     with (args.out / "build.log").open("xb") as log:
-        result = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+        result = subprocess.run(
+            command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=600 if motion else 120
+        )
     _check(result.returncode == 0, f"Blender curve worker failed; see {args.out / 'build.log'}")
     scene = args.out / "groom.blend"
     scene_pin = sha256(scene)
@@ -380,7 +459,7 @@ def blender(args):
         ),
         width=768,
         height=768,
-        fps=12,
+        fps=motion["fps"] if motion else 12,
         pivot=framing["center"],
         yaw=[0.0],
     )
@@ -391,6 +470,7 @@ def blender(args):
         curve_count=len(points),
         model=args.model,
         lod=tier,
+        **({"motion": _read(args.out / "motion-check.json")} if motion else {}),
     )
 
 
@@ -490,6 +570,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     scene.add_argument("groom", type=Path)
     scene.add_argument("out", type=Path)
     scene.add_argument("--model", choices=("CHIANG", "HUANG"), default="CHIANG")
+    scene.add_argument("--motion", type=Path, help="Embed a motion simulate --guides-only cache")
     scene.add_argument("--lod", choices=tuple(LOD_COUNTS), default="near")
-    scene.add_argument("--projected-width", type=float)
+    projection = scene.add_mutually_exclusive_group()
+    projection.add_argument("--projected-width", type=float)
+    projection.add_argument(
+        "--projected-widths",
+        type=float,
+        nargs="+",
+        help="Lock nested strands to the largest projected patch in the shot",
+    )
     scene.add_argument("--samples", type=int, choices=range(1, 65), default=12)

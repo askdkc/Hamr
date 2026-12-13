@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from hamr.surface.groom_blender import add_curves, hair_material  # noqa: E402
+from hamr.surface.groom_blender import add_curves, apply_scalp, hair_material  # noqa: E402
 from hamr.surface.groom_ir import lod, read_packet  # noqa: E402
 
 
@@ -84,6 +84,7 @@ def run(control):
         packet.sim_ids[packet.render_parent[selected]],
         mat,
     )
+    apply_scalp(obj, job.get("scalp"), selected, packet)
     obj["groom_sha256"] = pin
     name = obj.name
     scene.render.engine = "CYCLES"

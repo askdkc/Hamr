@@ -13,6 +13,7 @@ from . import (
     compare,
     contact_review,
     dynamics,
+    fiber_cli,
     garment_backing,
     garment_mesher,
     garments,
@@ -112,6 +113,7 @@ def register(parsers: argparse._SubParsersAction) -> None:
     compare.register(ops)
     contact_review.register(ops)
     dynamics.register(ops)
+    fiber_cli.register(ops)
     groom_ir.register(ops)
     hair_cloth.register(ops)
     garments.register(ops)

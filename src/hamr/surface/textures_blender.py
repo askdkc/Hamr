@@ -49,9 +49,39 @@ def texture_branch(mat, job):
         ("roughness", "Roughness"),
         ("metallic", "Metallic"),
         ("sheen", "Sheen Weight"),
+        ("opacity", "Alpha"),
+        ("transmission", "Transmission Weight"),
     ):
         if kind in maps:
             g.put(substrate.inputs[socket], maps[kind])
+
+    def modulate(name, signal, amount):
+        socket = substrate.inputs[name]
+        initial = socket.links[0].from_socket if socket.is_linked else socket.default_value
+        g.put(socket, g.math("MINIMUM", g.add(initial, g.mul(signal, amount)), 1.0))
+
+    if "direction" in maps:
+        # Single-channel orientation in turns, measured relative to the UV tangent.
+        tangent = substrate.inputs["Tangent"]
+        if not tangent.is_linked:
+            direction = g.node("ShaderNodeTangent", "Pattern grain")
+            direction.direction_type = "UV_MAP"
+            direction.uv_map = uv.uv_map
+            g.put(tangent, direction.outputs[0])
+        g.put(substrate.inputs["Anisotropic Rotation"], maps["direction"])
+    if "fuzz_density" in maps:
+        weight = substrate.inputs["Sheen Weight"]
+        original = weight.links[0].from_socket if weight.is_linked else weight.default_value
+        g.put(weight, g.mul(original, maps["fuzz_density"]))
+    if "wear" in maps:
+        modulate("Roughness", maps["wear"], 0.25)
+    if "strain" in maps:
+        name = (
+            "Anisotropic IOR Level"
+            if "Anisotropic IOR Level" in substrate.inputs
+            else "Anisotropic"
+        )
+        modulate(name, maps["strain"], 0.2)
     if "thread_mask" in maps:
         g.put(group.nodes["Pattern-controlled backing / thread"].inputs[0], maps["thread_mask"])
     normal_input = substrate.inputs["Normal"]

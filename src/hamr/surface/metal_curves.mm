@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
                             (hair.flags[0]==1 || hair.flags[0]==2) && hair.flags[1]>=1 && hair.flags[1]<=15 &&
                             hair.sigmaEta[3]>1.f && hair.roughTiltAspect[3]>0.f &&
                             ((hair.flags[2]<=1 && hair.flags[3]==0) ||
-                             (hair.flags[2]==2 && (hair.flags[3]==16 || hair.flags[3]==32 || hair.flags[3]==64))),
+                             ((hair.flags[2]==2 || hair.flags[2]==3) && (hair.flags[3]==16 || hair.flags[3]==32 || hair.flags[3]==64))),
                             @"invalid native hair parameters");
                 }
                 NSData* input = [NSData dataWithContentsOfFile:arg(argv,2)
@@ -74,7 +74,8 @@ int main(int argc, char** argv) {
                 unsigned width = camera.dimensions[0], height = camera.dimensions[1];
                 auto samples = camera.coverageSamples ? camera.coverageSamples : 1u;
                 require(camera.cubicBasis <= 1, @"unknown curve basis");
-                require(hair.flags[2]!=2 || size_t(width)*height*samples*hair.flags[3]<=134217728,
+                const size_t depth = hair.flags[2]==3 ? 4u : 1u;
+                require(hair.flags[2]<2 || size_t(width)*height*samples*hair.flags[3]*depth<=134217728,
                         @"inter-fibre ray budget exceeded");
                 const uint32_t controls = camera.cubicBasis ? 4u : 2u;
                 require((samples == 1 || samples == 4 || samples == 16) &&
@@ -263,6 +264,7 @@ int main(int argc, char** argv) {
                     require([d32 writeToFile:arg(argv,8) options:NSDataWritingWithoutOverwriting error:&err],
                             @"write directional BSDF audit",err);
                     evidence[@"transport_mode"] = @(hair.flags[2]);
+                    if (hair.flags[2]==3) evidence[@"max_inter_fibre_bounces"] = @(depth);
                     evidence[@"sphere_rays_per_primary_hit"] = @(hair.flags[3]);
                     evidence[@"hair_model"]=(hair.flags[0]==1 ? @"chiang-direct" : @"huang-inspired-direct");
                     evidence[@"bsdf_audit_gpu_ms"]=@(elapsed(ca));

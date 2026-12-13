@@ -23,6 +23,12 @@ MAPS = {
     "height": "Non-Color",
     "sheen": "Non-Color",
     "thread_mask": "Non-Color",
+    "direction": "Non-Color",
+    "opacity": "Non-Color",
+    "transmission": "Non-Color",
+    "fuzz_density": "Non-Color",
+    "wear": "Non-Color",
+    "strain": "Non-Color",
 }
 MAX_PIXELS = 40_000_000
 

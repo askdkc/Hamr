@@ -18,6 +18,7 @@ GUIDES = [
     "CharacterFidelity",
     "DirectRendering",
     "EyeCatalogMetal",
+    "FiberProduction",
     "ImageBoard",
     "MovieWorkflow",
     "NativeShot",
@@ -38,6 +39,8 @@ def production_files():
     files = [
         Path("AGENTS.md"),
         Path("docs/assets/eyes-v1.png"),
+        Path("examples/fiber/parting.json"),
+        Path("examples/fiber/study.py"),
         *(Path("docs") / f"{name}.md" for name in GUIDES),
         skills / "blender-character-workflow/LICENSE",
         skills / "blender-character-workflow/UPSTREAM.md",
