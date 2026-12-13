@@ -93,6 +93,12 @@ SERVICES = (
         "Relightable color and optical attributes on reconstructed subjects with a Metal study",
     ),
     (
+        "skeletal-animation",
+        "standalone",
+        "direct sandbox init --template ozz",
+        "C++ ozz joint sampling, Metal skinning and shaded RGBA previews",
+    ),
+    (
         "sandbox",
         "standalone",
         "direct sandbox init / run",

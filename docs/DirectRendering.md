@@ -39,6 +39,93 @@ Use the [step comparison](WorldHarness.md#step-comparison) at start / fps
 for a pinned reference. Inspect the entire clip when there is motion.
 These technical previews do not confer world or character approval.
 
+## Night Shift and C++ 3D Styles templates
+
+These original Metal studies adapt the shot selection and look comparison
+workflows of [Night Shift](https://github.com/petergpt/cpp-3d-styles/blob/main/films/night-shift/README.md)
+and [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles). They ship a
+procedural mobile as test geometry. No upstream films, audio or style library
+are bundled. Both projects default to 144 frames at 24 fps and 640 × 360.
+
+```sh
+.venv/bin/python -m hamr.cli direct sandbox init shots/mobile --template night-shift
+.venv/bin/python -m hamr.cli direct sandbox init shots/looks --template cpp-3d-styles
+# Review each project's native code before running.
+.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/rough --trust-source
+.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/detail --shot detail --trust-source
+.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/still --shot detail --frame 3 --trust-source
+.venv/bin/python -m hamr.cli direct sandbox run shots/looks takes/compare --trust-source
+```
+
+- Edit the ordered shots in `edit.json`. Each has a unique name, a length
+  in frames, a look, starting yaw, horizontal sweep, elevation, distance
+  and vertical field of view. Angles use degrees. `scene.cpp` computes
+  the camera and animation. Replace the distance field and shading in
+  `scene.metal` with the approved subject and style.
+- `night-shift` cuts from wide to detail and back. Its editable score uses
+  absolute frame cues and the world score voices. The 48 kHz stereo WAV
+  preserves earlier note tails when rendering a shot. The preview includes
+  AAC audio. Supported score rates are 12, 24, 25, 30, 48, 50 and 60 fps.
+- `cpp-3d-styles` repeats the same camera and two-second motion in enamel,
+  ink and paper. At the default rate compare frames 8, 56 and 104.
+- The initializer lists each shot's zero-based start and frame count.
+  By default the job renders its start and count within the edit of up to
+  600 frames. Update the job range when changing the edit length.
+  `--shot` selects a complete shot. `--frame` selects a zero-based offset
+  in that shot or an absolute edit frame when used alone. Both override
+  the job range. PNG numbering remains absolute. A single frame produces
+  no audio or movie. The report records ranges and the actual selection.
+
+## C++ skeletal animation and Metal skinning
+
+Use this standalone preview after the approved model has a skeleton and
+weights. Build [ozz-animation 0.17.0](https://github.com/guillaumeblanc/ozz-animation/tree/0.17.0)
+once from the checkout root with Git, Apple clang and CMake 3.30 or newer.
+The helper checks the release commit. It installs static libraries under
+`build/ozz/sdk`. For a separate SDK set `OZZ_ROOT` to the trusted prefix
+containing `include/ozz` and `lib`. Other templates need no ozz installation.
+
+```sh
+tools/build-ozz.sh
+export OZZ_ROOT="$PWD/build/ozz/sdk"
+.venv/bin/python -m hamr.cli direct sandbox init shots/hinge --template ozz
+# Inspect the generated native sources before running.
+.venv/bin/python -m hamr.cli direct sandbox run shots/hinge takes/hinge-01 --trust-source
+```
+
+The diagnostic is a two-joint strip with a weighted bend. For a production
+asset, use the approved bind mesh from the [surface pass](SurfaceProduction.md#artwork-to-3d)
+and author the rig for that exact vertex order. Start a fresh project.
+
+```sh
+.venv/bin/python -m hamr.cli direct sandbox init shots/pose --template ozz \
+  --mesh model/surface.mesh.json --rig model/rig.json
+```
+
+The project copies both data files. Edit the copies and keep each take.
+The example `rig.json` illustrates the `astrally.ozz/1` input.
+
+- Use metres and Z up. Provide one root with parent −1, then its descendants
+  in depth-first order. Parent indices are zero based. At most 1024 joints.
+- Each joint has a local rest `translation` and optional unit XYZW
+  `rotation`. Its optional `keys` use the same absolute local transform
+  fields with increasing `time` in seconds between zero and `duration`.
+  Unkeyed joints hold their rest pose. Omitted rotations use identity.
+- Provide a `weights` row per mesh vertex. Each row contains one to four
+  objects such as `{"joint": 0, "weight": 1.0}` with a total weight of one.
+  No automatic binding, retargeting, scale tracks or direct FBX import.
+- `scene.cpp` builds a single looping clip and skeleton with ozz. It samples
+  the absolute frame divided by fps, computes model transforms and multiplies
+  by inverse bind matrices. Edit the framing and light uniforms here.
+- `skin.mm` queues the joint palette for each frame. The Metal compute pass
+  skins positions and normals before the depth-tested geometry pass. The
+  shader retains pigment and optical attributes. The camera faces +Y.
+  Inspect joint volume, root motion and clipping at maximum displacement.
+- Review RGBA PNGs and the RGB preview. The report includes device, joint
+  count, skinning path, native library hashes and input hashes. GPU timings
+  exclude CPU pose sampling, compilation and export. Follow the shot clock,
+  comparison and independent review rules before advancing.
+
 ## Ocean wave template
 
 Use the ocean template for a procedural open sea on Apple silicon.

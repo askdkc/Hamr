@@ -1,14 +1,25 @@
 // Geometry pass for reconstructed surfaces. The compute finish and MPS are shared.
+#if __has_include("skin.mm")
+#include "skin.mm"
+#define USE_SKIN 1
+#endif
 struct Raster {
+#if USE_SKIN
+    Skin skin;
+#endif
     id<MTLBuffer> vertices;
     id<MTLRenderPipelineState> pipeline;
     id<MTLDepthStencilState> depth;
     Texture z;
 
-    Raster(id<MTLDevice> device, id<MTLLibrary> library, int w, int h) {
+    Raster(Renderer &gpu, id<MTLLibrary> library, int w, int h) {
+        auto device = gpu.device;
         auto data = readFile("triangles.bin", 192 << 20);
         require(data.length && data.length % (3*64) == 0, @"invalid triangle packet");
         vertices = [device newBufferWithBytes:data.bytes length:data.length options:MTLResourceStorageModeShared];
+#if USE_SKIN
+        skin.prepare(gpu,library,data.length);
+#endif
         auto desc = [MTLRenderPipelineDescriptor new];
         desc.vertexFunction = [library newFunctionWithName:@"projectMesh"];
         desc.fragmentFunction = [library newFunctionWithName:@"shadeMesh"];
@@ -31,6 +42,11 @@ struct Raster {
     }
 
     void draw(Command cmd, const Row &row, Texture hdr, Texture bright) {
+        auto geometry = vertices;
+#if USE_SKIN
+        skin.encode(cmd,row,vertices);
+        geometry = skin.deformed;
+#endif
         auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
         for (int i=0; i<2; ++i) {
             auto target = pass.colorAttachments[i];
@@ -47,7 +63,7 @@ struct Raster {
         require(enc, @"mesh encoder unavailable");
         [enc setRenderPipelineState:pipeline];
         [enc setDepthStencilState:depth];
-        [enc setVertexBuffer:vertices offset:0 atIndex:0];
+        [enc setVertexBuffer:geometry offset:0 atIndex:0];
         [enc setFragmentBytes:row.data() length:sizeof(row) atIndex:0];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:vertices.length/64];
         [enc endEncoding];

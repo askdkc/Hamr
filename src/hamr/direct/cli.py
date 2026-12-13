@@ -20,9 +20,17 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         action.set_defaults(func=main)
         action.add_argument("project", type=Path)
         if name == "init":
-            action.add_argument("--template", choices=("default", "ocean"), default="default")
+            action.add_argument("--mesh", type=Path, help="ozz bind mesh in world-mesh/1 format")
+            action.add_argument("--rig", type=Path, help="ozz joint tracks and vertex weights")
+            action.add_argument(
+                "--template",
+                choices=("default", "ocean", "ozz", "night-shift", "cpp-3d-styles"),
+                default="default",
+            )
         if name == "run":
             action.add_argument("out", type=Path)
+            action.add_argument("--shot", help="Named shot from edit.json")
+            action.add_argument("--frame", type=int, help="Zero-based frame in the shot or edit")
             action.add_argument("--plates", type=Path, help="Directory of frame-NNNNNN.png inputs")
             action.add_argument(
                 "--trust-source",
@@ -64,6 +72,8 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         op = ops.add_parser(name)
         op.set_defaults(func=main)
         if name == "init":
+            action.add_argument("--mesh", type=Path, help="ozz bind mesh in world-mesh/1 format")
+            action.add_argument("--rig", type=Path, help="ozz joint tracks and vertex weights")
             op.add_argument("out", type=Path)
         if name == "mock":
             op.add_argument("scene", type=Path)

@@ -100,6 +100,16 @@ right and rear light. Bind the surface mesh to the world, inspect it under
 the shot lighting and recapture all required views from the new revision.
 Never reuse the geometry fit as surface approval.
 
+## Skeletal motion in C++ and Metal
+
+After artwork, model, fit and rig approval, use the [ozz workflow](docs/DirectRendering.md#c-skeletal-animation-and-metal-skinning)
+for skeletal previews on Apple silicon. Initialize `direct sandbox init PROJECT
+--template ozz --mesh SURFACE --rig RIG` with the actual bind mesh and matching
+weights. Keep pose sampling in C++ and skin positions and normals on Metal.
+Review bind pose, extreme bends and root motion at the edit times. Preserve
+the shot's source, review gates and comparison evidence. The example hinge
+only diagnoses the renderer.
+
 ## On-demand C++ and Metal scenes and effects
 
 After the required artwork and review gates, default to a small, project-local
@@ -108,6 +118,9 @@ C++20 sandbox for each new custom scene or effect on Apple silicon. Run
 `scene.cpp`, `scene.metal` and, as needed, `passes.mm`. Replace the calibration
 light. For open sea, start with `astrally direct sandbox init PROJECT --template ocean`
 and adjust the wind, waves, sun and camera to the approved artwork.
+For multi-shot timing and stereo cues use `--template night-shift`. For
+matched material comparisons use `--template cpp-3d-styles`. Replace the
+diagnostic mobile with approved geometry and review the actual edit.
 Keep simulation and shading on Metal, reuse GPU resources and use MPS
 where appropriate. Match the edit clock in `job.json`. For effects, supply
 the matching PNG sequence with `--plates DIR`. Review the local native code

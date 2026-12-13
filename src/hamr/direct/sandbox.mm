@@ -24,7 +24,7 @@ static void run(int w, int h, int fps, int start, int count, float sigma, bool p
     auto library = [gpu.device newLibraryWithSource:source options:nil error:&error];
     require(library, @"MSL compilation failed", error);
 #if USE_RASTER
-    Raster raster(gpu.device,library,w,h);
+    Raster raster(gpu,library,w,h);
     gpu.report[@"triangles"] = @(raster.vertices.length/192);
 #else
     auto trace = gpu.compile(library, @"traceScene");
