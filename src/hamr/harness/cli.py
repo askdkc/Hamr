@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from hamr.docs.production import agent_context
 from hamr.production.board import checked
 
 from .contracts import World
@@ -51,6 +52,8 @@ def main(args):
             if args.op == "review":
                 data = review(data, args.astra_review, args.user_review)
                 write(args.out, data)
+        if args.op in ("services", "plan", "run"):
+            data = {**data, "agent_context": agent_context()}
         print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except (

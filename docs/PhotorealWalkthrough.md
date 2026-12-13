@@ -4,6 +4,26 @@
 
 出典は [@nana_ai_diary の投稿](https://x.com/nana_ai_diary/status/2131940146027303335) です。以下の2本はユーザー提供の日本語版です。
 
+Pythonパッケージには、この文書と制作スキルが含まれます。以下のコマンドはリポジトリの外でも使えます。ファイルを直接開く場合は末尾に `--path` を付けます。
+
+```sh
+astrally docs prompts
+astrally docs skills
+astrally docs skills astrally-cinematic-review
+```
+
+## AIエージェントへの受け渡し
+
+`astrally agent context` は制作指示、全スキルの本文、この文書をUTF-8のJSONで出力します。制作エージェントを直接起動する場合は次の書式を使います。
+
+```sh
+astrally agent run --task "初版の構図とテンポを維持して質感を改善する" -- PROGRAM ARG
+```
+
+`PROGRAM ARG` をJSONを標準入力から読むエージェントの実行コマンドと引数に置き換えます。エージェントには `task` と `agent_context` が渡ります。`agent_context.skills` はスキル名をキーにした全 `SKILL.md` の本文です。制作指示は `instructions`、プロンプト集は `prompts` に入ります。起動先は明示したコマンドだけです。ブラインドレビュー担当には画像と評価基準だけを渡します。
+
+`board handoff`、`world services`、`world plan`、`world run`、`surface plan`、映画の `prompt` と `handoff` の出力にも `agent_context` が付きます。画面やショットの検証用ハッシュは制作指示と分けて扱います。
+
 ## 新規制作
 
 ```text
@@ -51,4 +71,4 @@ Blenderのプロジェクトファイル一式、完成動画、各回のブラ�
 - **判定を記録する。** 各回のフレーム番号、判定、主な指摘、変更した箇所、同じ画角での再確認結果を記録します。上限に達しても合格しない場合や独立レビューができない場合は、本番レンダリングを保留し、最良の編集可能な版と未解決点を残します。
 - **完成映像を確認する。** 静止画が合格したら本番を一度だけレンダリングし、完成ファイルを等速で再生します。ちらつき、視差、接触、被写界深度の移り変わりを確認します。[制作承認の手順](WorldHarness.md)に従い、ボードのGO、技術検証、Astraとユーザーの美術判断を区別します。
 
-仕様例の30秒・60fpsは1,800フレームです。現行の [`astrally world` の上限](../src/hamr/harness/contracts.py)は1フレームあたり1920×1080、全編で1億6千万画素です。この例は1080pでも総画素数を超えるため、指定の尺と解像度を保ってBlenderのCyclesから直接出力します。
+仕様例の30秒・60fpsは1,800フレームです。現行の `astrally world` の上限（`hamr.harness.contracts.World`）は1フレームあたり1920×1080、全編で1億6千万画素です。この例は1080pでも総画素数を超えるため、指定の尺と解像度を保ってBlenderのCyclesから直接出力します。

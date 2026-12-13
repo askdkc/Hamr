@@ -40,6 +40,7 @@ def test_board_lock_handoff_and_stale_input(tmp_path):
         board.freeze(spec)
     data = board.handoff(lock, "hero")
     assert data["request"] == "Make a moonlit short"
+    assert "astrally-cinematic-review" in data["agent_context"]["skills"]
     assert data["supporting_panels"][0]["id"] == "eyes"
     assert not data["art_approved"]
     with pytest.raises(ValueError, match="unknown shot"):
