@@ -5,6 +5,21 @@ description: Direct Astra-led 3D production in Astrally. Use to turn reference i
 
 # Astra CG production
 
+## Highest priority — artwork comes first
+
+For every new production or design revision, first inventory the cast and all
+required artwork. Create and inspect the actual images before shot boards,
+modeling, rigging, animation or rendering. For **every character**, require at
+least ten distinct images. Show the whole figure from head to toe in front,
+front three-quarter, profile, rear three-quarter and back views. Add one
+neutral unclothed body design study and detailed close-ups of hair texture,
+eye shape, nose shape and mouth shape. Use a non-explicit stylized mannequin
+for the body study, with a fitted opaque base layer for minors or realistic
+human designs. Add views until every required detail is visible. Missing
+artwork blocks production. Follow the [image board contract](../../../docs/ImageBoard.md).
+
+## Production setup
+
 Start from the requested deliverable, approved references, intended display size and motion. Preserve earlier work. Record the input hashes, required checks and budget before changing the asset. Keep working autonomously through measurable repairs within that budget.
 
 For every new or revised film, animation or walkthrough, follow the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md) from planning through playback. Reserve the full-quality sequence for a passing independent still review.

@@ -85,7 +85,8 @@ def test_go_is_required_and_no_longer_valid_after_art_changes(tmp_path):
     Image.new("RGB", (24, 24), "tan").save(pic)
     board = tmp_path / "board.json"
     board_raw = {
-        "version": "astrally.image-board/1",
+        "version": "astrally.image-board/2",
+        "cast": {},
         "author": "Astra",
         "request": "fixture data",
         "panels": [

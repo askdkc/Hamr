@@ -24,11 +24,10 @@ class Panel(Record):
     preserve: list[Text] = Field(min_length=1)
 
 
-class Board(Record):
-    version: Literal["astrally.image-board/1"]
+class BoardBase(Record):
     author: Literal["Astra"]
     request: Text
-    panels: list[Panel] = Field(min_length=1, max_length=64)
+    panels: list[Panel] = Field(min_length=1)
 
     def check(self, root: Path) -> None:
         if len({p.id for p in self.panels}) != len(self.panels):
@@ -49,8 +48,54 @@ class Board(Record):
                 raise ValueError(f"{panel.id}: image changed during validation")
 
 
+class LegacyBoard(BoardBase):
+    """Read existing locks without changing their fingerprint."""
+
+    version: Literal["astrally.image-board/1"]
+    panels: list[Panel] = Field(min_length=1, max_length=64)
+
+
+class CharacterSheets(Record):
+    """Panel IDs for five full-body views, a neutral body study and four close-ups."""
+
+    front: Name
+    front_three_quarter: Name
+    side: Name
+    back_three_quarter: Name
+    back: Name
+    body_base: Name
+    hair_texture: Name
+    eye_shape: Name
+    nose_shape: Name
+    mouth_shape: Name
+
+
+class Board(BoardBase):
+    version: Literal["astrally.image-board/2"]
+    cast: dict[Name, CharacterSheets] = Field(
+        description="List every character. Use {} only for a character-free production."
+    )
+
+    def check(self, root: Path) -> None:
+        super().check(root)
+        panels = {p.id: p for p in self.panels}
+        used = {p.image.sha256 for p in self.panels if p.role == "shot"}
+        for actor, sheets in self.cast.items():
+            for view, panel_id in sheets.model_dump().items():
+                panel = panels.get(panel_id)
+                detail = view in {"hair_texture", "eye_shape", "nose_shape", "mouth_shape"}
+                role = "detail" if detail else "character"
+                if panel is None or panel.role != role:
+                    raise ValueError(f"{actor}.{view} requires a {role} panel: {panel_id}")
+                if panel.image.sha256 in used:
+                    raise ValueError(f"{actor}.{view} requires a distinct image")
+                used.add(panel.image.sha256)
+        if not self.cast and any(p.role in {"character", "costume"} for p in self.panels):
+            raise ValueError("character and costume panels require a cast")
+
+
 class Lock(Record):
-    board: Board
+    board: Board | LegacyBoard = Field(discriminator="version")
     digest: Sha
 
 
@@ -61,7 +106,10 @@ def write_once(path: Path, data: dict) -> None:
 
 
 def freeze(spec: Path) -> Path:
-    board = Board.model_validate(read_json(spec))
+    raw = read_json(spec)
+    if raw.get("version") == "astrally.image-board/1":
+        raise ValueError("new locks require astrally.image-board/2 and a cast declaration")
+    board = Board.model_validate(raw)
     board.check(spec.parent)
     lock = spec.with_name(spec.stem + ".lock.json")
     write_once(lock, Lock(board=board, digest=fingerprint(board.model_dump())).model_dump())
@@ -87,6 +135,7 @@ def _target(lock: Path, shot: str) -> dict:
             return {
                 "board_sha256": state.digest,
                 "request": state.board.request,
+                "cast": state.board.model_dump().get("cast"),
                 "shot": panel.model_dump(),
                 "supporting_panels": [
                     p.model_dump() for p in state.board.panels if p.role != "shot"

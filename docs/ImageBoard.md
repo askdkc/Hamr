@@ -1,8 +1,51 @@
 # Image-board-first Astrally production
 
+## Required artwork
+
+First list the cast and count the images needed for the brief. Create and
+inspect at least ten separate images per character before composing shots.
+Use a consistent neutral pose, scale and hairstyle. Include the feet and
+crown in all five views. Study the unclothed silhouette using a non-explicit
+stylized mannequin, with an opaque fitted layer for minors or realistic
+human designs. Show strand texture and growth, lid contours, nose bridge
+and tip, and lip contours and corners in separate close-ups. Add images
+for obscured features, asymmetry, costume changes and other design needs.
+
+Declare every character in `cast`. Each value below names a panel ID.
+The five views and body study use role `character`. The last four use
+`detail`. Use an empty object only for a production without characters.
+
+```json
+{
+  "cast": {
+    "lead": {
+      "front": "lead-front",
+      "front_three_quarter": "lead-front-45",
+      "side": "lead-profile",
+      "back_three_quarter": "lead-back-45",
+      "back": "lead-back",
+      "body_base": "lead-body",
+      "hair_texture": "lead-hair",
+      "eye_shape": "lead-eyes",
+      "nose_shape": "lead-nose",
+      "mouth_shape": "lead-mouth"
+    }
+  }
+}
+```
+
+Locking checks panel references, roles and image hashes. Each required
+image must differ from every other required image and shot. Astra must
+visually check the cast list, angles, content and consistency. Stop and
+complete any gaps before proceeding. Existing version 1 locks remain
+readable. For a new revision, copy the source board, update its version,
+add the cast and missing artwork, then obtain fresh approval.
+
+## Shot board
+
 Astra reads the user's request and authors visual panels before opening the 3D production pass. Astrally locks the brief and the exact stills, hands them back as explicit visual targets, and links the chosen panel to the actual authored Metal or Blender render. No image-model API, upload, or authentication is performed by this CLI.
 
-Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/1"`, `author: "Astra"`, the original `request`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. The other roles are optional and should answer the brief.
+Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/2"`, `author: "Astra"`, the original `request`, `cast`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. Include all required cast panels and any additional artwork the brief needs.
 
 ```sh
 astrally board schema

@@ -14,7 +14,8 @@ def setup_board(tmp_path):
     for name in ("hero.png", "eyes.png"):
         Image.new("RGB", (32, 32), "blue").save(tmp_path / name)
     data = {
-        "version": "astrally.image-board/1",
+        "version": "astrally.image-board/2",
+        "cast": {},
         "author": "Astra",
         "request": "Make a moonlit short",
         "panels": [
@@ -169,3 +170,85 @@ def test_overlay_refuses_invalid_registration(tmp_path):
         with pytest.raises(ValueError, match="clear background"):
             overlay.compare(art, file, out)
     assert not out.exists()
+
+
+def add_character(root, data, name):
+    sheets = data["cast"][name] = {}
+    for view in (
+        "front",
+        "front_three_quarter",
+        "side",
+        "back_three_quarter",
+        "back",
+        "body_base",
+        "hair_texture",
+        "eye_shape",
+        "nose_shape",
+        "mouth_shape",
+    ):
+        panel_id = sheets[view] = f"{name}-{view}"
+        path = root / f"{panel_id}.png"
+        Image.new("RGB", (32, 32), (len(data["panels"]), 0, 0)).save(path)
+        data["panels"].append(
+            dict(
+                data["panels"][0],
+                id=panel_id,
+                role="character" if len(sheets) <= 6 else "detail",
+                image={"file": path.name, "sha256": sha256(path)},
+            )
+        )
+
+
+def test_every_character_requires_complete_distinct_artwork(tmp_path):
+    spec, data = setup_board(tmp_path)
+    add_character(tmp_path, data, "one")
+    add_character(tmp_path, data, "two")
+    sheets = data["cast"]["two"]
+    for view, panel in list(sheets.items()):
+        del sheets[view]
+        spec.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match=f"cast.two.{view}"):
+            board.freeze(spec)
+        sheets[view] = panel
+
+    for invalid, message in [
+        ("one-front", "distinct image"),
+        ("hero", "character panel"),
+        ("missing", "character panel"),
+    ]:
+        sheets["front"] = invalid
+        spec.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match=message):
+            board.freeze(spec)
+    sheets["front"] = "two-front"
+    spec.write_text(json.dumps(data))
+    lock = board.freeze(spec)
+    assert board.handoff(lock, "hero")["cast"] == data["cast"]
+    (tmp_path / "two-mouth_shape.png").unlink()
+    with pytest.raises(ValueError, match="stale or missing"):
+        board.checked(lock)
+
+
+def test_empty_cast_cannot_include_character_panels(tmp_path):
+    spec, data = setup_board(tmp_path)
+    data["panels"][1]["role"] = "character"
+    spec.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="require a cast"):
+        board.freeze(spec)
+
+
+def test_legacy_locks_remain_readable_only(tmp_path):
+    from hamr.movie.project import fingerprint
+
+    spec, data = setup_board(tmp_path)
+    del data["cast"]
+    spec.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="cast"):
+        board.freeze(spec)
+    data["version"] = "astrally.image-board/1"
+    spec.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="new locks"):
+        board.freeze(spec)
+    lock = tmp_path / "existing.lock.json"
+    lock.write_text(json.dumps({"board": data, "digest": fingerprint(data)}))
+    assert board.checked(lock).digest == fingerprint(data)

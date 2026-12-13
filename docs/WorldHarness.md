@@ -14,7 +14,14 @@ from planning through playback. After board GO, use a cheap timed preview and
 review representative stills before spending the full render budget. Keep the
 review log outside the sealed world. The CLI does not attest to a blind review.
 
-## 1. Astra makes the artboard; the user gives GO
+## 0. Complete the mandatory artwork pass
+
+Inventory and create the [required artwork](ImageBoard.md#required-artwork)
+first. Inspect at least ten distinct studies per character before composing
+shots. Stop for missing views or details. Include the whole set in the board
+submitted for GO.
+
+## 1. Astra makes the artboard and the user gives GO
 
 Astra reads the request and creates artwork for character, environment, lights,
 and each shot; examples and diagnostics are not substitutes for approved art.
