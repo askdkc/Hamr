@@ -112,6 +112,12 @@ Hamr stores matching submissions in `state.json` under `release_reviews`. A nega
 
 ### Portrait reproducibility
 
+During fitting use [registered layers and previous revisions](ImageBoard.md#compare-a-transparent-subject)
+to locate changes. Follow [the relevant character checks](CharacterFidelity.md)
+through a turn, stop and return. Keep rear views, isolated parts and overlays
+as additional evidence outside the seven portrait controls. Use the actual
+decoded candidate and approved controls for the release review.
+
 Mark a face shot with `recipe.face` set to true. Strict release requires both of the following shot fields for a face. Adding the same pair to any other character shot opts it in too.
 
 - `portrait_controls` maps `front_matte`, `quarter_matte`, `profile_matte`, `front_finish`, `quarter_finish`, `profile_finish` and `alternate` to seven distinct approved PNG or JPEG files. Use 0°, 45° and 90° yaw. Hold geometry, pose, lighting, camera and resolution constant within each pair. Render the hair untextured for the first pass. Repeat the finished 45° view with one lighting or framing change.

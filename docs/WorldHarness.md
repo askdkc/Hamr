@@ -73,6 +73,12 @@ demonstrate shot reuse. Blender/Cycles Metal requires GPU access on the Mac.
 
 ## 3. Astra and the user review the actual CG against step 1
 
+For character shots, bring the chosen frame and protected detail into the
+[character review](CharacterFidelity.md). Inspect an [artwork overlay](ImageBoard.md#compare-a-transparent-subject)
+from the editable asset alongside the finished shot. Recheck the same contact
+or silhouette through the move and the cut. Keep diagnostic captures outside
+the sealed world and cite any unresolved discrepancy in the shot observation.
+
 Compare the reconstructed art, lighting, texture, performance and motion with
 the locked artwork in still crops and playback. `verify` only proves technical
 integrity. Use the returned `board_sha256` (under `art`), `cut_sha256` and

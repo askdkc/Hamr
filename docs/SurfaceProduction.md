@@ -16,6 +16,11 @@ astrally surface prepare brief.json output/surface-production --blender-material
 
 For an actual brief, replace the example request, add source files, SHA-256 pins and views, and choose per-layer template values. Pass each authored groom input as `--guide LAYER=guides.json`, containing `{"positions_m": [[[x,y,z], ...], ...]}`. Values in millimetres and per-square-centimetre are retained in the source and normalized to SI in the plan. An sRGB override is linearized once. A material may become an editable .blend; a garment seed becomes a named construction plan and awaits fitted meshes. No pipeline pass grants visual approval.
 
+For a character, [check the four hair layers](CharacterFidelity.md#hair) on
+the actual scalp through a turn. Follow the [cloth and ribbon tests](CharacterFidelity.md#fabric-and-ribbon)
+on the fitted garment. Keep a matching [transparent subject pass](ImageBoard.md#compare-a-transparent-subject)
+for each revision alongside the finished shot.
+
 ## Shared curve grooming
 
 ```sh
@@ -53,9 +58,19 @@ Materials are editable Blender groups, with family-specific weave, bump and dire
 
 ```sh
 astrally surface metal-swatches output/native-atlas --ids all
+astrally surface metal-swatches output/cloth-control --ids silk_satin silk_crepe velvet \
+  --same-color '#756790' --warp-deg 0
+astrally surface metal-swatches output/cloth-turned --ids silk_satin silk_crepe velvet \
+  --same-color '#756790' --warp-deg 90
 astrally surface metal-swatches output/native-texture-check --ids silk_satin velvet \
   --albedo-map color.png --roughness-map rough.png --normal-map normal.png
 ```
+
+Place the two cloth `swatches.png` files side by side. Follow the long axis
+of the satin highlight as the warp turns. Compare the softer crepe reflection
+and the bright edge of the velvet. If the highlight stays fixed on the actual
+bow, inspect the UV grain and tangent direction across the fold before changing
+roughness.
 
 Native swatches sample color as sRGB and roughness and tangent normal as linear data,
 with GPU mipmaps. They are procedural sphere diagnostics, not the authored garment renderer.

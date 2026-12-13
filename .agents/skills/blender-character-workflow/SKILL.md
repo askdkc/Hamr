@@ -32,6 +32,8 @@ license: MIT
 
 ## 制作和验收
 
+在 Astrally 项目中，每次修形都用同一机位和姿势输出透明背景的 RGBA PNG，按[原画叠加流程](../../../docs/ImageBoard.md#compare-a-transparent-subject)将 CG 不透明度从 0% 调到 100%。再单独查看 CG，防止底图补上缺失的手指或发束。按[角色复核流程](../../../docs/CharacterFidelity.md)并排检查原画、上个可用版本和修正版。涉及握持时，隐藏二维补绘，从侧后方检查手指、道具和接触阴影，并逐帧复查转身、停顿和回摆。
+
 开始制作时读取 [制作与验收流程](references/production-workflow.md)，按当前阶段使用对应内容，不必执行所有阶段。
 使用生成脚本、批量变形、自动取景或修改现有工程时，再读取 [Blender 执行与版本可靠性](references/blender-reliability.md)，其中也包括参数中线与周期接缝检查。
 用户强调原图质感、丝滑发质、UV 对齐、光照、肤色灰白或腮红，或处理局部 UV、发片透明边缘时，读取 [静态插画质感与遮挡诊断](references/static-illustration-finish.md)，按需使用肤色灰白诊断、图片纹理 UV 验收、细丝发质与冠部长发衔接的方法。

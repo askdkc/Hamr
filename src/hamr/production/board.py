@@ -144,6 +144,13 @@ def verify(lock: Path, shot: str, out: Path) -> dict:
 def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("board", help="Lock Astra's image board before producing shots")
     ops = group.add_subparsers(dest="board_op", required=True)
+    overlay = ops.add_parser("overlay", help="Compare transparent CG with registered artwork")
+    overlay.set_defaults(func=main)
+    overlay.add_argument("input", type=Path, help="Original still or board lock with --panel")
+    overlay.add_argument("render", type=Path, help="Same-size transparent PNG")
+    overlay.add_argument("out", type=Path, help="New review directory")
+    overlay.add_argument("--panel", help="Select a shot or supporting panel from a board lock")
+    overlay.add_argument("--previous", type=Path, help="Earlier overlay directory for this target")
     for name in ("schema", "lock", "handoff", "render", "verify"):
         op = ops.add_parser(name)
         op.set_defaults(func=main)
@@ -166,6 +173,10 @@ def main(args: argparse.Namespace) -> int:
             path = args.input.resolve(strict=True)
             if op == "lock":
                 result = {"lock": str(freeze(path))}
+            elif op == "overlay":
+                from .overlay import compare
+
+                result = compare(path, args.render, args.out, args.panel, args.previous)
             elif op == "handoff":
                 result = handoff(path, args.shot)
             elif op == "verify":

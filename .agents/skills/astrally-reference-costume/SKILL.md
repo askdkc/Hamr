@@ -21,6 +21,8 @@ Astra interprets the supplied art, authors the actual asset in Blender and inspe
 | Source and all actors | [Registration, visibility, axes, scale](references/reference-image-analysis.md) |
 | Cloth cut or sewn section | [Pattern and stitch boundaries](references/garment-pattern-reconstruction.md) |
 | Cloth stress and style | [Compression and tension](references/fabric-fold-sculpting.md) |
+| Bow, gathered sleeve or layered performance costume | [Folded ribbon, anchors, secondary motion and material comparison](../../../docs/CharacterFidelity.md#fabric-and-ribbon) |
+| Gloved grip or held accessory | [Finger contact and reverse-angle inspection](../../../docs/CharacterFidelity.md#hands-and-microphone) |
 | Independent shells | [Layers and clearances](references/layered-clothing.md) |
 | Decorative shell or joint | [Plate construction](references/armor-construction.md) |
 | Band, cord or closure | [Straps and buckles](references/straps-and-buckles.md) |
