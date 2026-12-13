@@ -1,0 +1,24 @@
+{
+  "board": {
+    "version": "astrally.image-board/1",
+    "author": "Astra",
+    "request": "Learn from Watershed. Creative Production help building the cg.",
+    "panels": [
+      {
+        "id": "crossing",
+        "role": "shot",
+        "image": {
+          "file": "layout.png",
+          "sha256": "693b0336ab86db7521e7bcecdda307731a94db3d114fe9772b9c3ef668a61b16"
+        },
+        "direction": "Low gliding approach across alpine water at first light. Keep the trees and house reflected.",
+        "preserve": [
+          "Red A-frame on the right against dark conifers",
+          "Pale sun left of a central snowy peak",
+          "Open water across the foreground"
+        ]
+      }
+    ]
+  },
+  "digest": "b2ab99140b48c9bec22736ee75151e25b0dbe6ac34e9c6597f6e51dd3c2061fd"
+}
