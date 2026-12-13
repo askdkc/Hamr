@@ -18,6 +18,7 @@ from . import (
     garments,
     groom_ir,
     hair_cloth,
+    master,
     materials,
     metal_curves,
     mount,
@@ -29,11 +30,26 @@ from . import (
 )
 
 
+def _master(args):
+    if args.action == "init":
+        draft = master.template(args.id, custom=args.custom)
+        draft.check(args.file.parent)
+        with args.file.open("x", encoding="utf-8") as stream:
+            stream.write(draft.model_dump_json(indent=2, exclude_unset=True) + "\n")
+        return {"file": str(args.file), **draft.report()}
+    record = master.load(args.file)
+    if args.action == "mtlx":
+        return master.export_mtlx(record, args.out)
+    return record.report()
+
+
 def _entry(args):
     try:
         cmd = args.surface_op
         if cmd == "validate":
             result = catalog.validate()
+        elif cmd == "master":
+            result = _master(args)
         elif cmd == "list":
             result = [
                 {"id": r["id"], "category": r["category"], "name": r["name"]}
@@ -66,6 +82,18 @@ def register(parsers: argparse._SubParsersAction) -> None:
     surface = parsers.add_parser("surface", help="Browse and build character surface layers")
     ops = surface.add_subparsers(dest="surface_op", required=True)
     ops.add_parser("validate", help="Verify catalog pins, cross-references and color space")
+    physical = ops.add_parser("master", help="Manage physical material data and evidence")
+    actions = physical.add_subparsers(dest="action", required=True)
+    init = actions.add_parser("init", help="Create a new editable material record")
+    init.add_argument("id")
+    init.add_argument("file", type=Path)
+    init.add_argument("--custom", action="store_true", help="Start without an atlas seed")
+    actions.add_parser("check", help="Check units, provenance and observations").add_argument(
+        "file", type=Path
+    )
+    export = actions.add_parser("mtlx", help="Export an approximate OpenPBR Surface material")
+    export.add_argument("file", type=Path)
+    export.add_argument("out", type=Path)
     ls = ops.add_parser("list", help="List the 69 design templates")
     ls.add_argument("--category", choices=catalog.CATEGORIES)
     ops.add_parser("show", help="Show a design seed").add_argument("template")

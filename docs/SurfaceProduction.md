@@ -21,6 +21,28 @@ the actual scalp through a turn. Follow the [cloth and ribbon tests](CharacterFi
 on the fitted garment. Keep a matching [transparent subject pass](ImageBoard.md#compare-a-transparent-subject)
 for each revision alongside the finished shot.
 
+## Physical material masters
+
+Use the [physical world skill](../.agents/skills/astrally-physical-world/SKILL.md)
+for shot scale, construction, optics, mechanics and look development.
+Keep a [versioned material record](../.agents/skills/astrally-physical-world/references/master.md)
+beside its local sources and observations. For example, in a fresh directory run
+
+```sh
+astrally surface master init silk_satin satin.json
+astrally surface master check satin.json
+astrally surface material silk_satin satin-blend --master satin.json
+astrally surface master mtlx satin.json satin.mtlx
+```
+
+Edit the JSON before building. Atlas values retain their artist origin.
+Use `--custom` on `init` for a material outside the atlas. These start with
+unknown values and need a separately authored Blender graph. The MaterialX
+export approximates constant OpenPBR inputs. Inspect its mapping and the
+Blender manifest for omissions. Model thickness, weave direction, dynamics
+and any missing optical layers on the actual asset. A successful check
+validates the record and file hashes only. Keep unobserved conditions open.
+
 ## Shared curve grooming
 
 ```sh

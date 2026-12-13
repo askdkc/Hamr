@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally 物理ベースの世界構築"
+  short_description: "実寸の形状と材質、力学、光輸送を設計し、撮影条件を変えて検証する"
+  default_prompt: "$astrally-physical-world を使い、画風を保ちながら実寸の構造、物性の根拠、撮影と検証の手順を決めてください。"

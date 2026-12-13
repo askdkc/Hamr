@@ -12,6 +12,8 @@ from pathlib import Path
 from hamr.blender_bridge.runner import resolve_blender
 from hamr.movie.project import fingerprint, sha256
 
+from . import master
+
 WEAVES = frozenset(
     {"plain", "twill", "satin", "crepe", "brocade", "pile", "knit", "grain", "brush", "smooth"}
 )
@@ -95,6 +97,7 @@ def recipe(record, *, uv_span=(100.0, 100.0), strain=(0.0, 0.0), uv_map=""):
     stretch = [_number(x, 0.0, 3.0, "strain") for x in strain]
     return dict(
         version="astrally.material/1",
+        **({"master": record["master"]} if "master" in record else {}),
         id=ident,
         parameters=out,
         uv_span_mm=sky,
@@ -212,6 +215,8 @@ def build_materials(
             raise ValueError("Source .blend changed during material compilation")
         manifest_path = work / "manifest.json"
         manifest = json.loads(manifest_path.read_bytes())
+        if len(records) == 1 and "master" in records[0]:
+            manifest["master"] = records[0]["master"]
         manifest["recipe_sha256"] = fingerprint(records)
         manifest["result_sha256"] = sha256(work / "materials.blend")
         manifest["source_blend_sha256"] = source_pin
@@ -242,6 +247,7 @@ def register_materials(ops, catalog_loader):
     material = ops.add_parser("material", help="Build or apply a reusable Blender surface graph")
     material.add_argument("id")
     material.add_argument("out", type=Path)
+    material.add_argument("--master", type=Path, help="Use a checked physical material master")
     material.add_argument("--scene", type=Path)
     material.add_argument("--object", dest="object_name")
     material.add_argument("--slot", type=int, default=0)
@@ -266,8 +272,13 @@ def register_materials(ops, catalog_loader):
                 uv_map=args.uv_map,
             )
             if mode == "material":
+                rows = (
+                    [master.load(args.master).blender_record(args.id)]
+                    if args.master
+                    else catalog_loader()
+                )
                 result = build_materials(
-                    catalog_loader(),
+                    rows,
                     ids=[args.id],
                     scene=args.scene,
                     object_name=args.object_name,
