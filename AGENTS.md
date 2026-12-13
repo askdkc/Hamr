@@ -106,7 +106,9 @@ After the required artwork and review gates, default to a small, project-local
 C++20 sandbox for each new custom scene or effect on Apple silicon. Run
 `astrally direct sandbox init PROJECT`, then author the actual shot in
 `scene.cpp`, `scene.metal` and, as needed, `passes.mm`. Replace the calibration
-light. Keep simulation and shading on Metal, reuse GPU resources and use MPS
+light. For open sea, start with `astrally direct sandbox init PROJECT --template ocean`
+and adjust the wind, waves, sun and camera to the approved artwork.
+Keep simulation and shading on Metal, reuse GPU resources and use MPS
 where appropriate. Match the edit clock in `job.json`. For effects, supply
 the matching PNG sequence with `--plates DIR`. Review the local native code
 before `astrally direct sandbox run PROJECT NEW_TAKE --trust-source`.

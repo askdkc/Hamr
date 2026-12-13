@@ -39,6 +39,31 @@ Use the [step comparison](WorldHarness.md#step-comparison) at start / fps
 for a pinned reference. Inspect the entire clip when there is motion.
 These technical previews do not confer world or character approval.
 
+## Ocean wave template
+
+Use the ocean template for a procedural open sea on Apple silicon.
+It takes inspiration from [ocean-waves-cpp](https://github.com/nanameru-dev/ocean-waves-cpp)
+and uses Astrally's own compute shaders. No external assets or source checkout are required.
+
+```sh
+astrally direct sandbox init shots/sea --template ocean
+# Review the generated sources before executing them.
+astrally direct sandbox run shots/sea takes/sea-01 --trust-source
+```
+
+The default study lasts two seconds at 960 × 540 and 24 fps. In `scene.cpp`,
+adjust wind (0–1), waveScale (0–1.7), propagation heading, sun azimuth
+and elevation, camera height, depression and vertical field of view.
+Keep the eye above wave crests. Angles use degrees and distances use metres.
+Set the absolute start frame, count, fps, resolution and bloom sigma in
+`job.json`. This template generates sea and sky together and rejects plates.
+
+The shader intersects the camera rays with 15 swell components and uses
+48 components for surface normals, with distance filtering for short ripples.
+It combines Fresnel reflection, crest foam, sun glints and MPS bloom.
+Foam trails use an earlier wave phase, so seeking needs no warm-up.
+This approximates whitecaps and does not simulate shoreline breaking or spray.
+
 ## Matched Metal and Cycles shots
 
 For independently authored characters and local objects, see [authored shots](AuthoredShots.md). Select `astrally direct render` with `--backend metal` for a native triangle sequence or `--backend blender` for a trusted scene.

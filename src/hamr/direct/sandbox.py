@@ -40,11 +40,18 @@ class Job(BaseModel):
         return self
 
 
-def init(project: Path) -> Data:
+def init(project: Path, template: str = "default") -> Data:
+    sources = SOURCES.copy()
+    job = Job()
+    if template == "ocean":
+        sources.update({"scene.cpp": "ocean.cpp", "scene.metal": "ocean.metal"})
+        job = Job(count=48, sigma=5)
+    elif template != "default":
+        raise ValueError(f"unknown template: {template}")
     project.mkdir(parents=True, exist_ok=False)
-    for name, template in SOURCES.items():
-        shutil.copyfile(BASE / template, project / name)
-    save(project / "job.json", Job().model_dump())
+    for name, source in sources.items():
+        shutil.copyfile(BASE / source, project / name)
+    save(project / "job.json", job.model_dump())
     return {"project": str(project), "edit": ["scene.cpp", "scene.metal", "passes.mm", "job.json"]}
 
 
@@ -57,7 +64,7 @@ def invoke(work: Path, args: list[str]) -> str:
 
 def command(args: argparse.Namespace) -> Data:
     if args.action == "init":
-        return init(args.project)
+        return init(args.project, args.template)
     if not args.trust_source:
         raise ValueError("review the project before executing native code")
     out = args.out.resolve()

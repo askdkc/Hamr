@@ -66,3 +66,39 @@ def test_effect_sequence(tmp_path):
     )
     with pytest.raises(FileExistsError):
         sandbox.command(args)
+
+
+def test_ocean_template(tmp_path):
+    from hamr.direct import cli
+
+    parser = argparse.ArgumentParser()
+    cli.register(parser.add_subparsers())
+    project = tmp_path / "sea"
+    args = parser.parse_args(["direct", "sandbox", "init", str(project), "--template", "ocean"])
+    assert args.func(args) == 0
+    job = sandbox.Job.model_validate_json((project / "job.json").read_bytes())
+    assert job.count == 2 * job.fps
+    for suffix in ("cpp", "metal"):
+        assert (project / f"scene.{suffix}").read_bytes() == (
+            sandbox.BASE / f"ocean.{suffix}"
+        ).read_bytes()
+
+
+@pytest.mark.skipif(os.getenv("RUN_DIRECT_METAL") != "1", reason="requires a local Metal GPU")
+def test_ocean_seek(tmp_path):
+    project = tmp_path / "ocean"
+    sandbox.init(project, "ocean")
+
+    def render(start, count):
+        job = sandbox.Job(width=192, height=108, start=start, count=count)
+        (project / "job.json").write_text(job.model_dump_json())
+        out = tmp_path / str(start)
+        args = argparse.Namespace(
+            action="run", project=project, out=out, plates=None, trust_source=True
+        )
+        assert sandbox.command(args)["gpu"]["frames"] == count
+        return json.loads((out / "report.json").read_text())["outputs"]
+
+    clip = render(17, 4)
+    assert clip["frame-000017.png"] != clip["frame-000020.png"]
+    assert clip["frame-000020.png"] == render(20, 1)["frame-000020.png"]

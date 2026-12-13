@@ -19,6 +19,8 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         action = actions.add_parser(name)
         action.set_defaults(func=main)
         action.add_argument("project", type=Path)
+        if name == "init":
+            action.add_argument("--template", choices=("default", "ocean"), default="default")
         if name == "run":
             action.add_argument("out", type=Path)
             action.add_argument("--plates", type=Path, help="Directory of frame-NNNNNN.png inputs")
