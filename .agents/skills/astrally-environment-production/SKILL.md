@@ -1,11 +1,13 @@
 ---
 name: astrally-environment-production
-description: Build or improve an editable, cinematic 3D environment, walkable scene, or multiple states of the same location in Astrally. Use for coherent architecture, lighting, material aging, reflections, atmosphere, or shot continuity. It is a production workflow, not a prompt to recreate the station reference.
+description: Build or improve an editable, cinematic 3D environment, walkable scene, or multiple states of the same location in Astrally. Use for coherent architecture, lighting, material aging, reflections, atmosphere, or shot continuity. Includes Japanese prompts for photoreal Blender Cycles and AgX walkthroughs and for refining an existing cut (実写風ウォークスルー、初版の改善).
 ---
 
 # Astrally: environment production
 
 Astra is responsible for the scene's form, style, editing and visual judgment. Author scene geometry and motion via Blender Python, Hamr or a renderer-native scene graph. Use local rendering and ordinary deterministic tools; do not hand generation to another model. Prefer explicit, inspectable sources over a one-view approximation. A benchmark is evidence, not the deliverable.
+
+For every walkthrough or filmed environment, use the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md). Its still budget covers the detail and stress checks below. For live-action realism choose 新規制作 or 初版の改善 from the [Japanese walkthrough prompts](../../../docs/PhotorealWalkthrough.md).
 
 1. **Lock the intent before dressing.** Write three observable visual targets and pick a hero viewpoint, a moving route and a stress angle. Separate observed cues from designed/inferred geometry. Record camera pose/projection, timing, display transform, references and asset provenance. Reserve any unused source views before tuning. When a photo is the target, solve framing and vanishing lines before fitting shapes; do not compensate for camera error with geometry.
 2. **Build reusable scene structure.** Separate metric/blockout geometry, protected circulation and landmarks, state-specific dressing, lights, and post. Name assemblies by role. Establish cross-section, human scale, silhouette, foreground/midground/background and contact before high-frequency detail. Toggle the variants from one scene source rather than generating unrelated scenes; preserve agreed boundaries and camera path through the variants. Purposeful changes such as a collapsed roof get an explicit exception, not a looser global tolerance.

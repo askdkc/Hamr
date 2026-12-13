@@ -6,7 +6,8 @@ description: Improve original Three.js CG in Astrally, match a Blender shot or a
 # Three.js shot development
 
 Start from the requested scene and delivery device. For a film read the
-project's `SOUL.md` when present, then follow the [image board](../astrally-image-board/SKILL.md)
+project's `SOUL.md` when present. Apply the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md)
+to new and revised films. Follow the [image board](../astrally-image-board/SKILL.md)
 and [production review](../../../docs/WorldHarness.md). Keep the renderer-native
 scene, assets and timing editable. Three.js runs separately from the Astrally
 world renderer. Use the existing project runtime and record its version.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally Cinematic Review"
+  short_description: "Review key frames before a full Astrally film render"
+  default_prompt: "Use $astrally-cinematic-review to plan the preview and blind review for my Astrally film."
