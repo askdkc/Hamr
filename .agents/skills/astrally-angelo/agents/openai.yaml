@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally Angelo"
+  short_description: "Inspect and edit Astrally scenes with local Angelo tools"
+  default_prompt: "Use $astrally-angelo to inspect a local Astrally scene and verify a scoped edit on a copy."
