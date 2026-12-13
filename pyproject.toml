@@ -67,6 +67,10 @@ documentation = "https://github.com/VolmarrShield/Hamr#readme"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["private", "private.*", "*.private", "*.private.*"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["**/private/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

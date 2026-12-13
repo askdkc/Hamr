@@ -10,3 +10,6 @@ include CONTRIBUTING.md
 recursive-include src/hamr/surface/data *.json *.png *.svg
 recursive-include src/hamr/surface *.mm *.metal
 recursive-include examples/world *.json *.jpg
+prune output
+prune private
+global-exclude **/private/**
