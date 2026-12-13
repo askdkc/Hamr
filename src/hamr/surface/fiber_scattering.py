@@ -1,7 +1,7 @@
 """Offline, reciprocal RGB reflection fit. The only targets are pinned angular samples.
 
-This is a random-feature network with a ridge-fitted readout. It is not
-a Cycles closure. The held-out residual and finite directional energy audit
+This is a random-feature network with a ridge-fitted readout and optional
+joint optimization. The held-out residual and finite directional energy audit
 must accompany the weights, even when the fit is poor.
 """
 
@@ -79,7 +79,39 @@ def audit(model):
     return float(np.max(estimates))
 
 
-def fit(path: Path, source: str, out: Path):
+def refine(x, target, weights, coeff, steps):
+    """Fit both layers to log response, leaving the evaluation set untouched."""
+    from scipy.optimize import minimize
+
+    design = np.column_stack((x, np.ones(len(x))))
+    split = weights.size
+
+    def unpack(v):
+        return v[:split].reshape(weights.shape), v[split:].reshape(coeff.shape)
+
+    def objective(v):
+        w, c = unpack(v)
+        z = np.tanh(design @ w.T)
+        residual = z @ c[1:] + c[0] - target
+        back = (residual @ c[1:].T) * (1 - z * z)
+        grad = np.concatenate(
+            ((back.T @ design).ravel(), residual.sum(axis=0), (z.T @ residual).ravel())
+        )
+        return 0.5 * (np.sum(residual**2) + 1e-5 * (v @ v)), grad + 1e-5 * v
+
+    result = minimize(
+        objective,
+        np.r_[weights.ravel(), coeff.ravel()],
+        jac=True,
+        method="L-BFGS-B",
+        options={"maxiter": steps},
+    )
+    if not np.isfinite(result.fun) or not np.isfinite(result.x).all():
+        raise ValueError("nonfinite angular fit")
+    return unpack(result.x)
+
+
+def fit(path: Path, source: str, out: Path, *, steps=0):
     record = master.load(path)
     item = record.sources[source]
     samples = catalog.resolve_path(path.parent, item.file, item.sha256)
@@ -101,13 +133,17 @@ def fit(path: Path, source: str, out: Path):
     weights = rng.normal(0, 0.8, (WIDTH, 10)).astype(np.float32)
     h = hidden(x, weights)
     coeff = np.linalg.solve(h.T @ h + 1e-4 * np.eye(WIDTH + 1), h.T @ np.log1p(train[:, 6:]))
+    if not 0 <= steps <= 2000:
+        raise ValueError("expected 0 to 2000 optimizer iterations")
+    if steps:
+        weights, coeff = refine(x, np.log1p(train[:, 6:]), weights, coeff, steps)
     model = dict(
         version="astrally.fiber-reflection-net/1",
         master_sha256=record.digest,
         source_sha256=item.sha256,
         basis=dataset.basis,
         conditions=item.conditions,
-        hidden=weights.tolist(),
+        hidden=weights.astype(np.float32).tolist(),
         readout=coeff.astype(np.float32).tolist(),
     )
     pred = predict(model, test[:, :3], test[:, 3:6])
@@ -115,6 +151,7 @@ def fit(path: Path, source: str, out: Path):
     peak = audit(model)
     metrics = dict(
         train=len(train),
+        optimizer_steps_limit=steps,
         holdout=len(test),
         holdout_rmse=float(np.sqrt(np.mean(error**2))),
         holdout_max_abs=float(np.max(abs(error))),

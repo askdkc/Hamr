@@ -117,4 +117,73 @@ astrally surface fiber reflection reflection.json --wi 0 0 1 --wo 0.6 0 0.8
 
 `scan` はマスターの `sources` に登録したデータの ID。JSON は version が `astrally.angular-reflection/1`、basis が measured、offline_render、synthetic_test のいずれか、unit は `sr^-1`。training は 80 行以上、holdout は 8 行以上。各行は入射方向 XYZ、出射方向 XYZ、線形 RGB の反射関数値の計 9 数値。座標は経糸・緯糸・法線の順。方向は面から離れる単位ベクトルで Z は正。照明の余弦項を除いた値を用いる。方向を交換した組も学習と評価で重複させない。
 
-相反性を持つ入力特徴と固定した 64 個の tanh ユニットを使い、出力層をリッジ回帰で求める。未学習角の誤差と有限方向のエネルギー積分を記録する。過大な値でも自動承認しない。これは反射だけの実験用モデルで、透過、材質をまたぐ汎化、Cycles への組み込み、論文の圧縮率の再現は検証していない。
+相反性を持つ入力特徴と 64 個の tanh ユニットを使う。初期値は乱数種を固定して作り、出力層をリッジ回帰で求める。`--steps 500` で全層の重みを L-BFGS で更新できる。評価用の角度は学習に使わない。有限方向で反射エネルギーを検査する。全方向でのエネルギー保存、透過、別種の布への汎化、論文の圧縮率は保証しない。
+
+## 絹と毛先を 2K 動画で調べる
+
+毛先と刺繍の接触を 60 mm 幅で観察する。画角は 2048×1080、24 fps、48 フレーム。登場人物のいない無音の技術試験で、元映像との一致率や作品承認は扱わない。人物や元映像のある制作は [制作工程](WorldHarness.md) と [設定画の規約](ImageBoard.md) に従う。
+
+### 計測資料と学習
+
+Python 3.12、Blender 5.3.1、Apple GPU を使用。FFmpeg と ffprobe に加えて、FFmpeg の libx264、libx264rgb が必要になる。下の例は追加依存を出力フォルダーに限定する。既存の仮想環境を有効にしてから実行する。
+
+```sh
+work=output/silk-test
+mkdir -p "$work"
+uv pip install --target "$work/deps" mitsuba==3.9.1 scipy==1.18.1 opencv-python-headless==5.1.0.95 numpy==2.5.5
+export PYTHONPATH="$work/deps"
+curl -fL https://d38rqfq1h7iukm.cloudfront.net/media/materials/aniso_sari_silk_2color/aniso_sari_silk_2color_rgb.bsdf -o "$work/silk.bsdf"
+astrally surface fiber calibrate-silk "$work/silk.bsdf" "$work/fit"
+astrally surface fiber metal-reflection "$work/fit" "$work/metal"
+blender=/Applications/Blender.app/Contents/MacOS/Blender
+"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P src/hamr/surface/fiber_network_blender.py -- "$work/fit" "$work/probe"
+```
+
+- [EPFL RGL](https://rgl.epfl.ch/pages/lab/material-database) の二色サリーの処理済み RGB 試料を SHA-256 で固定する。Mitsuba の measured で余弦が 0.32 以上の方向対を一様立体角で 16,384 組引く。出射余弦を除き、負の成分を 0 に切り詰めて件数を記録する。末尾 2,048 組で比較する。独立に実測した別試料での誤差は含まない。
+- [絹布の物性表の S9](https://www.ijert.org/drape-behaviour-of-silk-apparel-fabrics-with-radial-seams) にある 126 EPI、96 PPI、150 g/m²、0.40 mm を糸間隔、面密度、厚みに変換する。[毛幹径の表 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC9672870/) の前頭部平均 63 µm を毛の太さの基準にする。各試料の記録を分ける。毛色、ばらつき、染色、反力、摩擦や風の強さは制作上の設定。
+- Cycles の編集可能なノード群に両層を展開する。64 方向対の出力を 32 bit EXR に描画し NumPy と比較する。シーンでは主光の中心方向と視線を織りの座標系に写し、反射関数に π を掛けて拡散ノードの色へ渡す。別に染色補正と凹凸を加える。主光を移動するときは入射軸も変更する。補助光と間接光にもこの主光近似がかかる。各反射点で全光源の方向を積分する専用の Cycles クロージャは含まない。
+
+### 任意の光線に対する Metal の反射評価
+
+`fiber_gpu.scatter(model, wi, wo, pdf)` は接線座標系での入射・出射の単位ベクトルを N×3、立体角に対する密度を長さ N の配列で受け取る。両方向とも面から外向きで法線成分は正。密度を 0 にした行は反射関数 f の値を返す。正の密度の行は入射輝度に掛ける f cos θ / pdf を返す。光源選択、可視判定、反射方向の生成は呼び出し側で行う。Objective-C++ ホストでコンパイルして起動するため、大きなバッチを渡す。実装は `fiber_reflection.metal` の `silk_brdf` から単独でも利用できる。
+
+`metal-reflection` は評価用の各方向対を順逆に計算し、さらに各視線で 30×36 方向の余弦重み付き積分を行う。入射輝度は一様な 1、法線との余弦は学習範囲の 0.32 以上に限定する。全半球での反射率とは区別する。16 視線で CPU と積分結果を照合する。GPU 時間にはコンパイル、バッファ準備、動画の描画は含めない。これは Cycles の主光近似と独立した検査。
+
+### 変形と人体への照合
+
+```sh
+astrally surface fiber stage "$work/fit" "$work/sim"
+astrally surface fiber body-study output/master-study/library/studio-human/3.0.0/asset.json "$work/fit" "$work/arm" --body Anatomy --bone Arm.L
+```
+
+`stage` は 768 本、各 36 制御点で始める。シミュレーションは 1 コマ 8 分割、各 4 回の拘束反復を行う。布と支持面を三角形の高さ場で表し、逆質量で接触補正を分ける。毛の全区間で U、V、U−V の整数境界を調べる。毛径は線形補間し、刺繍は余裕を持たせた包絡面で扱う。報告する長さ誤差は毛ごとの総弧長。接触回数は補正の延べ回数を表す。座標は m 単位。
+
+`body-study` は登録済み人体リグを読み取り専用で使う別の数値試験。指定骨の局所座標で 84×48 mm の皮膚を再取得する。弾性層を皮膚から 0.35 mm 離し、固定点を皮膚に追従させる。計算後に元の人体を開き直し、評価済みメッシュに対して布の内面三角形との交差を確認する。毛は両端の太い方を半径としたカプセルで、最近接距離に基づく再帰分割で確認する。解決できない区間は失敗にする。高さ場の外、全身の重ね着、毛同士の摩擦、サブフレームの連続衝突、皮下組織の変形は対象外。
+
+### 参照画から描画へ
+
+最初に設定画を用意し、目視で検査する。同梱の試験資料を使う場合は `key.png` と `board.json` を `$work` 直下に置く。別の参照を使う場合は、単一の shot と空の cast を宣言して画像の SHA-256 を更新する。ロック済みの出力を再利用するときは再ロックを省く。コマンドの出力先は未作成の名前を選ぶ。
+
+```sh
+astrally board lock "$work/board.json"
+worker=src/hamr/surface/fiber_stage_blender.py
+"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$worker" -- build "$work" "$work/sim" "$work/r01"
+"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$worker" -- preview "$work" "$work/r01" "$work/r01/preview"
+```
+
+保存後に開き直して全 48 コマの制御点を照合する。1、21、48 コマ目の試写と設定画を独立したレビュアーが確認する。指摘は新しい版で直す。`review.json` には reviewer、verdict、observations、scene_sha256、reference_sha256 と、stills に試写のファイル名から SHA-256 への対応を記録する。独立確認で pass の付いた版だけを本描画する。
+
+```sh
+take="$work/r01"
+"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$worker" -- final "$work" "$take" "$take/frames"
+astrally surface fiber finish "$take/frames" "$work/delivery"
+astrally surface fiber contrast "$work/sim" "$take/frames" "$work/delivery"
+astrally surface fiber verify-video "$work/delivery" --frames "$take/frames"
+```
+
+### 結果の読み方
+
+- Cycles Metal、AgX、最大 32 サンプル、適応閾値 0.012、最大反射 7 回。1 回の描画から 16 bit の生画像と 8 bit の Open Image Denoise 処理後の画像を得る。往復オプティカルフローと輝度差で隣接フレームを重み付けし、隣でも符合する細部を輝度に戻す。色差は時間平均しない。
+- `verification.json` は表示時刻、フレーム数、連続重複、RGB 可逆マスターの全画素一致、MP4 の 8×8 ブロック輝度 SSIM、動き補正後の残差を収録する。MP4 の BT.709 原色・変換行列、sRGB 伝達特性、リミテッドレンジの記録も検査する。SSIM の比較先は圧縮直前の補正済み画像。動きの残差は実際の反射や遮蔽変化も含む。メモリは macOS の描画プロセスのピーク RSS。GPU 専用メモリの測定は行わない。
+- `contrast.json` では毛先側 1/3 の制御線をカメラに投影する。中央 11×11 px にほかの毛の中心線がない長さ 12 px 以上の区間で、中央と両側 3 px の輝度差を長さ方向 9 点で平均する。生画像で差の絶対値が 8/255 以上の箇所に限り、符号付きの比率と半分未満になった箇所数を出す。密集部や弱い毛の残存率は分からない。位置と全測定値は `probe-contrast.csv` に残す。
+- 配布用の動画 2 本と `restoration.json`、`verification.json` だけでも `verify-video` で復号検査を再実行できる。外部に記録した `verification_sha256` は `--pin` で渡す。元画像一式があるときは `--frames` を指定する。作品の確認は全編を等速で再生し、拡大画像と合わせて行う。

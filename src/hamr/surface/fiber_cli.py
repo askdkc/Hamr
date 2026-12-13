@@ -251,8 +251,38 @@ def run(args):
                     before_sha256=sha256(args.before),
                     after_sha256=sha256(args.after),
                 )
+        elif args.op == "stage":
+            from .fiber_stage import stage
+
+            data = stage(args.calibration, args.out, strands=args.strands, points=args.points)
+        elif args.op == "body-study":
+            from .fiber_stage import body_study
+
+            data = body_study(
+                args.asset, args.body, args.bone, args.calibration, args.out, args.strands
+            )
+        elif args.op == "finish":
+            from .fiber_video import finish
+
+            data = finish(args.frames, args.out)
+        elif args.op == "verify-video":
+            from .fiber_video import verify_video
+
+            data = verify_video(args.out, args.pin, args.frames)
+        elif args.op == "contrast":
+            from .fiber_contrast import measure
+
+            data = measure(args.stage, args.frames, args.out)
+        elif args.op == "calibrate-silk":
+            from .fiber_calibration import calibrate
+
+            data = calibrate(args.bsdf, args.out)
+        elif args.op == "metal-reflection":
+            from .fiber_gpu import probe
+
+            data = probe(args.calibration, args.out)
         elif args.op == "fit-reflection":
-            data = fiber_scattering.fit(args.master, args.source, args.out)
+            data = fiber_scattering.fit(args.master, args.source, args.out, steps=args.steps)
         elif args.op == "reflection":
             data = fiber_scattering.evaluate(args.model, args.wi, args.wo)
         elif args.op == "inspect":
@@ -262,6 +292,7 @@ def run(args):
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return 0
     except (
+        ImportError,
         KeyError,
         OSError,
         TypeError,
@@ -293,12 +324,42 @@ def register(ops):
     pair = actions.add_parser("compare", help="Compare registered RGBA subject plates")
     pair.add_argument("before", type=Path)
     pair.add_argument("after", type=Path)
+    silk = actions.add_parser("calibrate-silk", help="Calibrate against the RGL sari RGB sample")
+    silk.add_argument("bsdf", type=Path)
+    silk.add_argument("out", type=Path)
+    gpu = actions.add_parser("metal-reflection", help="Test per-ray silk reflection on Metal")
+    gpu.add_argument("calibration", type=Path)
+    gpu.add_argument("out", type=Path)
+    stage = actions.add_parser("stage", help="Solve the 48-frame coupled silk and hair study")
+    body = actions.add_parser("body-study", help="Test a moving limb against its unchanged mesh")
+    body.add_argument("asset", type=Path, help="Registered master asset.json")
+    body.add_argument("--body", required=True)
+    body.add_argument("--bone", required=True)
+    for p in (stage, body):
+        p.add_argument("calibration", type=Path)
+        p.add_argument("out", type=Path)
+        p.add_argument("--strands", type=int, default=768)
+    stage.add_argument("--points", type=int, default=36)
+    finish = actions.add_parser("finish", help="Restore, encode and audit the 2K study")
+    finish.add_argument("frames", type=Path)
+    finish.add_argument("out", type=Path)
+    video = actions.add_parser("verify-video", help="Decode both streams again and check evidence")
+    video.add_argument("out", type=Path)
+    video.add_argument("--frames", type=Path, help="Also check the source plates and scene")
+    video.add_argument("--pin", help="SHA-256 of the original verification.json")
+    contrast = actions.add_parser(
+        "contrast", help="Measure projected shaft contrast in the 2K study"
+    )
+    contrast.add_argument("stage", type=Path)
+    contrast.add_argument("frames", type=Path)
+    contrast.add_argument("out", type=Path, help="Existing finish output")
     fit = actions.add_parser(
         "fit-reflection", help="Fit an offline neural RGB BRDF to pinned angular samples"
     )
     fit.add_argument("master", type=Path)
     fit.add_argument("source", help="Angular dataset ID in master.sources")
     fit.add_argument("out", type=Path)
+    fit.add_argument("--steps", type=int, default=0, help="Refine both layers with SciPy L-BFGS")
     evaluate = actions.add_parser(
         "reflection", help="Evaluate the fitted BRDF in the local yarn frame"
     )
