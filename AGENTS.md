@@ -13,6 +13,20 @@ for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](docs/ImageBoard.md).
 
+## Mandatory character reconstruction loop
+
+After artwork approval, lock the art as the bottom comparison layer. Place
+the registered CG above it. For every character, render all required views
+from one saved editable revision. Run `astrally board fit` and inspect each
+overlay, difference mask and CG alone. If even one pixel differs in any
+RGBA channel, repair the responsible 3D layer, reopen a fresh revision,
+rerender **every** view and repeat without a retry limit. Never average
+errors, relax the target, trace over the render or use art to fill holes.
+Change the construction method if progress stalls. A blocker or interrupted
+run leaves the character unfinished. Preserve evidence and resume the loop.
+Do not advance to animation, final rendering or delivery until all views
+match and independent visual and geometry checks pass.
+
 At the start of an Astrally production, read the complete `agent_context`
 from the handoff or run `astrally agent context` once. Apply the skills that
 fit the brief. Keep the production context out of the blind reviewer's input.

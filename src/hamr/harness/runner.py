@@ -147,7 +147,14 @@ def _art(spec, world, technical, approval):
     go = Go.model_validate(read_json(approval))
     if go.board_sha256 != design.digest or go.user.casefold() == "astra":
         raise ValueError("GO must be from the user and pin the exact board digest")
-    return {"board_sha256": design.digest, "user_go": go.model_dump(), "technical_only": False}
+    from hamr.production.fit import require_fit
+
+    return {
+        **require_fit(design, target.parent, spec),
+        "board_sha256": design.digest,
+        "user_go": go.model_dump(),
+        "technical_only": False,
+    }
 
 
 def plan(spec, technical, approval, resolve_runtime=runtime):

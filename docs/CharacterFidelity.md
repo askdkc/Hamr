@@ -5,6 +5,10 @@ Keep the user's original as the likeness target throughout production. A locked
 turnaround can clarify a choice, but a newly invented back view stays a design
 proposal. Identify the exact image and pose each comparison can support.
 
+## Completion rule
+
+For every character, repeat steps 1–4 below and the [full cast comparison](ImageBoard.md#character-reconstruction-loop) until all registered images match exactly on the same revision. Recheck any additional artwork and original references. A hidden feature remains open until inspected. If a stress pose or playback reveals a defect, reopen the loop and recheck every view after repair.
+
 ## Each revision
 
 1. **Register once.** Save the art hash, editable scene revision, shot, view,

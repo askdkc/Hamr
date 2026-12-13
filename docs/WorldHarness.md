@@ -40,6 +40,8 @@ never manufacture one for an unreviewed board.
 
 ## 2. Create one world, not a separate setup for each shot
 
+For a cast, complete the [character reconstruction loop](ImageBoard.md#character-reconstruction-loop) on the saved world before production. Run `astrally board fit my-board.lock.json my-world.json` after every repair. A single differing pixel in any cast view blocks production. GO remains a separate requirement.
+
 ```sh
 astrally world services
 astrally world schema

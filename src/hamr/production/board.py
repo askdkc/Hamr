@@ -158,15 +158,21 @@ def check_recipe(recipe: Recipe, recipe_dir: Path, lock: Path, shot: str) -> dic
 def render(lock: Path, shot: str, recipe_path: Path, out: Path) -> dict:
     from hamr.direct import shot as producer
 
+    from .fit import require_fit
+
     recipe = Recipe.model_validate(read_json(recipe_path))
     target = check_recipe(recipe, recipe_path.parent, lock, shot)
+    fit = require_fit(checked(lock), lock.parent, recipe_path)
     result = producer.render(recipe_path, out, backend=None)
     job = read_json(out / "job.json")
     if Recipe.model_validate(job["recipe"]) != recipe:
         raise ValueError("authored recipe changed during board-backed render")
     if check_recipe(recipe, recipe_path.parent, lock, shot) != target:
         raise ValueError("board changed during rendering")
+    if require_fit(checked(lock), lock.parent, recipe_path) != fit:
+        raise ValueError("character fit changed during render")
     proof = {
+        **fit,
         "board_sha256": target["board_sha256"],
         "panel": shot,
         "panel_sha256": recipe.reference.sha256,
@@ -180,10 +186,13 @@ def render(lock: Path, shot: str, recipe_path: Path, out: Path) -> dict:
 def verify(lock: Path, shot: str, out: Path) -> dict:
     from hamr.direct import shot as producer
 
+    from .fit import require_fit
+
     recipe, _ = producer.verify(out)
     recipe_path = Path(read_json(out / "job.json")["input"])
     target = check_recipe(recipe, recipe_path.parent, lock, shot)
     expected = {
+        **require_fit(checked(lock), lock.parent, recipe_path),
         "board_sha256": target["board_sha256"],
         "panel": shot,
         "panel_sha256": recipe.reference.sha256,
@@ -198,6 +207,10 @@ def verify(lock: Path, shot: str, out: Path) -> dict:
 def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("board", help="Lock Astra's image board before producing shots")
     ops = group.add_subparsers(dest="board_op", required=True)
+    fit = ops.add_parser("fit", help="Compare every cast panel with a registered CG capture")
+    fit.set_defaults(func=main)
+    fit.add_argument("input", type=Path, help="Locked version 2 board")
+    fit.add_argument("source", type=Path, help="Revision file with adjacent <file>.fit/ captures")
     overlay = ops.add_parser("overlay", help="Compare transparent CG with registered artwork")
     overlay.set_defaults(func=main)
     overlay.add_argument("input", type=Path, help="Original still or board lock with --panel")
@@ -227,6 +240,12 @@ def main(args: argparse.Namespace) -> int:
             path = args.input.resolve(strict=True)
             if op == "lock":
                 result = {"lock": str(freeze(path))}
+            elif op == "fit":
+                from .fit import measure
+
+                result = measure(path, args.source.resolve(strict=True))
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["exact"] else 1
             elif op == "overlay":
                 from .overlay import compare
 

@@ -252,3 +252,68 @@ def test_legacy_locks_remain_readable_only(tmp_path):
     lock = tmp_path / "existing.lock.json"
     lock.write_text(json.dumps({"board": data, "digest": fingerprint(data)}))
     assert board.checked(lock).digest == fingerprint(data)
+
+
+@pytest.mark.parametrize("pixel", [(2, 0, 1, 255), (2, 0, 0, 254)])
+def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
+    from types import SimpleNamespace
+
+    from hamr.harness.runner import _art
+    from hamr.production.fit import require_fit
+
+    spec, data = setup_board(tmp_path)
+    add_character(tmp_path, data, "lead")
+    spec.write_text(json.dumps(data))
+    lock = board.freeze(spec)
+    state = board.checked(lock)
+    world = SimpleNamespace(board=shot.Asset(file=lock.name, sha256=sha256(lock)), shots=["hero"])
+    go = tmp_path / "go.json"
+    go.write_text(
+        json.dumps(
+            dict(
+                version="astrally.board-go/1",
+                board_sha256=state.digest,
+                user="Test",
+                note="test",
+                decision="go",
+            )
+        )
+    )
+    parser = argparse.ArgumentParser()
+    board.register(parser.add_subparsers())
+    for i in (1, 2):
+        source = tmp_path / f"world-{i}.json"
+        source.write_text(str(i))
+        folder = tmp_path / (source.name + ".fit")
+        folder.mkdir()
+        args = parser.parse_args(["board", "fit", str(lock), str(source)])
+        assert args.func(args) == 2
+        assert not (folder / "review").exists()
+        assert _art(source, world, True, None)["technical_only"]
+        with pytest.raises(ValueError, match="missing character fit"):
+            _art(source, world, False, go)
+        for key in data["cast"]["lead"].values():
+            with Image.open(tmp_path / f"{key}.png") as art:
+                cg = art.convert("RGBA")
+            if i == 1 and key == "lead-front":
+                cg.putpixel((7, 9), pixel)
+            cg.save(folder / f"{key}.png")
+        assert args.func(args) == (1 if i == 1 else 0)
+        report = json.loads(capsys.readouterr().out)
+        assert len(report["panels"]) == 10 and not report["art_approved"]
+        row = report["panels"]["lead-front"]
+        if i == 1:
+            assert row["different_pixels"] == 1 and row["bounds"] == [7, 9, 8, 10]
+            with Image.open(folder / "review/lead-front/difference.png") as mask:
+                assert mask.getpixel((7, 9)) == 255
+            with pytest.raises(ValueError, match="repair"):
+                _art(source, world, False, go)
+        else:
+            assert report["exact"] and _art(source, world, False, go)["character_fit_sha256"]
+            source.write_text("changed")
+            with pytest.raises(ValueError, match="stale"):
+                require_fit(state, tmp_path, source)
+            source.write_text(str(i))
+            cg.save(folder / "lead-front.png")
+            with pytest.raises(ValueError, match="repair"):
+                require_fit(state, tmp_path, source)

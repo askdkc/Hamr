@@ -57,6 +57,52 @@ astrally board verify board.lock.json reveal take-01
 
 Set `reveal.json`'s `reference` to the exact image and digest returned for `reveal`. Use the existing [authored shot recipe](AuthoredShots.md) for editable 3D assets. The rendered take gets a separate `image-board.json` binding the board, panel and rendering receipt. A changed still or a recipe targeting another panel fails the board-backed route. The ordinary direct command remains available for already-supplied artwork and isolated diagnostics.
 
+## Character reconstruction loop
+
+After GO and handoff, fix the approved artwork as the bottom layer. In the
+editable scene register the camera, pose, expression, lighting, crop and
+display transform for each panel. Keep reference layers out of the render.
+Use a common color space and a reproducible render seed. For each revision:
+
+1. Save and reopen the edited model. Update its hashes in the shot recipe
+   or world. Render every cast panel from that revision, including the body
+   study and close-ups. Keep the subject pass for the opacity sweep below.
+   Export independent 8-bit RGBA PNG captures at the artwork's dimensions.
+   Match opaque backgrounds in 3D where required. Never composite the
+   reference into a capture, warp the image or reuse a previous view.
+2. For a source named `shot.json`, put the captures in
+   `shot.json.fit/<panel-id>.png` beside the source. Use panel IDs from
+   `cast`, for example `shot.json.fit/lead-front.png`. Use the actual
+   production input for each route. For a standalone editable model use
+   its file as the source. Run the corresponding command.
+
+   ```sh
+   astrally board fit board.lock.json r01/shot.json
+   astrally board fit board.lock.json r01/world.json
+   ```
+
+3. Read `<source>.fit/review/fit.json`. Exit 1 means repair. Each panel's
+   `difference.png` marks every differing pixel in white. Bounds are
+   left, top, right and bottom with exclusive right and bottom edges.
+   Inspect `overlay-50.png`, sweep opacity and inspect CG alone. Exit 2
+   means invalid or missing evidence. Resolve the error before continuing.
+4. Repair the [underlying 3D cause](CharacterFidelity.md#each-revision).
+   Save r02 in a fresh directory, recapture all views and repeat from step 1.
+   No tolerance, averaging, retry limit or fallback to the closest take.
+   If projections contradict each other, record the conflict and keep
+   production blocked pending resolution. Never change the locked target.
+5. Exit 0 requires identical decoded RGBA pixels in every cast slot before
+   blending. Check additional views, original references, geometry and
+   motion separately. Any defect reopens the loop. The CLI measures files.
+   Astra must perform the edits, verify capture provenance and inspect the
+   actual model. Matching pixels alone cannot establish a correct 3D volume.
+
+Board-backed renders and production worlds with a declared cast recompute
+the comparison and check the board, source and capture hashes. A changed
+revision needs new evidence. Preserve old revisions. Technical previews
+remain available for repairs. Legacy boards lack a cast manifest and must
+be upgraded for new character work.
+
 ## Compare a transparent subject
 
 Run this local diagnostic after each targeted edit to an editable character
