@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import wave
 from contextlib import contextmanager
+from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -23,11 +24,12 @@ from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, 
 from hamr.production import board
 from hamr.surface import catalog, materials
 
+from .comparison import compare
 from .contracts import World
+from .direction import RATE, cues, region_holds, review_target
 from .motion import envelope
 
 HERE = Path(__file__).resolve().parent
-RATE = 48_000
 
 
 class Go(Record):
@@ -85,7 +87,7 @@ def _mesh(path):
         raise ValueError("mesh packet exceeds size limit")
     data = read_json(path)
     if (
-        set(data) not in ({"version", "vertices", "faces"}, {"version", "vertices", "faces", "uv"})
+        set(data) - {"uv", "colors_srgb", "optics_rgba"} != {"version", "vertices", "faces"}
         or data["version"] != "astrally.world-mesh/1"
     ):
         raise ValueError("expected a data-only Astrally world mesh")
@@ -112,6 +114,25 @@ def _mesh(path):
         )
     ):
         raise ValueError("invalid mesh faces")
+    if "colors_srgb" in data and (
+        not isinstance(data["colors_srgb"], list)
+        or len(data["colors_srgb"]) != len(vs)
+        or not all(
+            vec(c, 3) and all(type(x) is int and 0 <= x <= 255 for x in c)
+            for c in data["colors_srgb"]
+        )
+    ):
+        raise ValueError("expected one sRGB byte triple per mesh vertex")
+    if "optics_rgba" in data and (
+        "colors_srgb" not in data
+        or not isinstance(data["optics_rgba"], list)
+        or len(data["optics_rgba"]) != len(vs)
+        or not all(
+            vec(row, 4) and all(type(x) is int and 0 <= x <= 255 for x in row)
+            for row in data["optics_rgba"]
+        )
+    ):
+        raise ValueError("expected four optical bytes per colored vertex")
     if "uv" in data and (
         not isinstance(data["uv"], list)
         or len(data["uv"]) != len(vs)
@@ -159,6 +180,8 @@ def _art(spec, world, technical, approval):
 
 def plan(spec, technical, approval, resolve_runtime=runtime):
     world = World.model_validate(read_json(spec))
+    if world.original_video:
+        world.original_video.resolve(spec.parent)
     art = _art(spec, world, technical, approval)
     renderer, tools = resolve_runtime()
     material_rows, models, assets = {}, {}, {}
@@ -186,7 +209,11 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
             _mesh(src)
             assets[m.mesh.sha256] = (src, "json")
             data["mesh"] = m.mesh.sha256
-            if world.materials[m.material].albedo and "uv" not in read_json(src):
+            packet = read_json(src)
+            mat = world.materials[m.material]
+            if "optics_rgba" in packet and (mat.albedo or mat.catalog or mat.mineral):
+                raise ValueError(f"{n}: reconstructed surface requires a plain material")
+            if mat.albedo and "uv" not in packet:
                 raise ValueError(f"{n}: image-textured custom mesh needs explicit UVs")
         model_keys[n] = fingerprint(["model/1", data, mat_keys[m.material]])
         models[n] = data
@@ -276,6 +303,11 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
         {
             "version": "astrally.world-plan/1",
             "art": art,
+            **(
+                {"original_video": world.original_video.model_dump()}
+                if world.original_video
+                else {}
+            ),
             "tools": tools,
             "world_key": blob["world_key"],
             "materials": mat_keys,
@@ -285,6 +317,7 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
             "export_key": export_key,
             "brief": world.brief,
             "intent": {name: s.intent for name, s in world.timeline()},
+            "cues": cues(world),
         },
     )
 
@@ -471,6 +504,25 @@ def _worker(renderer, temp, world, scene, build, jobs, assets, log):
 
 
 def execute(spec, workspace, technical, approval, *, verify=False):
+    if not read_json(spec).get("original_video"):
+        return _execute_once(spec, workspace, technical, approval, verify=verify)
+    from . import repair
+
+    root = _root(workspace)
+    if verify and not root.is_dir():
+        raise ValueError("world cache does not exist")
+    root.mkdir(exist_ok=True)
+    key = fingerprint([str(spec.absolute()), sha256(spec), technical])
+    folder = _cache(root, "repair", key)
+
+    def render(revision):
+        return _execute_once(revision, workspace, technical, approval, verify=verify)
+
+    with locked(folder):
+        return repair.run(spec, folder, render, verify=verify)
+
+
+def _execute_once(spec, workspace, technical, approval, *, verify=False):
     renderer, assets, w, p = plan(spec, technical, approval)
     root = _root(workspace)
     if verify and not root.is_dir():
@@ -505,7 +557,8 @@ def execute(spec, workspace, technical, approval, *, verify=False):
             raise ValueError("editable world has not been produced")
         if verify and missing:
             raise ValueError("not all shots have been produced")
-        if missing or not scene.exists():
+
+        def render_batch(batch):
             with TemporaryDirectory(prefix=".build-", dir=root) as td:
                 temp = Path(td)
                 build = not scene.exists()
@@ -513,7 +566,7 @@ def execute(spec, workspace, technical, approval, *, verify=False):
                 stage.mkdir()
                 master = (stage if build else scene) / "world.blend"
                 jobs = []
-                for s in missing:
+                for s in batch:
                     d = temp / s["key"]
                     d.mkdir()
                     jobs.append((s, str(d)))
@@ -530,6 +583,24 @@ def execute(spec, workspace, technical, approval, *, verify=False):
                     _seal(d, s["key"], _shot_files(s), proof)
                     validated(s, d)
                     d.rename(shots[s["id"]])
+
+        comparisons = []
+        if "original_video" in p:
+            original = spec.parent / p["original_video"]["file"]
+            for shot in w["shots"]:
+                if shot in missing or not scene.exists():
+                    render_batch([shot] if shot in missing else [])
+                comparisons.append(
+                    compare(
+                        original,
+                        shots[shot["id"]] / "shot.mp4",
+                        root,
+                        shot["id"],
+                        Fraction(shot["start"], w["fps"]),
+                    )
+                )
+        elif missing or not scene.exists():
+            render_batch(missing)
         if not sound.exists() and not verify:
             with TemporaryDirectory(prefix=".audio-", dir=root) as td:
                 stage = Path(td) / "audio"
@@ -559,6 +630,12 @@ def execute(spec, workspace, technical, approval, *, verify=False):
                 receipt = media.assemble(clips, pcm, stage / "film.mov", **domain)
                 _seal(stage, p["export_key"], ["film.mov"], receipt)
                 stage.rename(cut)
+        if comparisons:
+            comparisons.append(compare(original, cut / "film.mov", root, "master"))
+        cut_digest = sha256(cut / "film.mov")
+        holds = region_holds(cut / "film.mov", p["cues"], w["width"], w["height"])
+        if holds and sha256(cut / "film.mov") != cut_digest:
+            raise ValueError("cut changed during region inspection")
         # Re-resolve art files and hashes after production; no stale GO packet
         # is implicitly promoted if the board or manifest was edited in flight.
         _, _, _, current = plan(
@@ -570,6 +647,7 @@ def execute(spec, workspace, technical, approval, *, verify=False):
             )
         return {
             **p,
+            **({"comparisons": comparisons} if comparisons else {}),
             "reused_shots": hit,
             "rendered_shots": [s["id"] for s in missing],
             "editable_scene": str(scene / "world.blend"),
@@ -577,10 +655,9 @@ def execute(spec, workspace, technical, approval, *, verify=False):
             "shot_receipts": {x["id"]: str(shots[x["id"]] / "device.json") for x in w["shots"]},
             "audio_master": str(pcm),
             "cut": str(cut / "film.mov"),
-            "cut_sha256": sha256(cut / "film.mov"),
-            "review_target_sha256": fingerprint(
-                [p["art"], p["brief"], p["intent"], p["world_key"], sha256(cut / "film.mov")]
-            ),
+            "cut_sha256": cut_digest,
+            "region_holds": holds,
+            "review_target_sha256": review_target(p, cut_digest),
             "art_review": "pending",
             "decoded": receipt,
         }

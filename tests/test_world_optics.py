@@ -207,3 +207,34 @@ def test_sparse_metal_frames_and_bloom(tmp_path: Path) -> None:
             images.append(im.convert("RGB"))
     diff = ImageChops.subtract(images[1], images[0]).convert("L")
     assert sum(diff.histogram()[2:]) > 20
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(os.getenv("RUN_WORLD_METAL") != "1", reason="requires Cycles Metal")
+def test_automatic_exposure_repair(tmp_path, monkeypatch):
+    """Use a synthetic reference with known exposure, then perturb the editable world."""
+    from hamr.movie.project import read_json, sha256
+
+    spec = tmp_path / "scene.json"
+    data = _scene()
+    data["finish"]["bloom"] = 0.0
+    runner.write(spec, data)
+    fixture = runner.execute(spec, tmp_path / "fixture", True, None)
+    original = Path(fixture["cut"])
+    data["original_video"] = dict(file=str(original.relative_to(tmp_path)), sha256=sha256(original))
+    data["finish"]["exposure"] -= 2.0
+    spec.write_text(json.dumps(data))
+    render = runner._worker
+    calls = []
+
+    def track(*args):
+        calls.append(args[2]["finish"]["exposure"])
+        assert len(calls) < 12, calls
+        render(*args)
+
+    monkeypatch.setattr(runner, "_worker", track)
+    result = runner.execute(spec, tmp_path / "cache", True, None)
+    print(calls, [r["minimum"] for r in result["comparisons"]])
+    assert calls[1] > calls[0]
+    assert read_json(Path(result["repair"]["revision"]))["finish"]["exposure"] > -1.75
+    assert min(r["minimum"] for r in result["comparisons"]) >= 0.95

@@ -317,3 +317,32 @@ def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
             cg.save(folder / "lead-front.png")
             with pytest.raises(ValueError, match="repair"):
                 require_fit(state, tmp_path, source)
+
+
+def test_initial_fit_requires_every_view_of_every_character(tmp_path):
+    from hamr.production.fit import measure
+
+    spec, data = setup_board(tmp_path)
+    for name in ("one", "two"):
+        add_character(tmp_path, data, name)
+    spec.write_text(json.dumps(data))
+    lock = board.freeze(spec)
+    for i in (1, 2):
+        source = tmp_path / f"model-{i}.blend"
+        source.write_text(str(i))
+        folder = tmp_path / (source.name + ".fit")
+        folder.mkdir()
+        for sheets in data["cast"].values():
+            for key in sheets.values():
+                with Image.open(tmp_path / f"{key}.png") as im:
+                    cg = im.convert("RGBA")
+                if key == "two-back":
+                    cg.putalpha(229 if i == 1 else 230)
+                cg.save(folder / f"{key}.png")
+        report = measure(lock, source)
+        stage = report["initial_fit"]
+        assert len(report["panels"]) == 20
+        assert stage["weakest"] == "two-back"
+        assert stage["passed"] == (i == 2)
+        assert stage["below_target"] == (["two-back"] if i == 1 else [])
+        assert not report["exact"]

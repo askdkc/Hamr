@@ -57,6 +57,10 @@ h1,h2,p{margin:0}h1{font:400 clamp(44px,4.5vw,76px)/1.05 var(--serif);letter-spa
 .strip button:not([aria-pressed=true]){opacity:.65}.strip button:hover{opacity:1}
 .strip img{display:block;width:100%;height:auto;aspect-ratio:var(--ratio,16/9);object-fit:cover}
 .strip span{position:absolute;right:4px;bottom:4px;color:#fff;background:#111c;padding:2px 5px;border-radius:2px;font:10px var(--mono)}
+.strip .beat{background:#edc498;color:#201912}
+#cue{display:flex;gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}
+#beat{color:var(--copper);white-space:nowrap;border-bottom:1px solid}
+#memo{white-space:pre-wrap}
 footer{margin-top:32px;border-top:1px solid var(--line);padding:18px 0;color:#969495;flex-wrap:wrap;letter-spacing:.02em}
 details{margin-top:14px;color:var(--muted)}summary{cursor:pointer}textarea{resize:vertical;border:1px solid var(--line);width:100%;padding:10px;margin-top:10px;min-height:72px;border-radius:4px;color:var(--ink);background:#101112}
 #choicehint{font-size:12px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
@@ -122,6 +126,7 @@ main>section,aside{min-width:0}
   <nav id="chapters" hidden aria-label="Jump to a shot"></nav>
   <img id="screenStrip" hidden alt="First, middle and last frames of each shot">
   <p class="note" id="shotNote"></p>
+  <div class="note" id="cue" hidden><button id="beat" class="mono"></button><span id="direction"></span></div>
  </section>
  <aside>
   <div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1><p class="subtitle" id="subtitle"></p>
@@ -129,7 +134,8 @@ main>section,aside{min-width:0}
    <div class="rule rules"><span class="eyebrow">Lighting</span><span class="mono" id="lookCount"></span></div>
    <div id="looks"></div>
    <p class="note" id="intention" aria-live="polite"></p>
-   <details><summary>Direction notes</summary><textarea id="notes" aria-label="Direction notes" placeholder="What should stay in the next pass?" maxlength="2000"></textarea></details>
+   <details><summary>Direction notes</summary><textarea id="notes" aria-label="Direction notes" placeholder="What should stay in the next pass?" maxlength="2000"></textarea>
+    <button class="mono" id="stamp">+ Insert shot and frame</button></details>
    <button id="save" class="primary"><span>Save direction</span><span>↓</span></button>
    <p class="note" id="choicehint" role="status">Exports a selection for the full render.</p>
   </div>
@@ -152,14 +158,26 @@ const text=(id,value)=>{$(id).textContent=value}, pad=(n,w=2)=>String(n).padStar
 function button(label,action){const b=document.createElement("button"); b.setAttribute("aria-label",label);b.onclick=action;return b}
 function code(f){return [Math.floor(f/3600/data.fps),Math.floor(f/60/data.fps)%60,Math.floor(f/data.fps)%60,f%data.fps].map(n=>pad(n)).join(" : ")}
 const moments=data.shots.flatMap(s=>s.frames.map(f=>({s,f})));
-let k=moments.findIndex(({s,f})=>s.id===data.cover&&f===s.frames[1]),look=0,against=1,split=false;
+let k=moments.findIndex(({s,f})=>s.id===data.cover&&f===(s.beat?.frame??s.frames[1])),look=0,against=1,split=false;
 const uri=(i,s,f)=>"deck/"+data.looks[i].id+"/"+s.id+"/"+pad(f-s.start,6)+".png";
 const cover=moments[k];
 function missing(){$("notice").hidden=false}
 for(const id of ["hero","film","other","screenStrip"])$(id).onerror=missing;
+let activeShot;
 function showCamera(s,f){
  text("time",code(f));text("lens",s.lens+" mm"+(s.stop?"   ƒ/"+s.stop:""));
+ if(activeShot===s)return;
+ activeShot=s;
  text("shotNote",s.intent);
+ const b=s.beat;
+ $("cue").hidden=!b;
+ if(!b)return;
+ text("beat","Beat "+pad(b.frame,3));
+ text("direction",[b.focus,b.motion,b.sound,b.bridge].filter(Boolean).join(" "));
+ $("beat").onclick=()=>{
+  if(data.screening){$("film").pause();$("film").currentTime=(b.frame+0.1)/data.fps}
+  else jump(moments.findIndex(m=>m.f===b.frame));
+ };
 }
 function update(){
  const current=data.looks[look],{s,f}=moments[k];
@@ -238,6 +256,7 @@ function init(){
    const idx=i++;const b=button(s.id+" frame "+f,()=>jump(idx));
    const img=new Image();img.alt="";img.onerror=missing;
    const counter=document.createElement("span");counter.textContent=pad(f,3);
+   if(f===s.beat?.frame){counter.className="beat";b.title="Story beat · "+s.beat.focus}
    b.append(img,counter);strip.append(b);
   }
   section.append(title,strip);$("timeline").append(section);
@@ -254,6 +273,13 @@ function init(){
  $("split").onclick=()=>{split=!split;update()};
  $("comparison").onchange=e=>{against=Number(e.target.value);update()};
  $("wipe").oninput=e=>$("frame").style.setProperty("--cut",e.target.value+"%");
+ $("stamp").onclick=()=>{
+  $("audio").pause();
+  const {s,f}=moments[k], box=$("notes");
+  const prefix=(box.value?"\n":"")+s.id+" ["+f+"] ";
+  if(box.value.length+prefix.length>box.maxLength){text("choicehint","No space left for a frame label.");return}
+  box.value+=prefix;box.focus();box.setSelectionRange(box.value.length,box.value.length);
+ };
  $("save").onclick=()=>{
   const selection={version:"astrally.choice/1",table_sha256:data.digest,look:data.looks[look].id,notes:$("notes").value};
   const a=document.createElement("a");a.download="direction-"+selection.look+".json";

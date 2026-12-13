@@ -38,6 +38,7 @@ def production_files():
     skills = Path(".agents/skills")
     files = [
         Path("AGENTS.md"),
+        Path("SOUL.md"),
         Path("docs/assets/eyes-v1.png"),
         Path("examples/fiber/parting.json"),
         Path("examples/fiber/study.py"),

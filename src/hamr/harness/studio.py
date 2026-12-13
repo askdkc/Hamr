@@ -9,8 +9,9 @@ from __future__ import annotations
 import json
 import shutil
 import wave
+from fractions import Fraction
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from typing import Annotated, Literal
 
 import numpy as np
@@ -20,7 +21,7 @@ from pydantic import Field, model_validator
 from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
 
 from . import runner
-from .contracts import RGB, Unit, World
+from .contracts import RGB, Beat, Unit, World
 
 Gain = Annotated[float, Field(ge=0, le=8, allow_inf_nan=False)]
 Label = Annotated[Text, Field(max_length=60)]
@@ -134,10 +135,17 @@ def direct(world: World, look: Look) -> World:
 
 
 def _snapshot(source: Path, world: World, target: Path) -> World:
-    """Copy only declared geometry and texture bytes. Board art stays private."""
+    """Snapshot declared assets for local checks. Board art stays private."""
     data = world.model_dump(exclude_none=True)
     data.pop("board", None)
     (target / "assets").mkdir()
+    if world.original_video:
+        original = world.original_video.resolve(source.parent)
+        rel = f"assets/original{original.suffix.lower()}"
+        shutil.copyfile(original, target / rel)
+        data["original_video"]["file"] = rel
+        if sha256(target / rel) != world.original_video.sha256:
+            raise ValueError("original video changed while copying")
     for collection, key in (("models", "mesh"), ("materials", "albedo")):
         for name, record in getattr(world, collection).items():
             asset = getattr(record, key)
@@ -165,8 +173,11 @@ def _proof_world(world: World, d: Directions) -> World:
     return World.model_validate(data)
 
 
-def _moments(start, end):
-    return sorted({start, (start + end) // 2, end - 1})
+def _moments(start: int, end: int, beat: Beat | None = None) -> list[int]:
+    frames = {start, (start + end) // 2, end - 1}
+    if beat:
+        frames.add(beat.frame)
+    return sorted(frames)
 
 
 def _raster(path: Path, size: tuple[int, int]):
@@ -184,7 +195,7 @@ def _proof_render(src: Path, world: World, folder: Path, runtime):
     details = {}
     folder.mkdir()
     for shot in w["shots"]:
-        frames = _moments(shot["start"], shot["end"])
+        frames = _moments(shot["start"], shot["end"], world.shots[shot["id"]].beat)
         target = folder / shot["id"]
         target.mkdir()
         jobs.append(({**shot, "frames": frames}, str(target)))
@@ -206,9 +217,35 @@ def _proof_render(src: Path, world: World, folder: Path, runtime):
         ):
             raise ValueError("unexpected proof renderer or sample times")
         for n in job["frames"]:
-            _raster(path / f"{n - job['start']:06d}.png", (world.width, world.height))
+            frame = path / f"{n - job['start']:06d}.png"
+            _raster(frame, (world.width, world.height))
+            if world.original_video:
+                runner.compare(
+                    world.original_video.resolve(src.parent),
+                    frame,
+                    src.parent.parent / "checks",
+                    f"{folder.name}/{job['id']}/{n}",
+                    Fraction(n, world.fps),
+                )
         details[job["id"]] = dict(frames=job["frames"], device=proof["device"], key=job["key"])
     return details
+
+
+def _repair_proof(spec, name, runtime):
+    from . import repair
+
+    deck = spec.parent
+    journal = deck.parent / "checks" / name
+    journal.mkdir(parents=True)
+
+    def render(revision):
+        view = World.model_validate(read_json(revision))
+        target = Path(mkdtemp(dir=journal)) / name
+        details = _proof_render(revision, view, target, runtime)
+        target.rename(deck / name)
+        return dict(details=details, source=revision.name)
+
+    return repair.run(spec, journal, render)
 
 
 def _inventory(folder: Path):
@@ -229,8 +266,11 @@ def _identity():
             for name in (
                 "studio.py",
                 "contracts.py",
+                "direction.py",
                 "blender_world.py",
                 "runner.py",
+                "repair.py",
+                "comparison.py",
                 "motion.py",
                 "score.py",
             )
@@ -251,7 +291,8 @@ def _summary(world, d):
                 id=name,
                 start=s.start,
                 end=s.end,
-                frames=_moments(s.start, s.end),
+                frames=_moments(s.start, s.end, s.beat),
+                beat=s.beat.model_dump(exclude_none=True) if s.beat else None,
                 intent=s.intent,
                 lens=world.cameras[s.camera].lens_mm,
                 stop=world.cameras[s.camera].f_stop,
@@ -288,7 +329,7 @@ def proof(source: Path, settings: Path, out: Path):
     if d.cover not in world.shots:
         raise ValueError("cover must name a shot in this edit")
     sample = _proof_world(world, d)
-    budget = sum(len(_moments(s.start, s.end)) for s in world.shots.values())
+    budget = sum(len(_moments(s.start, s.end, s.beat)) for s in world.shots.values())
     if sample.width * sample.height * budget * len(d.looks) > 160_000_000:
         raise ValueError("reduce proof size or number of directions")
     variants = {name: direct(world, look) for name, look in d.looks.items()}
@@ -304,12 +345,19 @@ def proof(source: Path, settings: Path, out: Path):
     runner.write(deck / "world.json", stored.model_dump(exclude_none=True))
     runner.write(deck / "directions.json", d.model_dump(exclude_none=True))
     results = {}
+    revisions = {}
     for name, look in d.looks.items():
         chosen = direct(stored, look)
         view = _proof_world(chosen, d)
         spec = deck / f"proof-{name}.json"
         runner.write(spec, view.model_dump(exclude_none=True))
-        results[name] = _proof_render(spec, view, deck / name, runtime)
+        if view.original_video:
+            proof_result = _repair_proof(spec, name, runtime)
+            results[name] = proof_result["details"]
+            if proof_result["source"] != spec.name:
+                revisions[name] = proof_result["source"]
+        else:
+            results[name] = _proof_render(spec, view, deck / name, runtime)
     if world != World.model_validate(read_json(source)) or d != Directions.model_validate(
         read_json(settings)
     ):
@@ -325,6 +373,7 @@ def proof(source: Path, settings: Path, out: Path):
         tools=runtime[1],
         files=_inventory(deck),
         results=results,
+        **({"revisions": revisions} if revisions else {}),
     )
     digest = fingerprint(record)
     runner.write(out / "table.json", record)
@@ -365,6 +414,19 @@ def _read_table(table: Path, look: str | None, selection: Path | None):
     spec = deck / f"proof-{choice.look}.json"
     if _proof_world(selected, d) != World.model_validate(read_json(spec)):
         raise ValueError("chosen direction differs from the proof")
+    if choice.look in record.get("revisions", {}):
+        revision = record["revisions"][choice.look]
+        if Path(revision).name != revision or revision not in record["files"]:
+            raise ValueError("Invalid proof revision")
+        spec = deck / revision
+        repaired = World.model_validate(read_json(spec))
+        if not selected.original_video or repaired.original_video != selected.original_video:
+            raise ValueError("Changed proof reference")
+        selected = repaired.model_copy(
+            update={"width": selected.width, "height": selected.height, "samples": selected.samples}
+        )
+        if _proof_world(selected, d) != repaired:
+            raise ValueError("Changed proof resolution")
     _, _, planned, current = runner.plan(spec, True, None, resolve_runtime=runner.runtime)
     actual = {s["id"]: s["key"] for s in planned["shots"]}
     proven = {k: v["key"] for k, v in record["results"][choice.look].items()}
@@ -410,6 +472,8 @@ def take(table: Path, out: Path, look: str | None, selection: Path | None):
         preview=str(out / "preview.mp4"),
         editable_scene=result["editable_scene"],
         master=result["cut"],
+        **({"repair": result["repair"]} if "repair" in result else {}),
+        region_holds=result["region_holds"],
         look=choice.look,
         technical_only=True,
     )
@@ -441,7 +505,13 @@ def _verified_cut(out: Path):
 
 def verify(out: Path):
     choice, result = _verified_cut(out)
-    return dict(verified=True, technical_only=True, look=choice.look, decoded=result["decoded"])
+    return dict(
+        verified=True,
+        technical_only=True,
+        look=choice.look,
+        decoded=result["decoded"],
+        region_holds=result["region_holds"],
+    )
 
 
 def command(args):

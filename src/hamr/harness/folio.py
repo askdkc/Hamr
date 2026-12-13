@@ -70,6 +70,8 @@ def pack(table: Path, take: Path, target: Path) -> dict[str, object]:
         "Light table/table.json": table / "table.json",
     }
     for name in read_json(table / "table.json")["files"]:
+        if selected.original_video and name == selected.original_video.file:
+            continue
         files["Light table/deck/" + name] = table / "deck" / name
     for name in (
         "index.html",
@@ -81,6 +83,8 @@ def pack(table: Path, take: Path, target: Path) -> dict[str, object]:
         "screening.json",
     ):
         files["Screening/" + name] = take / name
+    if "repair" in cut:
+        files["Screening/world.json"] = Path(cut["repair"]["revision"])
     for record in selected.models.values():
         if record.mesh:
             files["Screening/" + record.mesh.file] = record.mesh.resolve(take)
@@ -98,5 +102,10 @@ def pack(table: Path, take: Path, target: Path) -> dict[str, object]:
         studio._page(page, report)
         files["Light table/index.html"] = page
         description = _README.format(title=d.title, look=choice.look)
+        if selected.original_video:
+            description += (
+                f"\nRestore the private original at {selected.original_video.file} under both "
+                "Light table/deck and Screening before rebuilding or verifying.\n"
+            )
         digest = _archive(files, target, description)
     return dict(archive=str(target), sha256=digest, technical_only=True, files=len(files) + 1)

@@ -1,4 +1,45 @@
-# Matched Metal and Cycles shots
+# Project-local C++ and Metal scenes and effects
+
+For new custom work on Apple silicon, create a small project for the shot
+after the artwork and review prerequisites. The agent writes the specific
+scene or effect directly in the project. The initial light is a diagnostic.
+Use Apple clang with the macOS SDK. Multi-frame previews also need FFmpeg
+with libx264rgb. No Blender process is needed for this step.
+
+```sh
+astrally direct sandbox init shots/rain
+# Edit the generated sources and job.json, then review the code.
+astrally direct sandbox run shots/rain takes/rain-01 --trust-source
+# For a compositing pass over existing frames
+astrally direct sandbox run shots/rain takes/rain-02 --plates plates --trust-source
+```
+
+The sandbox is a separate project and process. **Native code runs with your
+account permissions.** Only run sources you have reviewed and trust.
+World files cannot request native execution.
+
+- Set width, height, integer fps, absolute start frame, count and Gaussian
+  sigma in pixels in `job.json`. Defaults are 960 × 540, 24 fps, frame 0,
+  one frame and 6 pixels. Inputs are matching `frame-000000.png` files
+  numbered from start. Use the agreed frame rate and dimensions.
+- `scene.cpp` sets 128 float4 uniforms per frame. `scene.metal` reads them
+  at buffer 0. The sample uses the first vector for width, height, time in
+  seconds and plate presence. The second sets light position and bloom.
+- Edit `passes.mm` to add simulation, render or compute passes. The supplied
+  graph runs two compute kernels around an MPS Gaussian blur, with private
+  RGBA16F intermediates, shared input and output and up to three commands
+  in flight. `host.mm` provides device, pipeline and dispatch helpers.
+- Each run snapshots sources and settings in a new take, builds once for
+  the sequence and writes RGBA PNGs. For multiple frames it also writes a
+  lossless RGB H.264 preview without alpha or audio. `report.json` records
+  hashes, device and GPU timings. Allow temporary disk space for raw RGBA
+  output and any input plates at four bytes per pixel each.
+
+Use the [step comparison](WorldHarness.md#step-comparison) at start / fps
+for a pinned reference. Inspect the entire clip when there is motion.
+These technical previews do not confer world or character approval.
+
+## Matched Metal and Cycles shots
 
 For independently authored characters and local objects, see [authored shots](AuthoredShots.md). Select `astrally direct render` with `--backend metal` for a native triangle sequence or `--backend blender` for a trusted scene.
 

@@ -2,6 +2,12 @@
 
 SERVICES = (
     (
+        "film-direction",
+        "in-world",
+        "world cues; world studio proof; world verify",
+        "Story beats, cut bridges, sound cues and exact repeated crops for playback review",
+    ),
+    (
         "direction",
         "approval-gated",
         "board lock; world go",
@@ -79,6 +85,18 @@ SERVICES = (
         "standalone",
         "surface garment-contact; surface shoulder-fit",
         "Local contact and fitting, not global world physics",
+    ),
+    (
+        "artwork-surface",
+        "in-world",
+        "board reconstruct",
+        "Relightable color and optical attributes on reconstructed subjects with a Metal study",
+    ),
+    (
+        "sandbox",
+        "standalone",
+        "direct sandbox init / run",
+        "Per-scene C++ and Metal preview with optional PNG plates",
     ),
     (
         "native-shots",

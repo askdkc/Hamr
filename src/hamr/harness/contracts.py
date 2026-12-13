@@ -149,6 +149,25 @@ class Wind(Record):
         return self
 
 
+class Beat(Record):
+    """The moment to judge in playback. Frame numbers use the absolute edit clock."""
+
+    frame: int = Field(ge=0, le=599)
+    focus: Text
+    motion: Text
+    sound: Text
+    bridge: Text | None = None
+    region: Annotated[list[Unit], Field(min_length=4, max_length=4)] | None = None
+
+    @model_validator(mode="after")
+    def bounds(self) -> Beat:
+        if self.region:
+            left, top, right, bottom = self.region
+            if left >= right or top >= bottom:
+                raise ValueError("region needs ordered left, top, right, bottom edges")
+        return self
+
+
 class Shot(Record):
     start: int = Field(ge=0, le=599)
     end: int = Field(ge=2, le=600)
@@ -156,6 +175,7 @@ class Shot(Record):
     models: Annotated[list[Name], Field(min_length=1, max_length=128)] | None = None
     lights: Annotated[list[Name], Field(min_length=1, max_length=12)] | None = None
     intent: Text
+    beat: Beat | None = None
 
 
 class Finish(Record):
@@ -169,6 +189,7 @@ class World(Record):
     version: Literal["astrally.world/1"]
     brief: Text
     board: Asset | None = None
+    original_video: Asset | None = None
     seed: int = Field(default=1, ge=0, le=2**31 - 1)
     fps: Literal[12, 24, 25, 30, 48, 50, 60] = 24
     width: int = Field(default=768, ge=64, le=1920, multiple_of=2)
@@ -193,9 +214,17 @@ class World(Record):
             if m.material not in self.materials:
                 raise ValueError(f"unknown material {m.material}")
         end = 0
-        for shot_id, s in self.timeline():
+        directed = any(s.beat for s in self.shots.values())
+        for index, (shot_id, s) in enumerate(self.timeline()):
             if s.start != end or s.end < s.start + 2:
                 raise ValueError(f"{shot_id}: cuts must be contiguous from frame zero")
+            if directed:
+                if not s.beat or not s.start <= s.beat.frame < s.end:
+                    raise ValueError(f"{shot_id}: each shot needs a beat inside its frame range")
+                if index + 1 < len(self.shots) and not s.beat.bridge:
+                    raise ValueError(f"{shot_id}: describe the bridge into the next shot")
+                if index + 1 == len(self.shots) and s.beat.bridge:
+                    raise ValueError(f"{shot_id}: omit the bridge on the final shot")
             if s.camera not in self.cameras:
                 raise ValueError(f"{shot_id}: unknown camera")
             for selected, names in ((s.models, self.models), (s.lights, self.lights)):

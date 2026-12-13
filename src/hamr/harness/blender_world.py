@@ -173,6 +173,36 @@ def bevel(ob, row):
     mesh.update()
 
 
+def bind_optics(mesh, tree, shader, pigment, rows):
+    nodes, links = tree.nodes, tree.links
+    channels = ("Roughness", "Metallic", "Subsurface Weight", "Toon")
+    for i, name in enumerate(channels):
+        attr = mesh.attributes.new("Surface " + name, "FLOAT", "POINT")
+        attr.data.foreach_set("value", [row[i] / 255 for row in rows])
+        node = nodes.new("ShaderNodeAttribute")
+        node.attribute_name = attr.name
+        node.location = (-540, 60 - i * 210)
+        if i < 3:
+            links.new(node.outputs["Fac"], shader.inputs[name])
+        else:
+            toon_mix = node.outputs["Fac"]
+    shader.inputs["Subsurface Scale"].default_value = .001
+    if any(row[3] for row in rows):
+        toon = nodes.new("ShaderNodeBsdfToon")
+        toon.location = (0, -580)
+        toon.inputs["Size"].default_value = .82
+        toon.inputs["Smooth"].default_value = .055
+        links.new(pigment, toon.inputs["Color"])
+        mix = nodes.new("ShaderNodeMixShader")
+        mix.location = (350, 0)
+        links.new(toon_mix, mix.inputs[0])
+        links.new(shader.outputs[0], mix.inputs[1])
+        links.new(toon.outputs[0], mix.inputs[2])
+        output = next(n for n in nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+        output.location = (600, 0)
+        links.new(mix.outputs[0], output.inputs["Surface"])
+
+
 def object_for(obj, label, materials, scene, world):
     kind = obj["geometry"]
     if obj["wind_mode"] == "flutter":
@@ -202,7 +232,24 @@ def object_for(obj, label, materials, scene, world):
     for p in ob.data.polygons:
         p.use_smooth = obj["smooth"]
     ob.rotation_euler = rotation(obj, 0)
-    ob.data.materials.append(materials[obj["material"]])
+    material = materials[obj["material"]]
+    if kind == "mesh" and obj["wind_mode"] != "flutter" and "colors_srgb" in data:
+        attribute = mesh.color_attributes.new(
+            name="Reconstruction", type="BYTE_COLOR", domain="POINT"
+        )
+        for point, rgb in zip(attribute.data, data["colors_srgb"], strict=True):
+            point.color_srgb = (*(c / 255 for c in rgb), 1.0)
+        material = material.copy()
+        tree = material.node_tree
+        shader = tree.nodes.get("Principled BSDF")
+        if shader and not shader.inputs["Base Color"].is_linked:
+            vertex = tree.nodes.new("ShaderNodeVertexColor")
+            vertex.layer_name = attribute.name
+            tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
+            if "optics_rgba" in data:
+                vertex.location = (-540, 300)
+                bind_optics(mesh, tree, shader, vertex.outputs["Color"], data["optics_rgba"])
+    ob.data.materials.append(material)
     flutter = obj["wind_mode"] == "flutter"
     if flutter:
         animate_flutter(ob, obj, world)

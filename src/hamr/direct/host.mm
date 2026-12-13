@@ -1,4 +1,4 @@
-// Direct Metal rendering. Only the trusted, bundled Metal source belongs here.
+// Shared Metal utilities. The direct renderer uses only its bundled shader.
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
@@ -95,6 +95,9 @@ struct Renderer {
                                               width:w height:h mipmapped:NO];
         desc.storageMode = shared ? MTLStorageModeShared : MTLStorageModePrivate;
         desc.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+#ifdef ASTRALLY_SANDBOX
+        if (!shared) desc.usage |= MTLTextureUsageRenderTarget;
+#endif
         auto image = [device newTextureWithDescriptor:desc];
         require(image != nil, @"Metal texture allocation failed");
         return image;
@@ -201,6 +204,7 @@ struct Renderer {
     }
 };
 
+#ifndef ASTRALLY_SANDBOX
 int main(int argc, char **argv) {
     @autoreleasepool {
         try {
@@ -230,3 +234,4 @@ int main(int argc, char **argv) {
         }
     }
 }
+#endif

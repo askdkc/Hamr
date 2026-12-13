@@ -1,6 +1,21 @@
 # Hamr movie workflow
+After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
+during model generation. Inspect the generated Metal lighting study for
+each character and object before accepting the shaded model.
+
+
 
 Begin new productions with the [mandatory artwork pass](ImageBoard.md#required-artwork) before planning shots or preparing editorial inputs.
+
+For original-video matching, [capture and compare every step](WorldHarness.md#step-comparison)
+before moving on. Run `astrally world compare` on each take at its edit offset
+before acceptance and on the assembled cut before delivery. Rebuild and repeat
+until every frame reaches 95% and the visual inspection passes.
+
+Use [Astrally's film direction principles](../SOUL.md) to choose what carries
+across each cut. Put the action and bridge in `direction` and the cue in the
+recipe. Convert an absolute cue to a local frame by subtracting the shot start.
+The structured `beat` field belongs to the [world workflow](WorldHarness.md).
 
 An [authored shot](AuthoredShots.md) can be produced with `astrally direct render` using native Metal or Blender before editorial import. Verify its silent H.264 movie, match the project clock and use the existing `import` source once approved. The `native` type below remains the C++ lake worker.
 

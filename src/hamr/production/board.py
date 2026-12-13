@@ -207,6 +207,13 @@ def verify(lock: Path, shot: str, out: Path) -> dict:
 def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("board", help="Lock Astra's image board before producing shots")
     ops = group.add_subparsers(dest="board_op", required=True)
+    model = ops.add_parser(
+        "reconstruct", help="Estimate cameras and fit editable geometry to all views"
+    )
+    model.set_defaults(func=main)
+    model.add_argument("input", type=Path)
+    model.add_argument("setup", type=Path, nargs="?", help="Omit to estimate cameras from artwork")
+    model.add_argument("out", type=Path)
     fit = ops.add_parser("fit", help="Compare every cast panel with a registered CG capture")
     fit.set_defaults(func=main)
     fit.add_argument("input", type=Path, help="Locked version 2 board")
@@ -240,6 +247,11 @@ def main(args: argparse.Namespace) -> int:
             path = args.input.resolve(strict=True)
             if op == "lock":
                 result = {"lock": str(freeze(path))}
+            elif op == "reconstruct":
+                from .reconstruct import reconstruct
+
+                setup = args.setup.resolve(strict=True) if args.setup else None
+                result = reconstruct(path, setup, args.out.absolute())
             elif op == "fit":
                 from .fit import measure
 

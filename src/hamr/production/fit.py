@@ -3,12 +3,42 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 
+from hamr.harness.comparison import similarity
 from hamr.movie.project import fingerprint, read_json, sha256
 
 from .board import Board, Lock, Panel, checked, write_once
 from .overlay import _still
+
+INITIAL_TARGET = 0.90
+
+
+def _initial_score(art: Image.Image, cg: Image.Image) -> float:
+    """Use the weaker of silhouette overlap and visible RGB structure."""
+    a, b = art.getchannel("A"), cg.getchannel("A")
+    union = ImageChops.lighter(a, b)
+    bounds = union.getbbox()
+    if not bounds:
+        raise ValueError("Empty reference and capture cannot establish a model fit")
+    overlap = ImageStat.Stat(ImageChops.darker(a, b)).sum[0] / ImageStat.Stat(union).sum[0]
+    # Crop the shared bounds once. Never align or rescale the two subjects separately.
+    left, top, right, bottom = bounds
+    total = 0.0
+    blocks = 0
+    for y in range(top, bottom, 256):
+        for x in range(left, right, 1024):
+            box = (x, y, min(x + 1024, right), min(y + 256, bottom))
+            pair = []
+            for image in (art, cg):
+                tile = image.crop(box)
+                visible = Image.new("RGB", tile.size)
+                visible.paste(tile, mask=tile.getchannel("A"))
+                pair.append(visible)
+            count = ((pair[0].width + 7) // 8) * ((pair[0].height + 7) // 8)
+            total += similarity(*pair) * count
+            blocks += count
+    return min(overlap, total / blocks)
 
 
 def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
@@ -30,12 +60,14 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
     for channel in range(1, 4):
         mask = ImageChops.lighter(mask, delta.getchannel(channel))
     count = sum(mask.histogram()[1:])
+    score = _initial_score(art, cg)
     if out is not None:
         out.mkdir()
         mask.point(lambda x: 255 if x else 0).save(out / "difference.png")
         cg.putalpha(cg.getchannel("A").point(lambda x: (x + 1) // 2))
         Image.alpha_composite(art, cg).save(out / "overlay-50.png")
     return {
+        "similarity": score,
         "capture_sha256": digest,
         "different_pixels": count,
         "bounds": list(mask.getbbox()) if count else None,
@@ -57,7 +89,17 @@ def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -
             )
     if sha256(source) != revision:
         raise ValueError("source changed during character fit")
+    scores = {key: row["similarity"] for key, row in results.items()}
+    ordered = sorted(scores, key=scores.get)
+    below = [key for key in ordered if scores[key] < INITIAL_TARGET]
     return {
+        "initial_fit": dict(
+            threshold=INITIAL_TARGET,
+            minimum=scores[ordered[0]],
+            weakest=ordered[0],
+            below_target=below,
+            passed=not below,
+        ),
         "version": "astrally.character-fit/1",
         "board_sha256": state.digest,
         "source_sha256": revision,
@@ -89,6 +131,12 @@ def require_fit(state: Lock, root: Path, source: Path) -> dict:
     if not receipt.is_file():
         raise ValueError(f"missing character fit, run astrally board fit for {source.name}")
     actual = _report(state, root, source)
-    if not actual["exact"] or read_json(receipt) != actual:
+    stored = read_json(receipt)
+    # Keep existing exact-fit receipts and their review hashes valid.
+    if "initial_fit" not in stored:
+        actual.pop("initial_fit")
+        for row in actual["panels"].values():
+            row.pop("similarity")
+    if not actual["exact"] or stored != actual:
         raise ValueError("character fit differs or is stale, repair and recapture all views")
     return {"character_fit_sha256": fingerprint(actual)}

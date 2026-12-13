@@ -43,6 +43,12 @@ add the cast and missing artwork, then obtain fresh approval.
 
 ## Shot board
 
+For a film, start with [the direction principles](../SOUL.md). In each shot
+panel's `direction`, describe what draws the eye, what changes and how the next
+shot picks up the action or sound. In `preserve`, name the detail that must
+survive the move. Compare adjacent panels before locking them. Put frame numbers
+and music cues in the [world's shot beats](WorldHarness.md) once timing is set.
+
 Astra reads the user's request and authors visual panels before opening the 3D production pass. Astrally locks the brief and the exact stills, hands them back as explicit visual targets, and links the chosen panel to the actual authored Metal or Blender render. No image-model API, upload, or authentication is performed by this CLI.
 
 Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/2"`, `author: "Astra"`, the original `request`, `cast`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. Include all required cast panels and any additional artwork the brief needs.
@@ -57,12 +63,141 @@ astrally board verify board.lock.json reveal take-01
 
 Set `reveal.json`'s `reference` to the exact image and digest returned for `reveal`. Use the existing [authored shot recipe](AuthoredShots.md) for editable 3D assets. The rendered take gets a separate `image-board.json` binding the board, panel and rendering receipt. A changed still or a recipe targeting another panel fails the board-backed route. The ordinary direct command remains available for already-supplied artwork and isolated diagnostics.
 
+## Automatic geometry reconstruction
+
+After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
+during model generation. Inspect the generated Metal lighting study for
+each character and object before accepting the shaded model.
+
+
+After artwork approval, start camera estimation and initial modeling together.
+
+```sh
+astrally board reconstruct board.lock.json work/geometry
+```
+
+This command needs no camera file. It groups the cast sheets by subject and
+uses all required panels. Additional panels named with the subject prefix
+such as `lead-overhead` join that subject. A board without a cast uses its
+detail and environment panels as views of one object. Shot and lighting
+panels stay outside the shape comparison.
+
+Use upright, consistently posed artwork with transparency or a plain background.
+The solver estimates an opaque background from border colors. Each subject
+needs two or more nonparallel full views with margin around the silhouette.
+The front and side sheets establish a coordinate frame. For unnamed objects,
+the first full view serves as the front and relative silhouette proportions
+help identify the other axes. Angular searches compare projected outlines
+of a coarse volume or the shape of an elliptical contour. For close-ups the
+solver fits partial contours or searches the full views at different scales
+for a matching detail. The camera registration is fixed before scoring begins.
+
+- `registration/cameras.json` holds the inferred setup. The same command
+  resumes with that file and checks its digest and the board digest.
+- `registration/evidence.json` records the method, camera position, target,
+  azimuth, elevation, horizontal span and pixels per unit for each view.
+- Reconstruction then adjusts shared geometry until every registered view
+  simultaneously reaches 90%. A high score cannot distinguish symmetric
+  camera poses. Inspect unseen angles separately.
+
+An orthographic projection does not determine physical size or distance along
+the viewing axis. The longest estimated dimension is normalized to 0.8 units.
+The camera is placed two units from its target. Substantial perspective, roll,
+varying poses, ambiguous crops or contradictory drawings can prevent convergence.
+
+### Existing camera setups
+
+The explicit setup form remains available for projects with known cameras.
+For example, a non-character object with three locked detail panels can use
+this `cameras.json`.
+
+```json
+{
+  "version": "astrally.reconstruct/1",
+  "subjects": {
+    "ring": {
+      "span": 1.0,
+      "center": [0.0, 0.0, 0.0],
+      "views": {
+        "front": {"azimuth": 0.0},
+        "side": {"azimuth": 90.0},
+        "top": {"azimuth": 0.0, "elevation": 90.0}
+      }
+    }
+  }
+}
+```
+
+```sh
+astrally board reconstruct board.lock.json cameras.json work/geometry
+```
+
+For a cast, name subjects exactly as in `cast`. Supply every required panel
+ID under its subject's `views`, including all five full views, body study and
+four details. Additional shape views are allowed. Use at least two nonparallel
+full views per subject. Do not split angles of the same object into separate
+models. The command checks that registered images are distinct.
+
+- The reconstruction cube spans `span` meters about `center`. Camera azimuth
+  starts at −Y and rotates toward +X. Angles are in degrees with +Z up.
+  Each view defaults to elevation zero, `width` one meter across the image
+  and `target` at the origin. For a close-up, supply its actual smaller
+  `width`, 3D `target` and `"crop": true` so offscreen regions stay unconstrained.
+- Use upright images with an alpha channel or specify the uniform opaque
+  background per view, for example `"background": [255, 255, 255]`.
+  Opaque pixels more than eight RGB levels away in any channel count as foreground.
+- Optional `seed` on the subject takes a relative `file` and `sha256` for an
+  existing Astrally world mesh beside the camera file. Work on a copy.
+  Remeshing can replace connectivity and UVs. Use this before rigging.
+- Without a seed the solver intersects the registered silhouette volumes.
+  It extracts a connected surface wherever occupied cells meet empty cells.
+  Signed boundary errors drive shared vertex displacements. Remeshing changes
+  topology and can recover openings visible in the references. Visible surface
+  samples across cameras estimate one shared sRGB color per vertex.
+- Every trial reopens its mesh and renders every panel through a depth buffer.
+  Each panel must independently reach 0.90 in foreground overlap and the
+  initial fit metric below. Candidates that regress a passing angle are
+  rejected. The remaining candidates compete on the weakest score first.
+  The unlit previews assess initial shape and color. Inspect the geometry
+  from additional views in Blender and recheck the lit production scene.
+
+Each subject directory holds all revisions with `mesh.json`, captures, overlays,
+masks and `report.json`. The result identifies the selected mesh and digest.
+Use them for the world's `geometry` value `mesh` and its pinned `mesh` asset.
+The assembly directory includes a copy per subject, camera registrations
+and, for a cast, `model.json.fit/review/fit.json`. Initial fit never grants
+art approval or substitutes for exact fit on the production revision.
+
+Repeat the same command to resume. There is no retry limit. If the search
+stalls, interrupt with Ctrl-C and inspect the residuals. A different locked
+board or camera setup needs a new output directory. Hidden concavities, poses
+that change between images, dressed versus undressed silhouettes and
+perspective distortion may require additional modeling or registration.
+A single rigid surface cannot always satisfy these constraints. The solver
+never relaxes the threshold.
+
 ## Character reconstruction loop
 
 After GO and handoff, fix the approved artwork as the bottom layer. In the
 editable scene register the camera, pose, expression, lighting, crop and
 display transform for each panel. Keep reference layers out of the render.
-Use a common color space and a reproducible render seed. For each revision:
+Use a common color space and a reproducible render seed.
+
+**Initial modeling target.** Build the volume from all approved angles together.
+Each required panel of each character must reach 90% on the same revision.
+Read `panels.<id>.similarity` in the fit report. It uses the lower of soft alpha
+intersection over union and RGB SSIM on black within the shared visible bounds.
+Opaque panels retain the full frame. Review silhouettes and depth in the actual
+scene as well. `initial_fit.below_target` lists failing panels weakest first.
+Fix shared proportions and depth using the weakest angle and its neighbors,
+then recapture the entire set. Discard a change that breaks a passing view.
+Return to this stage on regression. Never pool scores or take the best panel
+from each revision.
+
+`initial_fit.passed` permits fine matching only. The CLI still returns 1 until
+every RGBA pixel matches. Original-video checks remain separate at 95%.
+
+For each revision:
 
 1. Save and reopen the edited model. Update its hashes in the shot recipe
    or world. Render every cast panel from that revision, including the body

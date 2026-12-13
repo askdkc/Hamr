@@ -626,6 +626,14 @@ def _world(w: _Workshop) -> World:
             end=36,
             camera="macro",
             intent="Follow the enamel globe. Pull focus to the luminous sun as the moon passes.",
+            beat=dict(
+                frame=26,
+                focus="Read the sun's mineral veins as the blue enamel softens.",
+                motion="The brass equator must sweep left without a hitch.",
+                sound="Let the last high glass note hang over the moving globe.",
+                bridge="Carry the globe left across the cut. The bell reveals a tabletop sky.",
+                region=[0.49, 0.2, 0.87, 0.64],
+            ),
         ),
         orbits=dict(
             start=36,
@@ -633,6 +641,13 @@ def _world(w: _Workshop) -> World:
             camera="reveal",
             intent=(
                 "Reveal the brass armillary, counterweights and star map against a field of light."
+            ),
+            beat=dict(
+                frame=36,
+                focus="Keep the tiny sun legible between the crown and the foot.",
+                motion="Follow the same orbit until the globe clears the sun on the left.",
+                sound="Open the space with the low fifth and glass strike on the wide frame.",
+                region=[0.36, 0.3, 0.62, 0.55],
             ),
         ),
     )

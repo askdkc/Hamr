@@ -13,6 +13,21 @@ from typing import Any
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
+    sandbox = ops.add_parser("sandbox", help="Author a local C++ / Metal scene or effect")
+    actions = sandbox.add_subparsers(dest="action", required=True)
+    for name in ("init", "run"):
+        action = actions.add_parser(name)
+        action.set_defaults(func=main)
+        action.add_argument("project", type=Path)
+        if name == "run":
+            action.add_argument("out", type=Path)
+            action.add_argument("--plates", type=Path, help="Directory of frame-NNNNNN.png inputs")
+            action.add_argument(
+                "--trust-source",
+                required=True,
+                action="store_true",
+                help="Execute reviewed native code with your user permissions",
+            )
     produce = ops.add_parser("render", help="Render an authored shot as PNG frames and H.264")
     produce.set_defaults(func=main)
     produce.add_argument("recipe", type=Path)
@@ -70,7 +85,11 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.operation
         result: dict[str, Any]
-        if op in {"render", "render-schema", "check-render", "compare-renders"}:
+        if op == "sandbox":
+            from . import sandbox
+
+            result = sandbox.command(args)
+        elif op in {"render", "render-schema", "check-render", "compare-renders"}:
             from . import shot
 
             result = shot.command(args)

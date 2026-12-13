@@ -13,12 +13,57 @@ for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](docs/ImageBoard.md).
 
+## Mandatory original-video comparison after every step
+
+For every production matching an original video, pin the original before work
+begins. Set `original_video` in every world revision, including technical previews.
+If the required original is missing or changed, block the step. Never remove the
+pin, substitute a previous render or move the comparison time to obtain a pass.
+
+After **each visual step and each revision**, capture the current output yourself
+at the agreed edit times. Run [the comparison](docs/WorldHarness.md#step-comparison)
+before advancing, including for artwork, blocking, geometry, rig poses, look
+development, animation, compositing and the delivered edit. Compare the entire
+step clip when motion exists. Inspect the original, screenshot and difference.
+Record what differs and which editable layer needs repair alongside the report.
+
+For an editable world, use `astrally world run` with the pinned original.
+It diagnoses failed frames, saves parameter edits as fresh world revisions,
+rerenders and rechecks. Resume the same source and cache after interruption.
+Inspect the resulting revision and its evidence. Never copy a character fit
+receipt to a new revision.
+
+If **any frame is below 95%** or visual inspection fails, immediately rebuild the
+responsible layer yourself, save a new revision, recapture and recheck the whole
+step. Continue without a retry limit or waiting for another user prompt. Change
+the construction method if progress stalls. Keep all attempts. A failed CLI
+check starts this repair loop. It never completes the step. Resume an interrupted
+loop before advancing. Keep the stricter character and independent review gates.
+
 ## Mandatory character reconstruction loop
 
 After artwork approval, lock the art as the bottom comparison layer. Place
 the registered CG above it. For every character, render all required views
 from one saved editable revision. Run `astrally board fit` and inspect each
-overlay, difference mask and CG alone. If even one pixel differs in any
+overlay, difference mask and CG alone.
+
+**Initial 3D construction requires at least 90% on each artwork independently.**
+Start with shared volume, proportions and silhouette across the full view set.
+Run [automatic registration and reconstruction](docs/ImageBoard.md#automatic-geometry-reconstruction)
+with `astrally board reconstruct board.lock.json work/geometry` after artwork
+approval. Use the inferred cameras for the entire run, including restarts.
+Respect an existing approved camera setup when one is supplied.
+Use the same editable mesh for all angles of a subject. Inspect the saved
+geometry, every overlay and the worst residual after reconstruction. If the
+views describe incompatible shapes, keep the step open and resolve the
+registration or construction. Never omit a difficult angle to obtain a pass.
+Use `initial_fit.weakest` and `below_target` to guide repairs to the shared model.
+Reopen and recapture every view after every change. Reject changes that lose
+a passing angle. Never optimize a single projection in isolation, average views
+or combine results from different revisions. Only begin fine matching when all
+panels pass simultaneously. Reopen the initial stage if any panel regresses.
+
+For final matching, if even one pixel differs in any
 RGBA channel, repair the responsible 3D layer, reopen a fresh revision,
 rerender **every** view and repeat without a retry limit. Never average
 errors, relax the target, trace over the render or use art to fill holes.
@@ -27,6 +72,9 @@ run leaves the character unfinished. Preserve evidence and resume the loop.
 Do not advance to animation, final rendering or delivery until all views
 match and independent visual and geometry checks pass.
 
+For film, animation and shot direction, read [SOUL.md](SOUL.md) before planning
+the first board or revising a cut. Use the [CG production skill](.agents/skills/astrally-cg-production/SKILL.md)
+for craft and the [world workflow](docs/WorldHarness.md) for production approval.
 At the start of an Astrally production, read the complete `agent_context`
 from the handoff or run `astrally agent context` once. Apply the skills that
 fit the brief. Keep the production context out of the blind reviewer's input.
@@ -35,3 +83,36 @@ The [cinematic review skill](.agents/skills/astrally-cinematic-review/SKILL.md)
 is mandatory for every new or revised film, animation and walkthrough. Apply
 it before planning and require a blind pass on the selected stills before
 the one full-quality render. Preserve the director's chosen visual style.
+Carry the director's chosen beats into the editable scene, the first cut and playback review.
+
+## From approved art to relightable 3D surfaces
+
+During model generation, run the [artwork surface pass](docs/SurfaceProduction.md#artwork-to-3d)
+for every character and object. Record the key direction, fill, shadow edge,
+highlight width and material boundaries from the approved views. Set each
+subject's `appearance` in the reconstruction setup. Choose anime, skin or
+object profiles by region and supply registered optical maps for variation.
+Separate pigment from cast shadows, reflections and catchlights. Preserve
+the actual geometry of hair, eyes, skin folds, seams and hard edges.
+Inspect unobserved areas and the generated `subjects.*.appearance` outputs.
+Run each generated Metal sandbox after reviewing its source. Test left,
+right and rear light. Bind the surface mesh to the world, inspect it under
+the shot lighting and recapture all required views from the new revision.
+Never reuse the geometry fit as surface approval.
+
+## On-demand C++ and Metal scenes and effects
+
+After the required artwork and review gates, default to a small, project-local
+C++20 sandbox for each new custom scene or effect on Apple silicon. Run
+`astrally direct sandbox init PROJECT`, then author the actual shot in
+`scene.cpp`, `scene.metal` and, as needed, `passes.mm`. Replace the calibration
+light. Keep simulation and shading on Metal, reuse GPU resources and use MPS
+where appropriate. Match the edit clock in `job.json`. For effects, supply
+the matching PNG sequence with `--plates DIR`. Review the local native code
+before `astrally direct sandbox run PROJECT NEW_TAKE --trust-source`.
+Inspect the GPU report and captures. Keep each take and its source snapshot.
+Follow [DirectRendering](docs/DirectRendering.md) and the comparison rules
+above. Preserve existing projects, world runs and final review requirements.
+
+For changes to the harness, preserve existing projects and keep artistic decisions
+separate from technical verification. Leave the root README to its owner.

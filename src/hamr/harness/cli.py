@@ -3,12 +3,16 @@
 import json
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 from hamr.docs.production import agent_context
+from hamr.movie.project import read_json
 from hamr.production.board import checked
 
+from .comparison import compare
 from .contracts import World
+from .direction import cues
 from .runner import ArtReview, Go, execute, plan, review, write
 from .services import capabilities
 
@@ -19,8 +23,12 @@ def main(args):
             from .studio import command
 
             data = command(args)
+        elif args.op == "compare":
+            data = compare(args.original, args.preview, args.out, args.step, args.offset)
         elif args.op == "services":
             data = capabilities()
+        elif args.op == "cues":
+            data = cues(World.model_validate(read_json(args.world)))
         elif args.op == "schema":
             data = {
                 "world": World.model_json_schema(),
@@ -71,6 +79,18 @@ def main(args):
 def register(sub):
     p = sub.add_parser("world", help="Compose editable 3D worlds and verified shots from one brief")
     ops = p.add_subparsers(dest="op", required=True)
+    check = ops.add_parser("compare", help="Check a step against the original video")
+    check.set_defaults(func=main)
+    check.add_argument("original", type=Path)
+    check.add_argument("preview", type=Path)
+    check.add_argument("out", type=Path)
+    check.add_argument("--step", required=True)
+    check.add_argument("--offset", type=Fraction, default=Fraction(0), help="Start in seconds")
+    sheet = ops.add_parser(
+        "cues", help="Read story beats, cut frames and sound cues before rendering"
+    )
+    sheet.add_argument("world", type=Path)
+    sheet.set_defaults(func=main)
     studio = ops.add_parser("studio", help="Light table, musical direction and screening")
     stages = studio.add_subparsers(dest="stage", required=True)
     for step in ("new", "proof", "take", "verify", "pack", "schema"):

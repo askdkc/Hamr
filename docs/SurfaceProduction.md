@@ -201,3 +201,71 @@ fitting of the rest of a costume or merging with a previous atlas build.
 ## Fibre construction and inspection
 
 See [Fiber production](FiberProduction.md) for the shared diagnostic script, mapped scalp guides, live cloth attachments, Cycles Metal comparisons and experimental angular reflection fit.
+
+## Artwork to 3D
+
+After board approval, annotate each subject during [model generation](ImageBoard.md#automatic-geometry-reconstruction).
+Inspect a lit plane, a shadow plane and a grazing angle in the approved views.
+Track which marks stay on the surface and which move with the light. Record
+the key direction, fill, highlight width, shadow softness and material boundaries.
+For anime work preserve the designed shadow masses, with highlights that follow
+eye and hair geometry. For realistic people distinguish oily highlights from
+freckles and blush. Use warmer scattering on skin and keep sclera, lips, teeth,
+clothing and hair separate. For objects judge highlight width against the size
+of the source and separate metallic reflections from colored paint. Keep weave,
+pores and scratches at physical scale in the detailed UV or procedural layers.
+
+Run automatic registration or supply an authored setup. For automatic cameras,
+copy the returned cameras file before editing. Add this example under a
+subject alongside its `views` in the editable setup.
+
+```json
+"appearance": {
+  "profile": "skin",
+  "lights": {"front": {"direction": [-0.6, -0.8, 0.7], "fill": 0.38}},
+  "zones": [{"vertices": [12, 14, 18], "profile": "metal"}]
+}
+```
+
+Use the actual view IDs and vertex indices. Profiles are matte (default),
+anime, skin, metal and ceramic. They are artistic starting values. Light
+directions point toward the key in model coordinates. Fill is the fraction of
+diffuse illumination remaining on the unlit side. Omit unknown lights.
+For fine control add `maps` inside `appearance`, keyed by view ID with
+`{"file":"front-optics.png","sha256":"…"}` relative to the setup. Paint an
+8-bit RGBA PNG registered to that panel. Store roughness, metallic weight,
+subsurface weight and toon mix respectively, as linear data. Alpha is data,
+so preserve RGB even at zero alpha. The solver projects visible samples,
+averages overlapping optical maps and applies explicit nonoverlapping vertex
+zones last. Check zone IDs after any change to topology.
+
+```sh
+astrally board reconstruct board.lock.json cameras.json work/geometry
+# Use subjects.<id>.appearance.sandbox from the result. Inspect the local code first.
+astrally direct sandbox run "$SANDBOX" work/light-test-01 --trust-source
+```
+
+The geometry journal stays independent of surface edits. After the initial
+fit, the solver pools visible artwork per view in linear light, compensates
+for declared diffuse illumination with a gain limit and takes the median
+across observing cameras. Cast shadows and reflections may remain, especially
+with fewer than three observations. Review single-view and unseen vertex counts
+in `appearance.json`. Unseen vertices start at the subject median. The surface
+texture resolution follows the mesh density. Retain the original UVs for
+detail passes and inspect close-ups separately.
+
+The generated C++20 sandbox rasterizes the fitted triangles from the first
+full camera with a depth buffer. Three fixed-camera frames test left, right
+and rear lighting. Compare the silhouette, movement of highlights and shadow
+breaks. Metal uses a GGX highlight, soft skin wrap, cel ramp and MPS bloom.
+Skin wrap is a preview approximation. Copy the sandbox before customizing it.
+A run executes native code with your local permissions.
+
+Use the report's `world.material` and `world.model` under the subject name
+in the world's materials and models dictionaries. Make the mesh path relative
+to the world file, preserving its hash. Blender binds the surface mesh's
+sRGB color and four numeric vertex channels to Principled and Toon nodes.
+Keep the plain base material free of conflicting albedo, atlas or mineral
+inputs. Inspect in the shot's light, including actual Cycles skin transport.
+The diagnostic lights do not replace the registered cameras, source comparison,
+fresh fit evidence or independent artistic review.
