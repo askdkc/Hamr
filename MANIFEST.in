@@ -1,5 +1,6 @@
 include pyproject.toml
 recursive-include src/hamr *.py *.pyi
+recursive-include src/hamr/production *.html
 recursive-include src/hamr/scripts *.py *.m *.metal
 recursive-include tests *.py *.smt2
 recursive-include examples *.yaml

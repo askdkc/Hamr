@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrally · $title</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#151518; color:#eae9e7; font:15px system-ui,sans-serif }
+  header, nav, footer { display:flex; align-items:center; flex-wrap:wrap; gap:10px 20px }
+  header, footer { padding:15px 3vw; color:#b5b4bb; font-size:13px; overflow-wrap:anywhere }
+  header b { color:#efbc88; letter-spacing:.14em; font-size:12px }
+  header span { margin-left:auto; font-variant-numeric:tabular-nums }
+  h1 { margin:0; color:#faf9f6; font-weight:550; font-size:18px }
+  nav { padding:12px 3vw; background:#242429; border-block:1px solid #39393f }
+  label, .group { display:flex; align-items:center; gap:6px }
+  button, select { font:inherit; font-size:14px; background:#303037; color:inherit;
+    border:1px solid #49494f; padding:6px 10px; border-radius:5px; cursor:pointer }
+  button:hover, select:hover { border-color:#d5d1cb }
+  [aria-pressed=true] { color:#201f21; background:#efbc88; border-color:#efbc88 }
+  input { accent-color:#efbc88; width:clamp(94px,18vw,340px); cursor:pointer }
+  output { min-width:4ch; text-align:right; font-variant-numeric:tabular-nums }
+  [hidden] { display:none !important }
+  main { padding:12px 2vw; height:74vh; display:flex; align-items:safe center;
+    justify-content:safe center; overflow:auto; gap:12px }
+  figure { margin:0; min-width:0; width:min(100%,calc((74vh - 60px) * $width / $height)) }
+  figcaption { color:#c0c0c7; font-size:13px; line-height:28px; text-align:center }
+  .image { position:relative; background:repeating-conic-gradient(#39393e 0 25%,#45454a 0 50%)
+    0 0 / 24px 24px }
+  img { display:block; width:100%; height:auto }
+  #layer { position:absolute; inset:0; opacity:.5 }
+  main.native figure { flex:0 0 ${width}px }
+  footer { border-top:1px solid #39393f }
+  footer strong { color:#e6e4dd; font-weight:500 }
+  @media (max-width:650px) { main { height:60vh } nav { gap:10px } }
+</style>
+<header><b>ASTRALLY</b><h1>$title</h1> $render <span>$width × $height px</span></header>
+<nav aria-label="Comparison controls">
+  <div class="group" id="modes">
+    <button data-mode="stack" aria-pressed="true">Overlay</button>
+    <button data-mode="pair" aria-pressed="false">Side by side</button>
+    <button data-mode="solo" aria-pressed="false">CG only</button>
+  </div>
+  <label id="revision" hidden>CG
+    <select id="take"><option value="render.png">Current</option>
+      <option value="previous.png">Previous</option></select>
+  </label>
+  <div class="group" id="mix">
+    <label for="opacity">Opacity</label><button data-value="0">0</button>
+    <input type="range" aria-label="CG opacity" id="opacity" min="0" max="100" value="50">
+    <button data-value="50">50</button><button data-value="100">100</button>
+    <output for="opacity" id="amount">50%</output>
+  </div>
+  <button id="pixels" aria-pressed="false">1:1 pixels</button>
+</nav>
+<main>
+  <figure id="stack"><figcaption>Artwork + CG</figcaption>
+    <div class="image"><img src="reference.png" alt="Artwork">
+      <img id="layer" src="render.png" alt="CG layer"></div></figure>
+  <figure id="art" hidden><figcaption>Artwork</figcaption>
+    <div class="image"><img src="reference.png" alt="Artwork"></div></figure>
+  <figure id="prior" hidden><figcaption>Previous CG</figcaption>
+    <div class="image"><img id="old" alt="Previous CG"></div></figure>
+  <figure id="current" hidden><figcaption>Current CG</figcaption>
+    <div class="image"><img src="render.png" alt="Current CG"></div></figure>
+</main>
+<footer><strong>Review only · Check alignment before judging the render.</strong> $preserve</footer>
+<script>
+  const byId = id => document.getElementById(id);
+  const hasPrevious = $previous;
+  const slider = byId("opacity");
+  const take = byId("take");
+  if (hasPrevious) {
+    byId("old").src = "previous.png";
+    byId("revision").hidden = false;
+  }
+  function setOpacity(value) {
+    slider.value = value;
+    byId("amount").value = value + "%";
+    byId("layer").style.opacity = value / 100;
+  }
+  slider.oninput = () => setOpacity(slider.value);
+  for (const button of document.querySelectorAll("[data-value]")) {
+    button.onclick = () => setOpacity(button.dataset.value);
+  }
+  let mode = "stack";
+  function display() {
+    for (const button of document.querySelectorAll("[data-mode]")) {
+      button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    }
+    byId("mix").hidden = byId("stack").hidden = mode !== "stack";
+    byId("revision").hidden = !hasPrevious || mode === "pair";
+    byId("layer").src = take.value;
+    byId("art").hidden = mode !== "pair";
+    byId("prior").hidden = !hasPrevious || mode === "stack" ||
+      (mode === "solo" && take.value !== "previous.png");
+    byId("current").hidden = mode === "stack" ||
+      (mode === "solo" && take.value !== "render.png");
+  }
+  take.onchange = display;
+  for (const button of document.querySelectorAll("[data-mode]")) {
+    button.onclick = () => { mode = button.dataset.mode; display(); };
+  }
+  byId("pixels").onclick = event => {
+    const native = document.querySelector("main").classList.toggle("native");
+    event.currentTarget.setAttribute("aria-pressed", native);
+  };
+</script>
+</html>

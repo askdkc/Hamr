@@ -56,6 +56,9 @@ def portrait_recipe() -> dict[str, Any]:
             "frame ranges and any differences. Keep this finding separate from artistic approval."
         ),
         "controls": [
+            "For a registered original, use astrally board overlay with a transparent subject "
+            "PNG. Sweep opacity, inspect CG alone, then compare the previous and revised takes "
+            "beside the art. Check a rear view separately for depth and hidden joins.",
             "Use the portrait rig. Lock camera, lens, framing, lighting, exposure, color "
             "transform, resolution and seed. Turn the head to each yaw with eyes open.",
             "Keep geometry, groom and pose identical within each pair. Give only the hair "
@@ -74,6 +77,10 @@ def portrait_recipe() -> dict[str, Any]:
             "through half closed, closed, half open and open again. Keep the intervening frames.",
             "Turn briskly toward profile, stop, hold for the tips to settle, then return. "
             "Include the shoulders and a rim light in a matched diagnostic take.",
+            "Follow individual locks and escaping hairs through the stop. Check how the iris, "
+            "corneal reflection and tear film respond through the blink and turn.",
+            "Where visible, track garment folds, bow attachment, finger contact and prop angle "
+            "through the gesture. Inspect a neutral reverse angle for missing 3D surfaces.",
             "Replay the finished shot at its final framing and native speed with the master. "
             "Then inspect slow motion and original-resolution crops beside the control.",
         ],

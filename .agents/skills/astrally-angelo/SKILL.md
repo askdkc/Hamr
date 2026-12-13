@@ -40,7 +40,7 @@ Require the successful envelope, `result.success`, expected `object` and `verifi
 shasum -a 256 "$BLEND" "$WORK" "$OUT"
 ```
 
-Compare the reopened target within floating-point tolerance and check both input hashes. Independently reopen the files with auto-execution disabled in a separate Blender process. Compare evaluated transforms, active cameras, lens, focus, frame range and affected material or geometry data over the relevant frames. Render and review any claimed visual improvement. Preserve the verified copy as a new revision. Manually reflect accepted changes in the [world source](../../../docs/WorldHarness.md) before rebuilding from JSON.
+Compare the reopened target within floating-point tolerance and check both input hashes. Independently reopen the files with auto-execution disabled in a separate Blender process. Compare evaluated transforms, active cameras, lens, focus, frame range and affected material or geometry data over the relevant frames. Render and review any claimed visual improvement. For a character edit with reference artwork, capture a matched transparent pass from each reopened version. [Compare both against the artwork](../../../docs/ImageBoard.md#compare-a-transparent-subject) and verify the protected landmarks in motion. Inspecting an object by name establishes its presence only. Preserve the verified copy as a new revision. Manually reflect accepted changes in the [world source](../../../docs/WorldHarness.md) before rebuilding from JSON.
 
 ## Worker limits and local MCP
 

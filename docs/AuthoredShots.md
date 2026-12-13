@@ -57,6 +57,11 @@ For the Python writer omit the fourth normal and color components. Roles 0, 11, 
 
 ## Review and delivery
 
+For a registered character or prop, [compare a separate transparent pass](ImageBoard.md#compare-a-transparent-subject)
+with the original art. Keep that diagnostic outside the take. The authored
+workers produce opaque frames. Review the actual lighting, contacts and motion
+in the decoded shot.
+
 Read `job.json`, device `proof.json`, `receipt.json` and the decoded `movie.mp4`. Frame evidence lives under `metal/` or `blender/`. Keep the pinned recipe and inputs available at their original paths. Verification recomputes the recorded source and output hashes, checks the renderer evidence and decodes every movie timestamp. Keep the receipt digest separately for provenance. This local bookkeeping is not authentication.
 
 For two independent takes, inspect the exact reference, the contact sheet, **all** frames and the crops that establish the character's identity. The sheet uses Metal left and Blender right. Record quality, reference and motion separately in a copy of `review-template.json`. In this shared review schema `cycles` names the Blender worker. Select only after both takes have been assessed and the chosen take passes all three checks. Use `revise`, `hold` or `abstain` with a null winner whenever the evidence is weak. Keep timing outside the choice.

@@ -21,6 +21,8 @@ Use [the eye atlas and build contract](../../../docs/AnimeEyes.md). Preserve the
 - Adjust iris size, visible cut-off and gaze under the moving lids. Distinguish a broad dark top from the pupil and the liner. Check bright areas at closure. Use the sampled fit for its supported channels. For a custom pigment map use [editable portrait layers](../../../docs/PortraitLayers.md) on that side or author a new measured sample. Avoid combining conflicting schemas.
 - Use `astrally eyes build fresh-study --left T19 --right T37 --blender` to test a matched bilateral case. A mirror is a starting pose. Reassess gaze, hair overlap, canthus height and light direction on each side. Attach the selected IDs in the actor's `portrait.eye_fit` and run `astrally validate` and `astrally build --base portrait -f blend`. Keep edits confined to intended parts.
 
+For a moving portrait, [separate iris pigment, pupil, cornea, tear film and catchlights](../../../docs/CharacterFidelity.md#eyes-and-expression). Turn the key with gaze fixed, then turn the face with the key fixed. Follow each reflection frame by frame, including at closure. Report any baked or unsupported layer.
+
 ## Review the actual result
 
 Open the saved file, check the chosen IDs and evaluate open, partial and closed blinks. Inspect at original delivery size and magnified. Compare a fixed crop with a registered trace overlay, then repeat in an oblique view for the production shot. Follow an upper cluster and the lowest lash through motion. Check upper ink continuity, corner connection, iris bleed, detached roots, opposite-eye gaze, hair penetration and asymmetric glints. A midpoint corrector must peak at half closure. Check the decoded sequence when delivering motion.
