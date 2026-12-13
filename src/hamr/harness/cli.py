@@ -1,0 +1,88 @@
+"""Entry point for the editable-world creative toolset."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from hamr.production.board import checked
+
+from .contracts import World
+from .runner import ArtReview, Go, execute, plan, review, write
+from .services import capabilities
+
+
+def main(args):
+    try:
+        if args.op == "services":
+            data = capabilities()
+        elif args.op == "schema":
+            data = {
+                "world": World.model_json_schema(),
+                "go": Go.model_json_schema(),
+                "review": ArtReview.model_json_schema(),
+            }
+        elif args.op == "go":
+            pin = checked(args.lock.resolve(strict=True)).digest
+            if args.user.casefold() == "astra":
+                raise ValueError("only the user can give GO")
+            data = Go(
+                version="astrally.board-go/1",
+                board_sha256=pin,
+                user=args.user,
+                decision="go",
+                note=args.note,
+            ).model_dump()
+            write(args.out, data)
+        elif args.op == "plan":
+            *_, data = plan(args.world.resolve(strict=True), args.technical, args.go)
+        else:
+            data = execute(
+                args.world.resolve(strict=True),
+                args.cache,
+                args.technical,
+                args.go,
+                verify=args.op != "run",
+            )
+            if args.op == "review":
+                data = review(data, args.astra_review, args.user_review)
+                write(args.out, data)
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+        return 0
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        TypeError,
+        KeyError,
+        subprocess.SubprocessError,
+    ) as e:
+        print(f"astrally world: {e}", file=sys.stderr)
+        return 2
+
+
+def register(sub):
+    p = sub.add_parser("world", help="Compose editable 3D worlds and verified shots from one brief")
+    ops = p.add_subparsers(dest="op", required=True)
+    for name in ("schema", "services", "go", "plan", "run", "verify", "review"):
+        s = ops.add_parser(name)
+        s.set_defaults(func=main)
+        if name == "go":
+            s.add_argument("lock", type=Path)
+            s.add_argument("out", type=Path)
+            s.add_argument("--user", required=True, help="The real user issuing this GO")
+            s.add_argument("--note", required=True)
+        elif name not in ("schema", "services"):
+            s.add_argument("world", type=Path)
+            s.add_argument(
+                "--technical",
+                action="store_true",
+                help="Technical preview only; not an art approval",
+            )
+            s.add_argument("--go", type=Path, help="User's GO bound to the locked board digest")
+            if name != "plan":
+                s.add_argument("cache", type=Path)
+            if name == "review":
+                s.add_argument("--astra-review", type=Path, required=True)
+                s.add_argument("--user-review", type=Path, required=True)
+                s.add_argument("--out", type=Path, required=True)

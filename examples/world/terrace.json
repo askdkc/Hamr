@@ -1,0 +1,840 @@
+{
+  "version": "astrally.world/1",
+  "brief": "Technical sample only: an empty dark tidal terrace, a gold light grazing a banner and dark timber, with a still close-up and a moving wide shot.",
+  "seed": 73,
+  "fps": 12,
+  "width": 480,
+  "height": 270,
+  "samples": 10,
+  "sky": [
+    0.08,
+    0.13,
+    0.25
+  ],
+  "sky_power": 0.38,
+  "wind": {
+    "direction": [
+      0.6,
+      0.55,
+      0.15
+    ],
+    "start": 2,
+    "peak": 9,
+    "end": 16,
+    "intensity": 0.85
+  },
+  "materials": {
+    "cloth": {
+      "color": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "albedo": {
+        "file": "banner.jpg",
+        "sha256": "82231acd2e19177f18e2ded4668649cf84c7d2e43899335a12cb979145eb1d28"
+      },
+      "roughness": 0.78,
+      "bump_mm": 0.45,
+      "texture_scale": 33
+    },
+    "wood": {
+      "color": [
+        0.22,
+        0.095,
+        0.033
+      ],
+      "roughness": 0.59,
+      "bump_mm": 2.9,
+      "texture_scale": 3.9
+    },
+    "water": {
+      "color": [
+        0.008,
+        0.032,
+        0.046
+      ],
+      "roughness": 0.19,
+      "metal": 0.36,
+      "bump_mm": 5.1,
+      "texture_scale": 2.0
+    },
+    "stone": {
+      "color": [
+        0.059,
+        0.069,
+        0.087
+      ],
+      "roughness": 0.7,
+      "bump_mm": 3.5,
+      "texture_scale": 9.0
+    },
+    "copper": {
+      "catalog": "brushed_steel"
+    },
+    "pearl": {
+      "color": [
+        0.71,
+        0.42,
+        0.15
+      ],
+      "metal": 0.51,
+      "roughness": 0.21
+    }
+  },
+  "models": {
+    "tide": {
+      "geometry": "sheet",
+      "material": "water",
+      "position": [
+        0,
+        0,
+        -0.15
+      ],
+      "scale": [
+        60,
+        60,
+        1
+      ]
+    },
+    "plank-00": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -2.55,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-01": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -2.26,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-02": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -1.9699999999999998,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-03": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -1.68,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-04": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -1.39,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-05": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -1.0999999999999999,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-06": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -0.81,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-07": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -0.52,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-08": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        -0.22999999999999998,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-09": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        0.06000000000000005,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-10": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        0.3500000000000001,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-11": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        0.6400000000000001,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-12": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        0.9299999999999997,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-13": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        1.2199999999999998,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-14": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        1.5099999999999998,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-15": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        1.7999999999999998,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-16": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        2.09,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-17": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        2.38,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "plank-18": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        2.67,
+        -0.025
+      ],
+      "scale": [
+        1.37,
+        0.129,
+        0.063
+      ]
+    },
+    "post-r-0": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        -1.31,
+        -1.78,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "post-r-1": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        -1.31,
+        0.030000000000000027,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "post-r-2": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        -1.31,
+        1.84,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "rail-r": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        -1.31,
+        -0.02,
+        1.18
+      ],
+      "scale": [
+        0.045,
+        2.02,
+        0.045
+      ]
+    },
+    "post-l-0": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        1.31,
+        -1.78,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "post-l-1": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        1.31,
+        0.030000000000000027,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "post-l-2": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        1.31,
+        1.84,
+        0.83
+      ],
+      "scale": [
+        0.075,
+        0.075,
+        0.91
+      ]
+    },
+    "rail-l": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        1.31,
+        -0.02,
+        1.18
+      ],
+      "scale": [
+        0.045,
+        2.02,
+        0.045
+      ]
+    },
+    "rock-0": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        -4.6,
+        5,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        0.83
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        0
+      ]
+    },
+    "rock-1": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        2.4,
+        8,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        0.69
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        48
+      ]
+    },
+    "rock-2": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        -3.4,
+        7,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        0.51
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        96
+      ]
+    },
+    "rock-3": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        -2.4,
+        8,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        1.13
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        144
+      ]
+    },
+    "rock-4": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        5,
+        10,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        1
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        192
+      ]
+    },
+    "rock-5": {
+      "geometry": "sphere",
+      "material": "stone",
+      "position": [
+        4,
+        9,
+        -0.25
+      ],
+      "scale": [
+        1.39,
+        1.15,
+        0.96
+      ],
+      "rotation_degrees": [
+        5,
+        15,
+        240
+      ]
+    },
+    "basin": {
+      "geometry": "mesh",
+      "material": "copper",
+      "position": [
+        0.05,
+        0.52,
+        0.11
+      ],
+      "scale": [
+        0.52,
+        0.46,
+        0.65
+      ],
+      "mesh": {
+        "file": "basin.json",
+        "sha256": "36cf561d75825645a9882616a9b226cbde67b45ee110e6cddadf37463b2bfe10"
+      }
+    },
+    "orb": {
+      "geometry": "sphere",
+      "material": "pearl",
+      "position": [
+        0.05,
+        0.52,
+        0.85
+      ],
+      "scale": [
+        0.225,
+        0.225,
+        0.225
+      ]
+    },
+    "banner": {
+      "geometry": "sheet",
+      "material": "cloth",
+      "position": [
+        0.0,
+        1.32,
+        1.72
+      ],
+      "scale": [
+        0.85,
+        0.33,
+        1
+      ],
+      "rotation_degrees": [
+        86,
+        0,
+        0
+      ],
+      "wind": 0.28,
+      "wind_mode": "flutter"
+    },
+    "beam": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        0,
+        1.37,
+        2.08
+      ],
+      "scale": [
+        1.38,
+        0.045,
+        0.042
+      ]
+    },
+    "tall-left": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        -1.12,
+        1.37,
+        1.2
+      ],
+      "scale": [
+        0.05,
+        0.05,
+        1.21
+      ]
+    },
+    "tall-right": {
+      "geometry": "box",
+      "material": "wood",
+      "position": [
+        1.12,
+        1.37,
+        1.2
+      ],
+      "scale": [
+        0.05,
+        0.05,
+        1.21
+      ]
+    }
+  },
+  "lights": {
+    "sunset": {
+      "kind": "sun",
+      "position": [
+        -7,
+        4,
+        3
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "color": [
+        1,
+        0.56,
+        0.3
+      ],
+      "power": 1.55,
+      "size": 14
+    },
+    "soft": {
+      "kind": "area",
+      "position": [
+        -0.3,
+        -1.7,
+        3.1
+      ],
+      "target": [
+        0,
+        0,
+        1
+      ],
+      "color": [
+        0.52,
+        0.67,
+        1
+      ],
+      "power": 115,
+      "size": 3.1
+    },
+    "rim": {
+      "kind": "area",
+      "position": [
+        1.1,
+        1.1,
+        2.2
+      ],
+      "target": [
+        0.15,
+        0,
+        0.9
+      ],
+      "color": [
+        1,
+        0.61,
+        0.39
+      ],
+      "power": 135,
+      "size": 2.0
+    }
+  },
+  "cameras": {
+    "wide": {
+      "position": [
+        3.3,
+        -6.5,
+        2.15
+      ],
+      "target": [
+        -0.2,
+        0.35,
+        0.89
+      ],
+      "position_end": [
+        2.6,
+        -6.2,
+        2.05
+      ],
+      "lens_mm": 44,
+      "f_stop": 6.3
+    },
+    "close": {
+      "position": [
+        -0.7,
+        -3.7,
+        1.43
+      ],
+      "target": [
+        0.22,
+        0.1,
+        1.31
+      ],
+      "lens_mm": 62,
+      "f_stop": 4.0
+    }
+  },
+  "shots": {
+    "wide": {
+      "start": 0,
+      "end": 12,
+      "camera": "wide",
+      "intent": "Open up the place and gust."
+    },
+    "close": {
+      "start": 12,
+      "end": 24,
+      "camera": "close",
+      "models": [
+        "tide",
+        "plank-00",
+        "plank-01",
+        "plank-02",
+        "plank-03",
+        "plank-04",
+        "plank-05",
+        "plank-06",
+        "plank-07",
+        "plank-08",
+        "plank-09",
+        "plank-10",
+        "plank-11",
+        "plank-12",
+        "plank-13",
+        "plank-14",
+        "plank-15",
+        "plank-16",
+        "plank-17",
+        "plank-18",
+        "post-r-0",
+        "post-r-1",
+        "post-r-2",
+        "rail-r",
+        "post-l-0",
+        "post-l-1",
+        "post-l-2",
+        "rail-l",
+        "rock-0",
+        "rock-1",
+        "rock-2",
+        "rock-3",
+        "rock-4",
+        "rock-5",
+        "basin",
+        "orb",
+        "beam",
+        "tall-left",
+        "tall-right"
+      ],
+      "intent": "Show the still ornament independently of the gust."
+    }
+  }
+}

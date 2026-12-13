@@ -454,3 +454,9 @@ Support is always appreciated, but never required. Using, sharing, testing, cont
 ![https://raw.githubusercontent.com/hrabanazviking/Hamr/refs/heads/Development/IMG_0407.jpeg](https://raw.githubusercontent.com/hrabanazviking/Hamr/refs/heads/Development/IMG_0407.jpeg)
 
 ---
+
+### One editable world
+
+Use [the Astrally creative world harness](docs/WorldHarness.md) for a shared
+3D scene, approval-pinned art direction, Metal shot rendering, selective
+rebuilds, and separate Astra/user reviews.

@@ -1,6 +1,6 @@
 # Anime eye templates for Astrally
 
-The T series records 37 eye studies from 36 female characters in eight TV anime. The same character supplied both T19 and T37. These are measured starting shapes for fitting an actor. No artwork, pixel textures or character meshes are packaged with the data.
+The T series records 37 eye studies from 36 female characters in eight TV anime. The same character supplied both T19 and T37. These are measured starting shapes for fitting an actor. No artwork, pixel textures or character meshes are packaged with the data. The [A/G concept catalog](EyeCatalogMetal.md) has its own IDs and provenance.
 
 [Open the rendered index](assets/eyes-v1.png) · [Production skill](../.agents/skills/astrally-anime-eyes/SKILL.md) · [Per-eye evidence](../src/hamr/eyes/data/observations.v1.json) · [Reusable numeric shapes](../src/hamr/eyes/data/templates.v1.json)
 

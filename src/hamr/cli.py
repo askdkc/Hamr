@@ -543,6 +543,20 @@ def main(*, prog: str = "astrally") -> int:
     from hamr.eyes.cli import register as register_eyes
     from hamr.master.cli import register as register_master
 
+    from hamr.production.board import register as register_board
+
+    from hamr.production.catalog_eyes import register as register_eye_catalog
+
+    from hamr.catalog import register as register_catalog
+    from hamr.surface.cli import register as register_surface
+
+    from hamr.harness.cli import register as register_world
+
+    register_world(subparsers)
+    register_catalog(subparsers)
+    register_surface(subparsers)
+    register_board(subparsers)
+    register_eye_catalog(subparsers)
     register_costume(subparsers)
     register_master(subparsers)
     register_detail(subparsers)

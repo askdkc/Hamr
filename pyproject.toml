@@ -58,7 +58,9 @@ documentation = "https://github.com/VolmarrShield/Hamr#readme"
 
 [tool.setuptools.package-data]
 "hamr.direct" = ["*.mm", "*.metal"]
+"hamr.production" = ["data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
 "hamr.eyes" = ["data/*.json"]
+"hamr.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

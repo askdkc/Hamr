@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.0",
+  "status": "implementation proposals, not Pixar production assets",
+  "sources": [
+    {
+      "id": "PX1",
+      "title": "Artistic Simulation of Curly Hair (2013)",
+      "url": "https://doi.org/10.1145/2485895.2485913",
+      "note": "カール形状を保持する独立した制約。"
+    },
+    {
+      "id": "PX2",
+      "title": "Hair Emoting with Style Guides in Turning Red (2022)",
+      "url": "https://doi.org/10.1145/3532836.3536253",
+      "note": "スタイル／シミュレーション／レンダーの階層化。"
+    },
+    {
+      "id": "PX3",
+      "title": "Wig Refitting in Pixar’s Inside Out 2 (2024)",
+      "url": "https://doi.org/10.1145/3641233.3664319",
+      "note": "頭部間のウィッグ転送と外殻ベース変形。"
+    },
+    {
+      "id": "PX4",
+      "title": "Blazing a New Trail of Curls (2026)",
+      "url": "https://doi.org/10.1145/3799818.3812119",
+      "note": "カールを持つガイドとFizt Strands。"
+    },
+    {
+      "id": "PX5",
+      "title": "Space Rangers with Cornrows (2022)",
+      "url": "https://doi.org/10.1145/3532836.3536277",
+      "note": "編み込み、分け目毛。"
+    },
+    {
+      "id": "PX6",
+      "title": "Cinematography with Soul",
+      "url": "https://prod.renderman.pixar.com/stories/cinematography-with-soul",
+      "note": "散乱と逆光の重要性。"
+    },
+    {
+      "id": "PX7",
+      "title": "Hair & Fur Presets (CC0)",
+      "url": "https://renderman.pixar.com/hair-and-fur-material-presets",
+      "note": "人髪13、獣毛8の材質。公式ダウンロードページ。"
+    },
+    {
+      "id": "PX8",
+      "title": "Official Swatch (CC BY-NC-SA 4.0)",
+      "url": "https://renderman.pixar.com/official-swatch",
+      "note": "比較用シーン。商用流用不可。"
+    },
+    {
+      "id": "PX9",
+      "title": "A Practical and Controllable Hair and Fur Model (2016)",
+      "url": "https://www.disneyanimation.com/publications/a-practical-and-controllable-hair-and-fur-model-for-production-path-tracing/",
+      "note": "Disney Animationのエネルギー保存型毛髪散乱。"
+    },
+    {
+      "id": "PX10",
+      "title": "Blender Principled Hair BSDF",
+      "url": "https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/hair_principled.html",
+      "note": "CyclesのChiang/Huangモデル。"
+    },
+    {
+      "id": "PX11",
+      "title": "Pixar Simulation Challenge",
+      "url": "https://sciencebehindpixar.org/pipeline/simulation/challenge",
+      "note": "BraveのCore Springの解説。"
+    },
+    {
+      "id": "PX12",
+      "title": "SIGGRAPH 2026 official schedule",
+      "url": "https://s2026.conference-schedule.org/presentation/?id=gensub_545&sess=sess175",
+      "note": "2026年7月23日発表。"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "hierarchical_groom",
+      "name": "階層Groom",
+      "source_ids": [
+        "PX2"
+      ],
+      "parameters": {
+        "style_guides": 128,
+        "sim_guides": 4096,
+        "render_strands": 200000
+      },
+      "construction": "密度マップから安定ID付きrootを生成。少数ガイド→物理ガイド→描画毛。密度を変えても既存のroot IDを維持。",
+      "failure": "頭皮露出、境界の毛流れ不連続、時間方向のちらつき",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "curl_core",
+      "name": "カール保持",
+      "source_ids": [
+        "PX1",
+        "PX11"
+      ],
+      "parameters": {
+        "points_per_guide": 64,
+        "curl_radius_mm": 8,
+        "curl_pitch_mm": 14,
+        "shape_preservation_artist": 0.8
+      },
+      "construction": "曲げ・伸びに加えて平滑化した軸の形状保持制約を導入。巻き径・ピッチの保持を測る。",
+      "failure": "過剰に伸びる、跳ねない、硬い棒になる",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "coily_lock",
+      "name": "強い巻き毛・毛束",
+      "source_ids": [
+        "PX4"
+      ],
+      "parameters": {
+        "style_guides": 96,
+        "sim_guides": 1536,
+        "render_strands": 150000,
+        "points_per_guide": 96,
+        "curl_radius_mm": 2.5,
+        "curl_pitch_mm": 4
+      },
+      "construction": "粗いガイドを高密度化してからカールを形成。物理ガイド自体にカールを持たせ、描画毛と毛束IDを対応させる。",
+      "failure": "直線ガイドに巻き毛を貼って自己貫通、ねじれの不連続",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "wig_refit",
+      "name": "頭部間の髪型移植",
+      "source_ids": [
+        "PX3"
+      ],
+      "parameters": {
+        "scalp_landmarks": 16,
+        "shell_layers": 4,
+        "root_projection_tolerance_mm": 0.5
+      },
+      "construction": "頭皮の対応点と外殻変形を用いてガイドを移植。移植後に毛根とシルエットを検査。",
+      "failure": "頭皮から浮く、耳を貫通、頭部形状への過剰な伸縮",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "braid_edge",
+      "name": "編み込み・分け目",
+      "source_ids": [
+        "PX5"
+      ],
+      "parameters": {
+        "braid_radius_mm": 5,
+        "braid_pitch_mm": 16,
+        "edge_hair_length_mm": 12
+      },
+      "construction": "編み軸を中心に3束を交差させる。分け目の短毛を独立レイヤーとして付加。",
+      "failure": "束の交差がランダム、頭皮にめり込む",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "fur_layered",
+      "name": "獣毛の多層化",
+      "source_ids": [
+        "PX2",
+        "PX7"
+      ],
+      "parameters": {
+        "underfur_length_mm": 10,
+        "guard_length_mm": 28,
+        "guard_fraction": 0.12,
+        "render_strands": 200000
+      },
+      "construction": "短い高密度下毛、長い上毛、輪郭の飛び毛を別レイヤー化。耳先・尻尾先で密度と向きをマップ制御。",
+      "failure": "全部同じ長さ、輪郭がブラシ状、毛根が浮く",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "fiber_bsdf",
+      "name": "毛髪散乱",
+      "source_ids": [
+        "PX6",
+        "PX7",
+        "PX9",
+        "PX10"
+      ],
+      "parameters": {
+        "longitudinal_roughness": 0.3,
+        "radial_roughness": 0.35,
+        "melanin": 0.6,
+        "random_color": 0.12,
+        "random_roughness": 0.1
+      },
+      "construction": "CyclesはChiang/Huang。MetalはR/TT/TRTと高次内部反射の近似を分離し、エネルギーと多重散乱を検証。",
+      "failure": "金属ワイヤー状、黒つぶれ、逆光で透明になりすぎる",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    },
+    {
+      "id": "lash_root",
+      "name": "上・下睫毛の固定",
+      "source_ids": [
+        "PX10"
+      ],
+      "parameters": {
+        "upper_count_per_eye": 90,
+        "lower_count_per_eye": 40,
+        "upper_length_mm": 9,
+        "lower_length_mm": 4,
+        "tip_radius_ratio": 0.08
+      },
+      "construction": "眼瞼の曲線上に根を固定し、瞬きの変形に追従。上と下を別の密度・長さ・接線で制御。アニメは束メッシュと繊維を使い分ける。",
+      "failure": "瞬きで脱落・眼球貫通、下睫毛が上睫毛と同じ形",
+      "status": "独自の実装開始値。Pixarの実測値・内部設定ではない"
+    }
+  ]
+}

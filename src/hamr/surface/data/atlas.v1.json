@@ -1,0 +1,2958 @@
+{
+  "schema_version": "1.0.0",
+  "units": {
+    "length": "mm",
+    "density": "curves/cm²",
+    "color": "sRGB hex + linear RGB",
+    "artist_scale": "0..1, not physical or engine-native"
+  },
+  "status": "research-informed illustrative seeds; not measured or engine tested",
+  "sources": [
+    {
+      "id": "B1",
+      "title": "Blender 5.0 — Principled Hair BSDF",
+      "url": "https://docs.blender.org/manual/en/5.0/render/shader_nodes/shader/hair_principled.html",
+      "note": "公式。縦・径方向の粗さ、色のばらつき、Cycles限定。"
+    },
+    {
+      "id": "B2",
+      "title": "Blender 5.2 — Hair Nodes",
+      "url": "https://docs.blender.org/manual/en/latest/modeling/geometry_nodes/hair/index.html",
+      "note": "公式。生成、補間、束化、カール、表面への固定。latestは移動する参照先。"
+    },
+    {
+      "id": "B3",
+      "title": "Blender 5.0 — Principled BSDF",
+      "url": "https://docs.blender.org/manual/en/5.0/render/shader_nodes/shader/principled.html",
+      "note": "公式。異方性、Sheen、Coat、金属度。"
+    },
+    {
+      "id": "B4",
+      "title": "Blender 5.0 — Cloth physical properties",
+      "url": "https://docs.blender.org/manual/en/5.0/physics/cloth/settings/physical_properties.html",
+      "note": "公式。伸張・圧縮・せん断・曲げと減衰。"
+    },
+    {
+      "id": "B5",
+      "title": "Blender 5.0 — Generate Hair Curves",
+      "url": "https://docs.blender.org/manual/en/5.0/modeling/geometry_nodes/hair/generation/generate_hair_curves.html",
+      "note": "公式。表面UV、密度、制御点、rest位置。"
+    },
+    {
+      "id": "E1",
+      "title": "Unreal Engine — Groom Components and Assets",
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/groom-components-and-assets-in-unreal-engine",
+      "note": "公式。ストランド、カード、Alembic、グループと動力学。"
+    },
+    {
+      "id": "E2",
+      "title": "Unreal Engine — Material Inputs",
+      "url": "https://dev.epicgames.com/documentation/unreal-engine/material-inputs-in-unreal-engine?lang=en-US",
+      "note": "公式。Hair/Clothシェーディングの入力。"
+    },
+    {
+      "id": "A1",
+      "title": "Apple WWDC22 — Transform your geometry with Metal mesh shaders",
+      "url": "https://developer.apple.com/videos/play/wwdc2022/10162/?time=745",
+      "note": "公式。タイルごとのLODと手続き的な毛生成。"
+    },
+    {
+      "id": "P1",
+      "title": "ASWF — OpenPBR Surface specification",
+      "url": "https://academysoftwarefoundation.github.io/OpenPBR/",
+      "note": "仕様。Base、Coat、Fuzz、異方性。"
+    },
+    {
+      "id": "P2",
+      "title": "A Practical Microcylinder Appearance Model for Cloth Rendering",
+      "url": "https://dl.acm.org/doi/10.1145/2451236.2451240",
+      "note": "研究論文。糸の向きと織り組織による異方性、色変化。Firecrawlで要旨確認。"
+    },
+    {
+      "id": "K1",
+      "title": "V&A — Kimono",
+      "url": "https://www.vam.ac.uk/articles/kimono",
+      "note": "博物館。直線裁ち、左前を上に重ね、帯で固定。"
+    },
+    {
+      "id": "K2",
+      "title": "京都国立近代美術館 — きもののヒミツ",
+      "url": "https://www.momak.go.jp/English/exhibitionarchive/2025/463/qrguide/eng.html",
+      "note": "博物館。身頃、衽、袖、衿と平面柄から立体への変形。"
+    },
+    {
+      "id": "Q1",
+      "title": "Hong Kong Memory — 1930s and 1940s Cheongsam",
+      "url": "https://www.hkmemory.hk/en/collections-cheongsam-development-1930s_1940s.html",
+      "note": "博物館資料。細い腰、柔らかい布、側面開口、留め具。"
+    },
+    {
+      "id": "Q2",
+      "title": "The Pankou — Parts of the Qipao",
+      "url": "https://www.thepankou.com/qipao-cheongsam-parts-comprehensive-guide/",
+      "note": "専門店の解説。飾り結び・衿・前開きの参考。Firecrawlで検索。"
+    },
+    {
+      "id": "M1",
+      "title": "The Met — The Decoration of European Armor",
+      "url": "https://www.metmuseum.org/ko/essays/the-decoration-of-european-armor",
+      "note": "博物館。可動鋼板、装飾、鎖帷子と布の併用。"
+    },
+    {
+      "id": "M2",
+      "title": "The Met — Mail Gauntlet",
+      "url": "https://www.metmuseum.org/art/collection/search/34253",
+      "note": "博物館。板の隙間を埋める鎖帷子と下衣。"
+    },
+    {
+      "id": "M3",
+      "title": "The Met — Cuirass",
+      "url": "https://www.metmuseum.org/art/collection/search/24827",
+      "note": "博物館。胸甲の形状と時代。"
+    },
+    {
+      "id": "L1",
+      "title": "Seamsketch — Leotard and bodysuit pattern",
+      "url": "https://seamsketch.com/patterns/leotard",
+      "note": "型紙サービス。負のゆとり、開口部、袖・ストラップ。"
+    },
+    {
+      "id": "L2",
+      "title": "Sloper.fit — 4-way stretch leotard",
+      "url": "https://sloper.fit/patterns/free-uk-6-stretch-leotard-bodysuit-pattern/",
+      "note": "型紙の一例。負のゆとり16%はこの型紙固有で汎用定数ではない。"
+    }
+  ],
+  "templates": [
+    {
+      "id": "anime_clump",
+      "name": "アニメの彫刻毛束",
+      "category": "groom",
+      "representation": "mesh_clumps",
+      "parameters": {
+        "length_mm": 180.0,
+        "diameter_mm": null,
+        "density_curves_cm2": null,
+        "clump": 0.95,
+        "curl": 0.1,
+        "frizz": 0.02,
+        "roughness": 0.33,
+        "radial_roughness": 0.42,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12,
+        "clump_count": 38,
+        "cross_section_ratio": 0.45
+      },
+      "construction": "前髪・側頭・後頭を非対称の大中小毛束に分ける。断面は扁平レンズ状で先端を絞る",
+      "failure": "一本ずつ均一な棒になる・頭皮が露出する",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/anime_clump.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "straight_long",
+      "name": "ロングストレート",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 450.0,
+        "diameter_mm": 0.07,
+        "density_curves_cm2": 160.0,
+        "clump": 0.48,
+        "curl": 0.04,
+        "frizz": 0.06,
+        "roughness": 0.26,
+        "radial_roughness": 0.4,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12
+      },
+      "construction": "分け目から重力方向へ流し肩で曲がる。根元の立ち上がりを保持",
+      "failure": "ヘルメット状・肩の貫通",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/straight_long.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "bob",
+      "name": "ボブ・内巻き",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 170.0,
+        "diameter_mm": 0.07,
+        "density_curves_cm2": 150.0,
+        "clump": 0.64,
+        "curl": 0.3,
+        "frizz": 0.05,
+        "roughness": 0.29,
+        "radial_roughness": 0.4,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12
+      },
+      "construction": "襟足と耳周辺のガイドを短くし先端を内側へ",
+      "failure": "均一な半球・切断面が平坦",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/bob.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "wavy",
+      "name": "ウェーブヘア",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 350.0,
+        "diameter_mm": 0.08,
+        "density_curves_cm2": 140.0,
+        "clump": 0.62,
+        "curl": 0.55,
+        "frizz": 0.1,
+        "roughness": 0.34,
+        "radial_roughness": 0.44,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12
+      },
+      "construction": "波の位相を毛束ごとにずらす",
+      "failure": "全毛束が同一周期",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/wavy.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "ringlet",
+      "name": "縦ロール",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 260.0,
+        "diameter_mm": 0.08,
+        "density_curves_cm2": 140.0,
+        "clump": 0.8,
+        "curl": 0.9,
+        "frizz": 0.06,
+        "roughness": 0.3,
+        "radial_roughness": 0.42,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12
+      },
+      "construction": "らせん中心軸を太くし根元と先端で半径変更",
+      "failure": "針金状の均一らせん",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/ringlet.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "braid",
+      "name": "三つ編み",
+      "category": "groom",
+      "representation": "mesh_clumps",
+      "parameters": {
+        "length_mm": 380.0,
+        "diameter_mm": null,
+        "density_curves_cm2": null,
+        "clump": 0.96,
+        "curl": 0.25,
+        "frizz": 0.03,
+        "roughness": 0.31,
+        "radial_roughness": 0.42,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12,
+        "bundle_count": 3
+      },
+      "construction": "三つの束を交互に交差させ編み終端で固定",
+      "failure": "交差順が崩れる・貫通",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/braid.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "ponytail",
+      "name": "ポニーテール",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 400.0,
+        "diameter_mm": 0.07,
+        "density_curves_cm2": 160.0,
+        "clump": 0.72,
+        "curl": 0.25,
+        "frizz": 0.08,
+        "roughness": 0.28,
+        "radial_roughness": 0.4,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 12
+      },
+      "construction": "頭皮から結束点へ収束しその先を別ガイドにする",
+      "failure": "結束点から毛が突然発生",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/ponytail.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "short_crop",
+      "name": "ショート・刈り上げ",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 28.0,
+        "diameter_mm": 0.08,
+        "density_curves_cm2": 170.0,
+        "clump": 0.22,
+        "curl": 0.12,
+        "frizz": 0.08,
+        "roughness": 0.41,
+        "radial_roughness": 0.45,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "生え際を密度マスクで薄くして頭の曲率に沿う",
+      "failure": "均一な芝生",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/short_crop.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "upper_anime",
+      "name": "上まつげ・アニメ太線",
+      "category": "groom",
+      "representation": "ribbon_clusters",
+      "parameters": {
+        "length_mm": 8.0,
+        "diameter_mm": 0.18,
+        "density_curves_cm2": null,
+        "clump": 0.94,
+        "curl": 0.3,
+        "frizz": 0.01,
+        "roughness": 0.45,
+        "radial_roughness": 0.5,
+        "tip_radius_ratio": 0.08,
+        "seed": 73,
+        "guide_points": 8,
+        "count_per_eye": 9,
+        "attachment": "eyelid_margin_rest_uv",
+        "root_region": "upper",
+        "blink_binding_required": true
+      },
+      "construction": "上眼瞼に沿う可変幅のリボン。目尻に向かって分岐・太さ変化",
+      "failure": "まぶた全周が同じ太さ・楕円の輪",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/upper_anime.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "lower_anime",
+      "name": "下まつげ・アニメ細線",
+      "category": "groom",
+      "representation": "ribbon_clusters",
+      "parameters": {
+        "length_mm": 3.0,
+        "diameter_mm": 0.1,
+        "density_curves_cm2": null,
+        "clump": 0.6,
+        "curl": 0.2,
+        "frizz": 0.01,
+        "roughness": 0.48,
+        "radial_roughness": 0.5,
+        "tip_radius_ratio": 0.08,
+        "seed": 73,
+        "guide_points": 8,
+        "count_per_eye": 5,
+        "attachment": "eyelid_margin_rest_uv",
+        "root_region": "lower",
+        "blink_binding_required": true
+      },
+      "construction": "目尻側を中心に独立した短い束。目頭付近は疎または省略",
+      "failure": "下眼瞼全体に黒い帯",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/lower_anime.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "upper_real",
+      "name": "上まつげ・写実",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 9.0,
+        "diameter_mm": 0.09,
+        "density_curves_cm2": null,
+        "clump": 0.18,
+        "curl": 0.6,
+        "frizz": 0.06,
+        "roughness": 0.34,
+        "radial_roughness": 0.44,
+        "tip_radius_ratio": 0.08,
+        "seed": 73,
+        "guide_points": 8,
+        "count_per_eye": 100,
+        "attachment": "eyelid_margin_rest_uv",
+        "root_region": "upper",
+        "blink_binding_required": true
+      },
+      "construction": "眼瞼縁から外向きに立ち上げ先端をカール。瞬きと同じ変形",
+      "failure": "眼球から発生・閉眼時に眼球貫通",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/upper_real.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "lower_real",
+      "name": "下まつげ・写実",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 4.0,
+        "diameter_mm": 0.07,
+        "density_curves_cm2": null,
+        "clump": 0.12,
+        "curl": 0.35,
+        "frizz": 0.08,
+        "roughness": 0.39,
+        "radial_roughness": 0.46,
+        "tip_radius_ratio": 0.08,
+        "seed": 73,
+        "guide_points": 8,
+        "count_per_eye": 45,
+        "attachment": "eyelid_margin_rest_uv",
+        "root_region": "lower",
+        "blink_binding_required": true
+      },
+      "construction": "下眼瞼の外向き短毛、上より疎にする",
+      "failure": "上下が同一長さ・密度",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/lower_real.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "cat_ear",
+      "name": "猫耳・短毛外側",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 8.0,
+        "diameter_mm": 0.05,
+        "density_curves_cm2": 450.0,
+        "clump": 0.25,
+        "curl": 0.08,
+        "frizz": 0.12,
+        "roughness": 0.44,
+        "radial_roughness": 0.54,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "外側は耳先へ流し耳縁に長めの輪郭毛",
+      "failure": "耳全体が球状・耳穴消失",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/cat_ear.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "fox_ear_inner",
+      "name": "狐耳・内側房毛",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 28.0,
+        "diameter_mm": 0.06,
+        "density_curves_cm2": 240.0,
+        "clump": 0.6,
+        "curl": 0.2,
+        "frizz": 0.16,
+        "roughness": 0.39,
+        "radial_roughness": 0.51,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "内側の底から外へ房状に伸ばす。縁の長毛と短毛を別グループ",
+      "failure": "耳穴を全面的に塞ぐ",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/fox_ear_inner.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "fox_tail",
+      "name": "狐の尾・二層毛",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 65.0,
+        "diameter_mm": 0.075,
+        "density_curves_cm2": 260.0,
+        "clump": 0.42,
+        "curl": 0.15,
+        "frizz": 0.18,
+        "roughness": 0.36,
+        "radial_roughness": 0.49,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8,
+        "layers": [
+          {
+            "name": "underfur",
+            "length_mm": 25,
+            "density_curves_cm2": 380,
+            "diameter_mm": 0.035
+          },
+          {
+            "name": "guard_hair",
+            "length_mm": 65,
+            "density_curves_cm2": 65,
+            "diameter_mm": 0.085
+          }
+        ]
+      },
+      "construction": "芯の長軸に沿う下毛＋外側の長い差し毛。先端は放射状に散らす",
+      "failure": "太い円柱に均一な毛・根元の継ぎ目",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/fox_tail.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "cat_tail",
+      "name": "猫の尾・短毛",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 14.0,
+        "diameter_mm": 0.055,
+        "density_curves_cm2": 380.0,
+        "clump": 0.22,
+        "curl": 0.08,
+        "frizz": 0.1,
+        "roughness": 0.42,
+        "radial_roughness": 0.52,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "尾の芯に沿わせ方向を先端へ。節の変形に追従",
+      "failure": "逆立ちしたブラシ状",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/cat_tail.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "fur_trim",
+      "name": "毛皮の襟・袖口",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 35.0,
+        "diameter_mm": 0.07,
+        "density_curves_cm2": 320.0,
+        "clump": 0.35,
+        "curl": 0.18,
+        "frizz": 0.18,
+        "roughness": 0.45,
+        "radial_roughness": 0.55,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "縫い付けた帯状の基布から生やし境界で密度を落とす",
+      "failure": "皮膚から直接生える・縫い目消失",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/fur_trim.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "fleece_pile",
+      "name": "フリース・起毛",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 3.0,
+        "diameter_mm": 0.035,
+        "density_curves_cm2": 900.0,
+        "clump": 0.26,
+        "curl": 0.45,
+        "frizz": 0.24,
+        "roughness": 0.6,
+        "radial_roughness": 0.65,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "面近傍に短く縮れた毛。遠景はfuzzへ",
+      "failure": "長毛の毛皮に見える",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/fleece_pile.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "velvet_pile",
+      "name": "ベルベット・短パイル",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 0.8,
+        "diameter_mm": 0.022,
+        "density_curves_cm2": 1800.0,
+        "clump": 0.1,
+        "curl": 0.08,
+        "frizz": 0.07,
+        "roughness": 0.45,
+        "radial_roughness": 0.58,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "短い直立毛を寝かせる方向のマップ。遠景はsheen",
+      "failure": "プラスチックの光沢",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/velvet_pile.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "teddy_pile",
+      "name": "ボア・ループ毛",
+      "category": "groom",
+      "representation": "curves",
+      "parameters": {
+        "length_mm": 9.0,
+        "diameter_mm": 0.055,
+        "density_curves_cm2": 600.0,
+        "clump": 0.65,
+        "curl": 0.85,
+        "frizz": 0.16,
+        "roughness": 0.57,
+        "radial_roughness": 0.63,
+        "tip_radius_ratio": 0.16,
+        "seed": 73,
+        "guide_points": 8
+      },
+      "construction": "房単位でループ状に縮れた毛",
+      "failure": "平滑なフェルトになる",
+      "sources": [
+        "B1",
+        "B2",
+        "B5",
+        "E1",
+        "A1"
+      ],
+      "preview": "samples/groom/teddy_pile.svg",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "cotton",
+      "name": "綿・平織",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#426d94",
+        "base_color_linear": [
+          0.05448,
+          0.152926,
+          0.296138
+        ],
+        "roughness": 0.74,
+        "metallic": 0.0,
+        "anisotropy": 0.12,
+        "sheen_weight": 0.35,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "plain",
+        "weave_pitch_mm": 0.35,
+        "bump_height_mm": 0.045,
+        "thickness_mm": 0.45,
+        "stretch_u_artist": 0.06,
+        "stretch_v_artist": 0.08,
+        "bend_artist": 0.42,
+        "thin_translucency_artist": 0
+      },
+      "construction": "経緯の交互交差、柔らかい拡散光",
+      "failure": "ツルツルしたビニール",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/cotton.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "linen",
+      "name": "麻・平織",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#b49b78",
+        "base_color_linear": [
+          0.456411,
+          0.327778,
+          0.187821
+        ],
+        "roughness": 0.83,
+        "metallic": 0.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.32,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "plain",
+        "weave_pitch_mm": 0.65,
+        "bump_height_mm": 0.09,
+        "thickness_mm": 0.6,
+        "stretch_u_artist": 0.04,
+        "stretch_v_artist": 0.05,
+        "bend_artist": 0.6,
+        "thin_translucency_artist": 0
+      },
+      "construction": "太さの不均一な節と大きめの折り目",
+      "failure": "等間隔の人工格子",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/linen.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "denim",
+      "name": "デニム・綾織",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#334d78",
+        "base_color_linear": [
+          0.033105,
+          0.074214,
+          0.187821
+        ],
+        "roughness": 0.7,
+        "metallic": 0.0,
+        "anisotropy": 0.3,
+        "sheen_weight": 0.26,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "twill",
+        "weave_pitch_mm": 0.55,
+        "bump_height_mm": 0.065,
+        "thickness_mm": 0.9,
+        "stretch_u_artist": 0.05,
+        "stretch_v_artist": 0.1,
+        "bend_artist": 0.78,
+        "thin_translucency_artist": 0
+      },
+      "construction": "斜行する綾目、縫い目・稜線の摩耗",
+      "failure": "単なる青い綿",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/denim.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "wool",
+      "name": "ウール・毛織",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#76654f",
+        "base_color_linear": [
+          0.181164,
+          0.130136,
+          0.078187
+        ],
+        "roughness": 0.82,
+        "metallic": 0.0,
+        "anisotropy": 0.08,
+        "sheen_weight": 0.56,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "plain",
+        "weave_pitch_mm": 0.8,
+        "bump_height_mm": 0.1,
+        "thickness_mm": 1.5,
+        "stretch_u_artist": 0.1,
+        "stretch_v_artist": 0.15,
+        "bend_artist": 0.66,
+        "thin_translucency_artist": 0
+      },
+      "construction": "短い毛羽と厚い折り目",
+      "failure": "細かな金属光沢",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/wool.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "knit",
+      "name": "ニット",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#8a5968",
+        "base_color_linear": [
+          0.254152,
+          0.099899,
+          0.138432
+        ],
+        "roughness": 0.73,
+        "metallic": 0.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.48,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "knit",
+        "weave_pitch_mm": 1.8,
+        "bump_height_mm": 0.2,
+        "thickness_mm": 1.8,
+        "stretch_u_artist": 0.35,
+        "stretch_v_artist": 0.5,
+        "bend_artist": 0.32,
+        "thin_translucency_artist": 0
+      },
+      "construction": "ループの縦列、伸びと復元",
+      "failure": "平織の十字模様",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/knit.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "jersey",
+      "name": "ジャージー",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#567e8b",
+        "base_color_linear": [
+          0.093059,
+          0.208637,
+          0.258183
+        ],
+        "roughness": 0.57,
+        "metallic": 0.0,
+        "anisotropy": 0.16,
+        "sheen_weight": 0.26,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "knit",
+        "weave_pitch_mm": 0.45,
+        "bump_height_mm": 0.035,
+        "thickness_mm": 0.7,
+        "stretch_u_artist": 0.38,
+        "stretch_v_artist": 0.48,
+        "bend_artist": 0.22,
+        "thin_translucency_artist": 0
+      },
+      "construction": "細かい編み目と柔らかい伸縮",
+      "failure": "硬い厚布の折れ",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/jersey.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "silk_satin",
+      "name": "絹サテン",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#8d3460",
+        "base_color_linear": [
+          0.266356,
+          0.03434,
+          0.116971
+        ],
+        "roughness": 0.23,
+        "metallic": 0.0,
+        "anisotropy": 0.78,
+        "sheen_weight": 0.16,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "satin",
+        "weave_pitch_mm": 0.18,
+        "bump_height_mm": 0.009,
+        "thickness_mm": 0.28,
+        "stretch_u_artist": 0.06,
+        "stretch_v_artist": 0.1,
+        "bend_artist": 0.2,
+        "thin_translucency_artist": 0
+      },
+      "construction": "長い浮き糸による方向性のある幅広い反射",
+      "failure": "金属化・クリアコートだけで再現",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/silk_satin.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "poly_satin",
+      "name": "ポリエステルサテン",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#39799b",
+        "base_color_linear": [
+          0.040915,
+          0.191202,
+          0.327778
+        ],
+        "roughness": 0.3,
+        "metallic": 0.0,
+        "anisotropy": 0.65,
+        "sheen_weight": 0.12,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "satin",
+        "weave_pitch_mm": 0.21,
+        "bump_height_mm": 0.012,
+        "thickness_mm": 0.34,
+        "stretch_u_artist": 0.08,
+        "stretch_v_artist": 0.12,
+        "bend_artist": 0.28,
+        "thin_translucency_artist": 0
+      },
+      "construction": "絹とは異なるハイライト幅、織り方向保持",
+      "failure": "ラテックスと同一反射",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/poly_satin.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "silk_crepe",
+      "name": "絹ちりめん",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#ac6678",
+        "base_color_linear": [
+          0.412543,
+          0.132868,
+          0.187821
+        ],
+        "roughness": 0.54,
+        "metallic": 0.0,
+        "anisotropy": 0.21,
+        "sheen_weight": 0.29,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "crepe",
+        "weave_pitch_mm": 0.28,
+        "bump_height_mm": 0.055,
+        "thickness_mm": 0.36,
+        "stretch_u_artist": 0.08,
+        "stretch_v_artist": 0.1,
+        "bend_artist": 0.25,
+        "thin_translucency_artist": 0
+      },
+      "construction": "細かいシボと散った反射",
+      "failure": "サテンのような鋭い光",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/silk_crepe.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "brocade",
+      "name": "錦・ジャカード",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#a1663b",
+        "base_color_linear": [
+          0.3564,
+          0.132868,
+          0.043735
+        ],
+        "roughness": 0.43,
+        "metallic": 0.0,
+        "anisotropy": 0.45,
+        "sheen_weight": 0.25,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "brocade",
+        "weave_pitch_mm": 0.3,
+        "bump_height_mm": 0.06,
+        "thickness_mm": 0.8,
+        "stretch_u_artist": 0.04,
+        "stretch_v_artist": 0.06,
+        "bend_artist": 0.7,
+        "thin_translucency_artist": 0
+      },
+      "construction": "織り込まれた柄、必要に応じ金糸を別ID",
+      "failure": "印刷柄で凹凸がない",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/brocade.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "velvet",
+      "name": "ベルベット",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#542451",
+        "base_color_linear": [
+          0.088656,
+          0.017642,
+          0.082283
+        ],
+        "roughness": 0.63,
+        "metallic": 0.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.88,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "pile",
+        "weave_pitch_mm": 0.15,
+        "bump_height_mm": 0.025,
+        "thickness_mm": 1.2,
+        "stretch_u_artist": 0.08,
+        "stretch_v_artist": 0.12,
+        "bend_artist": 0.4,
+        "thin_translucency_artist": 0
+      },
+      "construction": "毛並み方向の色差、斜角の毛羽反射",
+      "failure": "サテン・金属のような鏡面",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/velvet.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "fleece",
+      "name": "フリース",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#ba9f85",
+        "base_color_linear": [
+          0.491021,
+          0.346704,
+          0.234551
+        ],
+        "roughness": 0.88,
+        "metallic": 0.0,
+        "anisotropy": 0.04,
+        "sheen_weight": 0.76,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "pile",
+        "weave_pitch_mm": 0.45,
+        "bump_height_mm": 0.16,
+        "thickness_mm": 2.5,
+        "stretch_u_artist": 0.2,
+        "stretch_v_artist": 0.28,
+        "bend_artist": 0.38,
+        "thin_translucency_artist": 0
+      },
+      "construction": "微細な起毛、近景は毛ジオメトリ併用",
+      "failure": "大きな毛束ばかり",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/fleece.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "chiffon",
+      "name": "シフォン・薄布",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#c9adc6",
+        "base_color_linear": [
+          0.584078,
+          0.417885,
+          0.564712
+        ],
+        "roughness": 0.6,
+        "metallic": 0.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.25,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "plain",
+        "weave_pitch_mm": 0.22,
+        "bump_height_mm": 0.014,
+        "thickness_mm": 0.12,
+        "stretch_u_artist": 0.06,
+        "stretch_v_artist": 0.08,
+        "bend_artist": 0.08,
+        "thin_translucency_artist": 0.65
+      },
+      "construction": "薄い透過と軽いドレープ、重なりで濃くなる",
+      "failure": "ガラスの屈折・均一な半透明",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/chiffon.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "organza",
+      "name": "オーガンジー",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#aabbd2",
+        "base_color_linear": [
+          0.401978,
+          0.496933,
+          0.64448
+        ],
+        "roughness": 0.32,
+        "metallic": 0.0,
+        "anisotropy": 0.43,
+        "sheen_weight": 0.19,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "plain",
+        "weave_pitch_mm": 0.2,
+        "bump_height_mm": 0.012,
+        "thickness_mm": 0.14,
+        "stretch_u_artist": 0.04,
+        "stretch_v_artist": 0.05,
+        "bend_artist": 0.48,
+        "thin_translucency_artist": 0.5
+      },
+      "construction": "薄く透けるが張りが強い",
+      "failure": "シフォンと同じ柔らかさ",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/organza.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "lycra_matte",
+      "name": "ライクラ混・マット",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#365c80",
+        "base_color_linear": [
+          0.036889,
+          0.107023,
+          0.215861
+        ],
+        "roughness": 0.52,
+        "metallic": 0.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.22,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "knit",
+        "weave_pitch_mm": 0.22,
+        "bump_height_mm": 0.018,
+        "thickness_mm": 0.55,
+        "stretch_u_artist": 0.65,
+        "stretch_v_artist": 0.65,
+        "bend_artist": 0.13,
+        "thin_translucency_artist": 0
+      },
+      "construction": "細かい編み目、負のゆとり、均一な弾性回復",
+      "failure": "肌そのものに塗った表現",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/lycra_matte.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "lycra_shiny",
+      "name": "ライクラ混・光沢",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#9a376f",
+        "base_color_linear": [
+          0.323143,
+          0.038204,
+          0.158961
+        ],
+        "roughness": 0.28,
+        "metallic": 0.0,
+        "anisotropy": 0.38,
+        "sheen_weight": 0.1,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "knit",
+        "weave_pitch_mm": 0.2,
+        "bump_height_mm": 0.012,
+        "thickness_mm": 0.55,
+        "stretch_u_artist": 0.65,
+        "stretch_v_artist": 0.65,
+        "bend_artist": 0.13,
+        "thin_translucency_artist": 0
+      },
+      "construction": "伸縮方向に沿う光、張力じわ",
+      "failure": "ラテックスと同じ鋭い反射",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/lycra_shiny.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "latex_matte",
+      "name": "ラテックス・無光沢",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#4a454b",
+        "base_color_linear": [
+          0.068478,
+          0.059511,
+          0.07036
+        ],
+        "roughness": 0.57,
+        "metallic": 0.0,
+        "anisotropy": 0.02,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "smooth",
+        "weave_pitch_mm": 0.0,
+        "bump_height_mm": 0.0,
+        "thickness_mm": 0.55,
+        "stretch_u_artist": 0.75,
+        "stretch_v_artist": 0.75,
+        "bend_artist": 0.16,
+        "thin_translucency_artist": 0
+      },
+      "construction": "連続したゴム膜、接着継ぎ目、織りなし",
+      "failure": "織り目・毛羽がある",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/latex_matte.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "latex_polished",
+      "name": "ラテックス・研磨光沢",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#422934",
+        "base_color_linear": [
+          0.05448,
+          0.022174,
+          0.03434
+        ],
+        "roughness": 0.12,
+        "metallic": 0.0,
+        "anisotropy": 0.02,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.28,
+        "coat_roughness": 0.09,
+        "ior": 1.5,
+        "weave": "smooth",
+        "weave_pitch_mm": 0.0,
+        "bump_height_mm": 0.0,
+        "thickness_mm": 0.55,
+        "stretch_u_artist": 0.75,
+        "stretch_v_artist": 0.75,
+        "bend_artist": 0.16,
+        "thin_translucency_artist": 0
+      },
+      "construction": "環境光源の形が連続して映る、伸びるゴム膜",
+      "failure": "メタリックを1にする・肌の法線コピー",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/latex_polished.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "leather",
+      "name": "革・しぼ",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#684631",
+        "base_color_linear": [
+          0.138432,
+          0.061246,
+          0.030713
+        ],
+        "roughness": 0.52,
+        "metallic": 0.0,
+        "anisotropy": 0.05,
+        "sheen_weight": 0.06,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.1,
+        "coat_roughness": 0.32,
+        "ior": 1.5,
+        "weave": "grain",
+        "weave_pitch_mm": 0.9,
+        "bump_height_mm": 0.09,
+        "thickness_mm": 1.6,
+        "stretch_u_artist": 0.08,
+        "stretch_v_artist": 0.12,
+        "bend_artist": 0.78,
+        "thin_translucency_artist": 0
+      },
+      "construction": "粒状のしぼ、縁の厚み、屈曲でしわ",
+      "failure": "布のように伸びる",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/leather.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "patent",
+      "name": "エナメル革",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#393345",
+        "base_color_linear": [
+          0.040915,
+          0.033105,
+          0.059511
+        ],
+        "roughness": 0.22,
+        "metallic": 0.0,
+        "anisotropy": 0.04,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.8,
+        "coat_roughness": 0.1,
+        "ior": 1.5,
+        "weave": "grain",
+        "weave_pitch_mm": 0.6,
+        "bump_height_mm": 0.018,
+        "thickness_mm": 1.5,
+        "stretch_u_artist": 0.06,
+        "stretch_v_artist": 0.08,
+        "bend_artist": 0.76,
+        "thin_translucency_artist": 0
+      },
+      "construction": "樹脂層の鋭い光と革の下地",
+      "failure": "表面全体が金属",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/patent.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "neoprene",
+      "name": "ネオプレン",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#394f54",
+        "base_color_linear": [
+          0.040915,
+          0.078187,
+          0.088656
+        ],
+        "roughness": 0.65,
+        "metallic": 0.0,
+        "anisotropy": 0.08,
+        "sheen_weight": 0.13,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "knit",
+        "weave_pitch_mm": 0.4,
+        "bump_height_mm": 0.03,
+        "thickness_mm": 3.0,
+        "stretch_u_artist": 0.3,
+        "stretch_v_artist": 0.35,
+        "bend_artist": 0.55,
+        "thin_translucency_artist": 0
+      },
+      "construction": "厚い発泡ゴム層と表面ジャージ",
+      "failure": "薄膜のような鋭いしわ",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/neoprene.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "steel",
+      "name": "鋼・磨き",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#a4aeb7",
+        "base_color_linear": [
+          0.371238,
+          0.423268,
+          0.473531
+        ],
+        "roughness": 0.22,
+        "metallic": 1.0,
+        "anisotropy": 0.18,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": null,
+        "weave": "smooth",
+        "weave_pitch_mm": 0.0,
+        "bump_height_mm": 0.0,
+        "thickness_mm": 2.0,
+        "stretch_u_artist": 0.0,
+        "stretch_v_artist": 0.0,
+        "bend_artist": 1.0,
+        "thin_translucency_artist": 0
+      },
+      "construction": "輪郭の反射と微細な研磨傷、独立した板",
+      "failure": "灰色の樹脂・布変形",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/steel.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "brushed_steel",
+      "name": "鋼・ヘアライン",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#929da8",
+        "base_color_linear": [
+          0.287441,
+          0.337164,
+          0.391572
+        ],
+        "roughness": 0.38,
+        "metallic": 1.0,
+        "anisotropy": 0.78,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": null,
+        "weave": "brush",
+        "weave_pitch_mm": 0.12,
+        "bump_height_mm": 0.005,
+        "thickness_mm": 2.0,
+        "stretch_u_artist": 0.0,
+        "stretch_v_artist": 0.0,
+        "bend_artist": 1.0,
+        "thin_translucency_artist": 0
+      },
+      "construction": "一方向の研磨条痕、部位ごとの接線",
+      "failure": "ランダムなスクラッチ",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/brushed_steel.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "painted_armor",
+      "name": "塗装装甲",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#506d83",
+        "base_color_linear": [
+          0.08022,
+          0.152926,
+          0.226966
+        ],
+        "roughness": 0.4,
+        "metallic": 0.0,
+        "anisotropy": 0.06,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.45,
+        "coat_roughness": 0.24,
+        "ior": 1.5,
+        "weave": "smooth",
+        "weave_pitch_mm": 0.0,
+        "bump_height_mm": 0.0,
+        "thickness_mm": 3.0,
+        "stretch_u_artist": 0.0,
+        "stretch_v_artist": 0.0,
+        "bend_artist": 1.0,
+        "thin_translucency_artist": 0
+      },
+      "construction": "塗装は誘電体、剥離部のみ金属",
+      "failure": "全面を金属度1",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/painted_armor.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "carbon",
+      "name": "カーボン複合材",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#424b52",
+        "base_color_linear": [
+          0.05448,
+          0.07036,
+          0.084376
+        ],
+        "roughness": 0.34,
+        "metallic": 0.0,
+        "anisotropy": 0.35,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.6,
+        "coat_roughness": 0.18,
+        "ior": 1.5,
+        "weave": "twill",
+        "weave_pitch_mm": 1.4,
+        "bump_height_mm": 0.02,
+        "thickness_mm": 2.5,
+        "stretch_u_artist": 0.0,
+        "stretch_v_artist": 0.0,
+        "bend_artist": 1.0,
+        "thin_translucency_artist": 0
+      },
+      "construction": "織り炭素束と樹脂表面の別層",
+      "failure": "金属織り・過剰な凹凸",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/carbon.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "rubber_joint",
+      "name": "装甲関節・ゴム",
+      "category": "material",
+      "parameters": {
+        "base_color_srgb": "#373b41",
+        "base_color_linear": [
+          0.038204,
+          0.043735,
+          0.052861
+        ],
+        "roughness": 0.68,
+        "metallic": 0.0,
+        "anisotropy": 0.02,
+        "sheen_weight": 0.0,
+        "sheen_roughness": 0.5,
+        "coat_weight": 0.0,
+        "coat_roughness": 0.3,
+        "ior": 1.5,
+        "weave": "smooth",
+        "weave_pitch_mm": 0.0,
+        "bump_height_mm": 0.0,
+        "thickness_mm": 2.0,
+        "stretch_u_artist": 0.35,
+        "stretch_v_artist": 0.35,
+        "bend_artist": 0.4,
+        "thin_translucency_artist": 0
+      },
+      "construction": "蛇腹は実形状、反射は鈍い",
+      "failure": "硬い板で関節を覆う",
+      "sources": [
+        "B3",
+        "B4",
+        "P1",
+        "P2"
+      ],
+      "preview": "samples/material/rubber_joint.png",
+      "evidence": "artist_seed_not_measured"
+    },
+    {
+      "id": "kimono",
+      "name": "着物・小紋",
+      "category": "garment",
+      "family": "wrap",
+      "material_ids": [
+        "silk_crepe",
+        "cotton"
+      ],
+      "parts": [
+        "左右身頃",
+        "衽",
+        "衿",
+        "左右袖",
+        "帯",
+        "裏地"
+      ],
+      "attachment": "左身頃を上に重ね帯で固定、袖付けを分離",
+      "motion": "歩行と腕上げで袖・裾を独立に変形",
+      "construction": "直線裁ち、衿の交差、柄の連続",
+      "failure": "バスローブ状・右前・帯が皮膚にめり込む",
+      "sources": [
+        "B4",
+        "B3",
+        "K1",
+        "K2"
+      ],
+      "preview": "samples/garment/kimono.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "overlap": "wearer_left_over_right",
+        "obi_anchor": true,
+        "sleeve_independent": true
+      }
+    },
+    {
+      "id": "furisode",
+      "name": "振袖",
+      "category": "garment",
+      "family": "wrap",
+      "material_ids": [
+        "silk_satin",
+        "brocade"
+      ],
+      "parts": [
+        "身頃",
+        "衽",
+        "衿",
+        "長い振り袖",
+        "帯",
+        "帯揚げ",
+        "帯締め"
+      ],
+      "attachment": "帯と袖付けで固定、袖袋は独立",
+      "motion": "長袖の振りと裾の慣性",
+      "construction": "長い袖袋、豪華な柄",
+      "failure": "袖全体を腕ボーンへ硬く固定",
+      "sources": [
+        "B4",
+        "B3",
+        "K1",
+        "K2"
+      ],
+      "preview": "samples/garment/furisode.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "overlap": "wearer_left_over_right",
+        "obi_anchor": true,
+        "sleeve_independent": true
+      }
+    },
+    {
+      "id": "yukata",
+      "name": "浴衣",
+      "category": "garment",
+      "family": "wrap",
+      "material_ids": [
+        "cotton"
+      ],
+      "parts": [
+        "身頃",
+        "衽",
+        "衿",
+        "袖",
+        "帯"
+      ],
+      "attachment": "左前を上、帯で固定",
+      "motion": "夏物の軽い揺れ",
+      "construction": "薄手の直線裁ち・控えめな光沢",
+      "failure": "サテンにする",
+      "sources": [
+        "B4",
+        "B3",
+        "K1",
+        "K2"
+      ],
+      "preview": "samples/garment/yukata.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "overlap": "wearer_left_over_right",
+        "obi_anchor": true,
+        "sleeve_independent": true
+      }
+    },
+    {
+      "id": "hakama",
+      "name": "袴・襞",
+      "category": "garment",
+      "family": "skirt",
+      "material_ids": [
+        "wool",
+        "cotton"
+      ],
+      "parts": [
+        "前後布",
+        "襞",
+        "腰紐",
+        "腰板"
+      ],
+      "attachment": "腰紐、プリーツの頂点を固定",
+      "motion": "大きい襞が開閉",
+      "construction": "縦の折り構造と腰の重なり",
+      "failure": "単なる円錐スカート",
+      "sources": [
+        "B4",
+        "B3",
+        "K1",
+        "K2"
+      ],
+      "preview": "samples/garment/hakama.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "qipao",
+      "name": "旗袍・チャイナドレス",
+      "category": "garment",
+      "family": "fitted",
+      "material_ids": [
+        "silk_satin",
+        "brocade"
+      ],
+      "parts": [
+        "前後身頃",
+        "立衿",
+        "斜め前開き",
+        "飾り結び",
+        "脇スリット",
+        "袖"
+      ],
+      "attachment": "衿から右側へ留め具、側面縫合",
+      "motion": "歩行でスリットが開く",
+      "construction": "立衿、パイピング、左右脇の開口",
+      "failure": "胸と腰だけのチューブ・スリット消失",
+      "sources": [
+        "B4",
+        "B3",
+        "Q1",
+        "Q2"
+      ],
+      "preview": "samples/garment/qipao.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.03,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "standing_collar": true,
+        "side_slits": 2,
+        "asymmetric_closure": true
+      }
+    },
+    {
+      "id": "qipao_long",
+      "name": "ロング旗袍",
+      "category": "garment",
+      "family": "fitted",
+      "material_ids": [
+        "silk_crepe",
+        "brocade"
+      ],
+      "parts": [
+        "長い前後身頃",
+        "立衿",
+        "長袖",
+        "脇スリット",
+        "留め具"
+      ],
+      "attachment": "前開きと脇縫い",
+      "motion": "歩幅をスリットで確保",
+      "construction": "膝下から足首の丈、身体に沿う裁ち",
+      "failure": "脚を貫通する固定裾",
+      "sources": [
+        "B4",
+        "B3",
+        "Q1",
+        "Q2"
+      ],
+      "preview": "samples/garment/qipao_long.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.03,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "standing_collar": true,
+        "side_slits": 2,
+        "asymmetric_closure": true
+      }
+    },
+    {
+      "id": "onepiece_swim",
+      "name": "競泳・ワンピース水着",
+      "category": "garment",
+      "family": "stretch",
+      "material_ids": [
+        "lycra_matte"
+      ],
+      "parts": [
+        "前身",
+        "後身",
+        "裏地",
+        "肩部",
+        "脚口",
+        "衿ぐり"
+      ],
+      "attachment": "肩・脇・股の縫合、開口部ゴム",
+      "motion": "負のゆとり、肩・股の伸び、張力じわ",
+      "construction": "実際の縫合線、裏地とゴム",
+      "failure": "ボディの色替え・輪郭に厚みなし",
+      "sources": [
+        "B4",
+        "B3",
+        "L1",
+        "L2"
+      ],
+      "preview": "samples/garment/onepiece_swim.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "bikini",
+      "name": "セパレート水着",
+      "category": "garment",
+      "family": "two_piece",
+      "material_ids": [
+        "lycra_shiny"
+      ],
+      "parts": [
+        "トップ左右パネル",
+        "ストラップ",
+        "バンド",
+        "前後ボトム",
+        "裏地"
+      ],
+      "attachment": "紐またはバンド、脇縫い",
+      "motion": "独立パーツの伸縮と保持",
+      "construction": "トップ・ボトム別体、縁の厚み",
+      "failure": "ひもが皮膚を貫通",
+      "sources": [
+        "B4",
+        "B3",
+        "L1",
+        "L2"
+      ],
+      "preview": "samples/garment/bikini.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "rashguard",
+      "name": "ラッシュガード",
+      "category": "garment",
+      "family": "suit",
+      "material_ids": [
+        "lycra_matte"
+      ],
+      "parts": [
+        "前後身頃",
+        "袖",
+        "衿",
+        "パンツ",
+        "ファスナー"
+      ],
+      "attachment": "ラグラン等の袖縫い・開口部",
+      "motion": "肩・肘・股の伸縮",
+      "construction": "スポーツ縫い目と日焼け対策の被覆",
+      "failure": "硬質ボディアーマーに見える",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/rashguard.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "leotard",
+      "name": "バレエ・レオタード",
+      "category": "garment",
+      "family": "stretch",
+      "material_ids": [
+        "lycra_matte",
+        "jersey"
+      ],
+      "parts": [
+        "前後身頃",
+        "袖または肩紐",
+        "脚口",
+        "衿",
+        "裏地"
+      ],
+      "attachment": "脇・肩・股縫合",
+      "motion": "腕上げと脚上げに追従",
+      "construction": "柔らかい編み地、負のゆとり",
+      "failure": "水着と同じ光沢固定",
+      "sources": [
+        "B4",
+        "B3",
+        "L1",
+        "L2"
+      ],
+      "preview": "samples/garment/leotard.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "gym_leotard",
+      "name": "体操競技レオタード",
+      "category": "garment",
+      "family": "stretch",
+      "material_ids": [
+        "lycra_shiny"
+      ],
+      "parts": [
+        "前後身頃",
+        "長袖",
+        "切替パネル",
+        "脚口"
+      ],
+      "attachment": "切替線、伸縮縫い",
+      "motion": "高可動域の肩・股",
+      "construction": "配色パネルと伸縮素材",
+      "failure": "装飾が伸縮で剥離",
+      "sources": [
+        "B4",
+        "B3",
+        "L1",
+        "L2"
+      ],
+      "preview": "samples/garment/gym_leotard.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "bodysuit",
+      "name": "フルボディスーツ",
+      "category": "garment",
+      "family": "suit",
+      "material_ids": [
+        "lycra_matte",
+        "lycra_shiny"
+      ],
+      "parts": [
+        "胴",
+        "両腕",
+        "両脚",
+        "股マチ",
+        "背面開口"
+      ],
+      "attachment": "縫合・背面ファスナー",
+      "motion": "肩膝肘股の張力変化",
+      "construction": "縫い目が連続、関節の圧縮じわ",
+      "failure": "皮膚メッシュの単色塗装",
+      "sources": [
+        "B4",
+        "B3",
+        "L1",
+        "L2"
+      ],
+      "preview": "samples/garment/bodysuit.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "latex_suit",
+      "name": "ラテックススーツ",
+      "category": "garment",
+      "family": "suit",
+      "material_ids": [
+        "latex_polished"
+      ],
+      "parts": [
+        "胴",
+        "袖",
+        "脚",
+        "接着継ぎ目",
+        "ファスナー"
+      ],
+      "attachment": "接着面と重ね接合",
+      "motion": "伸張と局所的な折れ",
+      "construction": "ゴム膜の連続反射、編み目なし",
+      "failure": "ラメ・毛羽・金属化",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/latex_suit.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "wetsuit",
+      "name": "ウェットスーツ",
+      "category": "garment",
+      "family": "suit",
+      "material_ids": [
+        "neoprene"
+      ],
+      "parts": [
+        "胴",
+        "袖",
+        "脚",
+        "膝パネル",
+        "ファスナー"
+      ],
+      "attachment": "厚いパネルの接合",
+      "motion": "大きい屈曲じわ",
+      "construction": "厚みと補強、膝・肩のパネル",
+      "failure": "ラテックスと同じ薄さ",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/wetsuit.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "negative_ease_fit",
+        "ease_fraction_u": -0.1,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "shirt",
+      "name": "シャツ・ジャケット",
+      "category": "garment",
+      "family": "jacket",
+      "material_ids": [
+        "cotton",
+        "linen"
+      ],
+      "parts": [
+        "前後身頃",
+        "袖",
+        "衿",
+        "カフス",
+        "前立て"
+      ],
+      "attachment": "ボタン、袖付け、肩縫い",
+      "motion": "袖と脇のたるみ",
+      "construction": "縫い代、前立て、襟の厚み",
+      "failure": "身体に密着する一枚皮",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/shirt.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "satin_gown",
+      "name": "サテンのドレス",
+      "category": "garment",
+      "family": "gown",
+      "material_ids": [
+        "silk_satin"
+      ],
+      "parts": [
+        "身頃",
+        "スカート",
+        "裏地",
+        "ダーツ",
+        "裾"
+      ],
+      "attachment": "腰と肩、ファスナー",
+      "motion": "流れるドレープ",
+      "construction": "反射が折り目に沿う",
+      "failure": "波模様を色だけで描く",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/satin_gown.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.03,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "fur_coat",
+      "name": "毛皮コート",
+      "category": "garment",
+      "family": "jacket",
+      "material_ids": [
+        "wool",
+        "leather"
+      ],
+      "parts": [
+        "前後身頃",
+        "襟",
+        "袖",
+        "裏地",
+        "毛皮トリム"
+      ],
+      "attachment": "身頃縫合、毛皮帯を固定",
+      "motion": "厚布と毛の二次揺れ",
+      "construction": "基布と毛の方向、切替境界",
+      "failure": "全身を同じ長毛で覆う",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/fur_coat.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "sewn_panels",
+        "ease_fraction_u": 0.08,
+        "collision_margin_mm": 1.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ]
+      }
+    },
+    {
+      "id": "plate_full",
+      "name": "西洋フルプレート鎧",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "steel",
+        "leather",
+        "wool"
+      ],
+      "parts": [
+        "兜",
+        "喉当て",
+        "胸甲",
+        "背甲",
+        "肩甲",
+        "上腕甲",
+        "肘甲",
+        "前腕甲",
+        "籠手",
+        "腰甲",
+        "腿甲",
+        "膝甲",
+        "脛甲",
+        "足甲",
+        "下衣",
+        "鎖帷子"
+      ],
+      "attachment": "個別板を骨に剛体追従、関節部の重ね・ベルト",
+      "motion": "肩・肘・膝の板が重なりながら回転",
+      "construction": "板の厚み、縁、リベット、隙間の下衣",
+      "failure": "一体化した金属人体・ゴムのように曲がる",
+      "sources": [
+        "B4",
+        "B3",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "preview": "samples/garment/plate_full.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    },
+    {
+      "id": "samurai",
+      "name": "日本風の具足",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "painted_armor",
+        "brocade",
+        "steel"
+      ],
+      "parts": [
+        "兜",
+        "胴",
+        "草摺",
+        "袖",
+        "籠手",
+        "佩楯",
+        "臑当",
+        "威し紐",
+        "下衣"
+      ],
+      "attachment": "小札または板を紐・金具で連結する設計",
+      "motion": "草摺と袖を分節可動",
+      "construction": "札の段差と紐、漆風表面",
+      "failure": "歴史的形式を混同・紐を印刷だけにする",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/samurai.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    },
+    {
+      "id": "fantasy_knight",
+      "name": "ファンタジー騎士鎧",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "steel",
+        "brushed_steel",
+        "leather"
+      ],
+      "parts": [
+        "胸背甲",
+        "大型肩甲",
+        "腕甲",
+        "籠手",
+        "腰板",
+        "脚甲",
+        "装飾",
+        "布ケープ"
+      ],
+      "attachment": "板・装飾を独立、マント固定",
+      "motion": "肩甲とマントの干渉回避",
+      "construction": "誇張されたシルエット、彫刻的稜線",
+      "failure": "巨大肩甲で腕が上がらない",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/fantasy_knight.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    },
+    {
+      "id": "sci_fi_full",
+      "name": "SFフルアーマーボディ",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "painted_armor",
+        "carbon",
+        "rubber_joint"
+      ],
+      "parts": [
+        "ヘルメット",
+        "胸背装甲",
+        "腹部分節",
+        "肩",
+        "上腕",
+        "前腕",
+        "手甲",
+        "骨盤",
+        "腿",
+        "膝",
+        "脛",
+        "ブーツ",
+        "関節インナー"
+      ],
+      "attachment": "剛体パネルを骨へ、蛇腹インナーはスキン",
+      "motion": "関節部の回転域とスライド余裕",
+      "construction": "ハードシェルと柔軟部材の材質差",
+      "failure": "全身が一枚のロボット状スキン",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/sci_fi_full.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    },
+    {
+      "id": "powered_exo",
+      "name": "パワードスーツ・外骨格",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "brushed_steel",
+        "painted_armor",
+        "rubber_joint"
+      ],
+      "parts": [
+        "胴フレーム",
+        "肩",
+        "腰リンク",
+        "腿リンク",
+        "膝",
+        "脛",
+        "足部",
+        "外装",
+        "内部スーツ"
+      ],
+      "attachment": "回転軸を人体関節に整合、独立リンク",
+      "motion": "リンク長と回転軸を保持",
+      "construction": "フレームと外装の分離",
+      "failure": "リンクが伸縮する・関節軸ずれ",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/powered_exo.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    },
+    {
+      "id": "light_armor",
+      "name": "軽装アーマー",
+      "category": "garment",
+      "family": "armor",
+      "material_ids": [
+        "leather",
+        "painted_armor",
+        "jersey"
+      ],
+      "parts": [
+        "胸プロテクター",
+        "肩",
+        "前腕",
+        "膝",
+        "ベルト",
+        "インナー"
+      ],
+      "attachment": "ストラップで装着",
+      "motion": "インナーが動き板は剛体",
+      "construction": "布と板の重なり、留め具",
+      "failure": "浮いた装甲・接続箇所がない",
+      "sources": [
+        "B4",
+        "B3"
+      ],
+      "preview": "samples/garment/light_armor.svg",
+      "evidence": "assembly_recipe_not_pattern_or_mesh",
+      "parameters": {
+        "fit_mode": "rigid_panels_over_soft_layer",
+        "ease_fraction_u": null,
+        "collision_margin_mm": 2.0,
+        "body_reference": "adult_neutral_base_mesh",
+        "required_views": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "three_quarter"
+        ],
+        "joint_test": [
+          "arms_up",
+          "elbow_90",
+          "knee_90",
+          "walk",
+          "sit"
+        ],
+        "rigid_parts": true,
+        "soft_underlayer": true,
+        "panel_bevel_mm": 1.2,
+        "panel_clearance_mm": 4,
+        "overlap_mm": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,4107 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-12-13",
+  "coordinates": "one eye, inner corner x=0, outer x=1; positive y down; widths relative to aperture width; iris height relative to nominal aperture height; highlight u,v and rx,ry in iris radius units",
+  "scope": "visual references plus authored parametric templates, not extracted original game assets",
+  "entries": [
+    {
+      "id": "A01",
+      "work": "美少女戦士セーラームーン",
+      "character": "月野うさぎ",
+      "medium": "2D",
+      "family": "classic_shoujo",
+      "reference": {
+        "page": "https://www.imdb.com/title/tt0526447/",
+        "image_url": "https://m.media-amazon.com/images/M/MV5BYmFkZjJiNjItMThiMy00MjM0LTk5MDgtOTBhZDA0NTQ1Yzg0XkEyXkFqcGc%40._V1_FMjpg_UX1000_.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "縦長開口と大きい白い楕円反射。1992年版の掲載カット。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.91,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          0
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.38002
+            ],
+            [
+              0.3213,
+              -0.5278
+            ],
+            [
+              0.51,
+              -0.5278
+            ]
+          ],
+          [
+            [
+              0.51,
+              -0.5278
+            ],
+            [
+              0.7305,
+              -0.5278
+            ],
+            [
+              0.9,
+              -0.2184
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.28665
+            ],
+            [
+              0.31,
+              0.3822
+            ],
+            [
+              0.52,
+              0.3822
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.3822
+            ],
+            [
+              0.72,
+              0.3822
+            ],
+            [
+              0.91,
+              0.1638
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.02275
+        ],
+        "width_over_aperture_width": 0.64,
+        "height_over_aperture_height": 1.03,
+        "top_color": "#1d255b",
+        "bottom_color": "#4c69c9",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.6,
+        "pupil_height_fraction": 0.69,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.18,
+            "v": -0.37,
+            "rx": 0.27,
+            "ry": 0.28,
+            "opacity": 1
+          },
+          {
+            "u": 0.25,
+            "v": 0.25,
+            "rx": 0.1,
+            "ry": 0.1,
+            "opacity": 0.9
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.055,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A02",
+      "work": "カードキャプターさくら",
+      "character": "木之本桜",
+      "medium": "2D",
+      "family": "tall_round",
+      "reference": {
+        "page": "https://epicstream.com/article/kumiko-takahashi-art-book-cardcaptor-sakura-release",
+        "image_url": "https://gdm-universal-media.b-cdn.net/epicstream/de0f95660b387659e2bd0094d77fee9041860812-1280x720.jpg?width=1320",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "縦に大きい目、黒い中心領域、下部緑のハッチング。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.95,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.02
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.42487
+            ],
+            [
+              0.3339,
+              -0.5901
+            ],
+            [
+              0.53,
+              -0.5901
+            ]
+          ],
+          [
+            [
+              0.53,
+              -0.5901
+            ],
+            [
+              0.7415,
+              -0.5901
+            ],
+            [
+              0.9,
+              -0.248
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.27007
+            ],
+            [
+              0.31,
+              0.3601
+            ],
+            [
+              0.52,
+              0.3601
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.3601
+            ],
+            [
+              0.72,
+              0.3601
+            ],
+            [
+              0.91,
+              0.151
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.03375
+        ],
+        "width_over_aperture_width": 0.69,
+        "height_over_aperture_height": 1.05,
+        "top_color": "#102d27",
+        "bottom_color": "#66d395",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.68,
+        "pupil_height_fraction": 0.7,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.18,
+            "v": -0.37,
+            "rx": 0.27,
+            "ry": 0.28,
+            "opacity": 1
+          },
+          {
+            "u": 0.25,
+            "v": 0.25,
+            "rx": 0.1,
+            "ry": 0.1,
+            "opacity": 0.9
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.085,
+        "lower_width_over_aperture_width": 0.003,
+        "outer_lash_count": 0
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A03",
+      "work": "エヴァンゲリオン",
+      "character": "アスカ",
+      "medium": "2D",
+      "family": "classic_open",
+      "reference": {
+        "page": "https://aftermath.site/neon-genesis-evangelion-nge-asuka-studio-khara-shinji/",
+        "image_url": "https://storage.ghost.io/c/30/f5/30f5b1bb-84ee-4c26-b446-fb9a5e512994/content/images/2026/03/Neon-Genesis-Evangelion-Asuka-Anime-2.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "掲載の2026年短編関連カット。旧TV版と混同しない。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.66,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.025
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.29851
+            ],
+            [
+              0.3024,
+              -0.4146
+            ],
+            [
+              0.48,
+              -0.4146
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.4146
+            ],
+            [
+              0.714,
+              -0.4146
+            ],
+            [
+              0.9,
+              -0.1834
+            ],
+            [
+              1,
+              -0.025
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.1833
+            ],
+            [
+              0.31,
+              0.2444
+            ],
+            [
+              0.52,
+              0.2444
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2444
+            ],
+            [
+              0.72,
+              0.2444
+            ],
+            [
+              0.91,
+              0.0938
+            ],
+            [
+              1,
+              -0.025
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.029
+        ],
+        "width_over_aperture_width": 0.43,
+        "height_over_aperture_height": 1.0,
+        "top_color": "#14386e",
+        "bottom_color": "#4aa5ef",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.43,
+        "pupil_height_fraction": 0.57,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.065,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 1
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A04",
+      "work": "エヴァンゲリオン",
+      "character": "綾波レイ",
+      "medium": "2D",
+      "family": "quiet_almond",
+      "reference": {
+        "page": "https://www.univision.com/entretenimiento/cine-y-series/los-10-mejores-animes-clasicos-que-piden-a-gritos-una-nueva-adaptacion",
+        "image_url": null,
+        "evidence": "visual_reference_seen_in_search",
+        "note": "半開き寄り、赤い虹彩。掲載カットのシリーズ内版は未確定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.51,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.015
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.21082
+            ],
+            [
+              0.3024,
+              -0.2928
+            ],
+            [
+              0.48,
+              -0.2928
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.2928
+            ],
+            [
+              0.714,
+              -0.2928
+            ],
+            [
+              0.9,
+              -0.1374
+            ],
+            [
+              1,
+              -0.015
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.16245
+            ],
+            [
+              0.31,
+              0.2166
+            ],
+            [
+              0.52,
+              0.2166
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2166
+            ],
+            [
+              0.72,
+              0.2166
+            ],
+            [
+              0.91,
+              0.0768
+            ],
+            [
+              1,
+              -0.015
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.02025
+        ],
+        "width_over_aperture_width": 0.44,
+        "height_over_aperture_height": 1.05,
+        "top_color": "#551520",
+        "bottom_color": "#ff5860",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.43,
+        "pupil_height_fraction": 0.56,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.055,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 1
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A05",
+      "work": "葬送のフリーレン",
+      "character": "フェルン",
+      "medium": "2D",
+      "family": "calm_round",
+      "reference": {
+        "page": "https://epicstream.com/article/frieren-real-life-escape-room-game",
+        "image_url": "https://gdm-universal-media.b-cdn.net/epicstream/5f35a664de58aaa3aed9180046f3616947b1ce77-1280x720.jpg?width=1400",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "暗い虹彩外周、紫色階調、中央の淡い円形要素。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.62,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.01
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.26266
+            ],
+            [
+              0.3276,
+              -0.3648
+            ],
+            [
+              0.52,
+              -0.3648
+            ]
+          ],
+          [
+            [
+              0.52,
+              -0.3648
+            ],
+            [
+              0.736,
+              -0.3648
+            ],
+            [
+              0.9,
+              -0.1588
+            ],
+            [
+              1,
+              -0.01
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.1914
+            ],
+            [
+              0.31,
+              0.2552
+            ],
+            [
+              0.52,
+              0.2552
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2552
+            ],
+            [
+              0.72,
+              0.2552
+            ],
+            [
+              0.91,
+              0.1016
+            ],
+            [
+              1,
+              -0.01
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0205
+        ],
+        "width_over_aperture_width": 0.66,
+        "height_over_aperture_height": 1.04,
+        "top_color": "#27144f",
+        "bottom_color": "#a36ada",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "disc",
+        "pupil_width_fraction": 0.38,
+        "pupil_height_fraction": 0.44,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": 0,
+            "v": -0.07,
+            "rx": 0.23,
+            "ry": 0.2,
+            "opacity": 0.85
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.07,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A06",
+      "work": "【推しの子】",
+      "character": "星野ルビー",
+      "medium": "2D",
+      "family": "star_idol",
+      "reference": {
+        "page": "https://x.com/GATARI03/status/2031738876633784583",
+        "image_url": "https://pbs.twimg.com/media/HDIvb_0bEAAEDdF.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "黒い六芒状の星、点光と色の層。特殊演出カット。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.83,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.02
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.34769
+            ],
+            [
+              0.3087,
+              -0.4829
+            ],
+            [
+              0.49,
+              -0.4829
+            ]
+          ],
+          [
+            [
+              0.49,
+              -0.4829
+            ],
+            [
+              0.7195,
+              -0.4829
+            ],
+            [
+              0.9,
+              -0.2192
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.25988
+            ],
+            [
+              0.31,
+              0.3465
+            ],
+            [
+              0.52,
+              0.3465
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.3465
+            ],
+            [
+              0.72,
+              0.3465
+            ],
+            [
+              0.91,
+              0.1294
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.03075
+        ],
+        "width_over_aperture_width": 0.82,
+        "height_over_aperture_height": 1.15,
+        "top_color": "#381044",
+        "bottom_color": "#f52d9f",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "star6",
+        "pupil_width_fraction": 0.83,
+        "pupil_height_fraction": 0.83,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          },
+          {
+            "u": -0.38,
+            "v": 0.27,
+            "rx": 0.045,
+            "ry": 0.04,
+            "opacity": 0.9
+          },
+          {
+            "u": 0.34,
+            "v": -0.06,
+            "rx": 0.035,
+            "ry": 0.035,
+            "opacity": 0.85
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.075,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 4
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A07",
+      "work": "ぼっち・ざ・ろっく！",
+      "character": "後藤ひとり",
+      "medium": "2D",
+      "family": "soft_arch",
+      "reference": {
+        "page": "https://www.animeunited.com.br/noticias/animes/bocchi-the-rock-nerfaram-os-seios-de-bochi/",
+        "image_url": "https://www.animeunited.com.br/oomtumtu/2022/12/portada_bocchi-the-rock-23.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "太い弧状上まぶた、下まぶた線は弱い。前髪による遮蔽あり。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.85,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          0
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.3978
+            ],
+            [
+              0.3024,
+              -0.5525
+            ],
+            [
+              0.48,
+              -0.5525
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.5525
+            ],
+            [
+              0.714,
+              -0.5525
+            ],
+            [
+              0.9,
+              -0.204
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.22312
+            ],
+            [
+              0.31,
+              0.2975
+            ],
+            [
+              0.52,
+              0.2975
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2975
+            ],
+            [
+              0.72,
+              0.2975
+            ],
+            [
+              0.91,
+              0.153
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.02125
+        ],
+        "width_over_aperture_width": 0.62,
+        "height_over_aperture_height": 1.06,
+        "top_color": "#173661",
+        "bottom_color": "#51dae1",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.4,
+        "pupil_height_fraction": 0.55,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.085,
+        "lower_width_over_aperture_width": 0.003,
+        "outer_lash_count": 0
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A08",
+      "work": "ヴァイオレット・エヴァーガーデン",
+      "character": "ヴァイオレット",
+      "medium": "2D",
+      "family": "painterly_almond",
+      "reference": {
+        "page": "",
+        "image_url": "https://shikimori.io/system/user_images_h/original/c1824d40222b1cf359cae201/fd471bdf2b51b1917b021f904737fe4f3e8bf2bc2c57b516f61d450f1c2e5ba85.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "青い階調と下部の大きな淡色反射、太い先細り睫毛。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.66,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.08
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.30802
+            ],
+            [
+              0.3024,
+              -0.4278
+            ],
+            [
+              0.48,
+              -0.4278
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.4278
+            ],
+            [
+              0.714,
+              -0.4278
+            ],
+            [
+              0.9,
+              -0.2384
+            ],
+            [
+              1,
+              -0.08
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.17175
+            ],
+            [
+              0.31,
+              0.229
+            ],
+            [
+              0.52,
+              0.229
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.229
+            ],
+            [
+              0.72,
+              0.229
+            ],
+            [
+              0.91,
+              0.0388
+            ],
+            [
+              1,
+              -0.08
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0565
+        ],
+        "width_over_aperture_width": 0.61,
+        "height_over_aperture_height": 1.03,
+        "top_color": "#17365c",
+        "bottom_color": "#56e9f4",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.27,
+        "pupil_height_fraction": 0.36,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          },
+          {
+            "u": -0.38,
+            "v": 0.27,
+            "rx": 0.045,
+            "ry": 0.04,
+            "opacity": 0.9
+          },
+          {
+            "u": 0.34,
+            "v": -0.06,
+            "rx": 0.035,
+            "ry": 0.035,
+            "opacity": 0.85
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.085,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 4
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A09",
+      "work": "鬼滅の刃",
+      "character": "竈門炭治郎",
+      "medium": "2D",
+      "family": "angular_round",
+      "reference": {
+        "page": "https://wall.alphacoders.com/big.php?i=1368084",
+        "image_url": "https://images4.alphacoders.com/136/1368084.png",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "下側が角張る開口、虹彩下部の放射模様。掲載画像は壁紙由来。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.78,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.02
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.2634
+            ],
+            [
+              0.36,
+              -0.439
+            ],
+            [
+              0.5,
+              -0.439
+            ]
+          ],
+          [
+            [
+              0.5,
+              -0.439
+            ],
+            [
+              0.69,
+              -0.439
+            ],
+            [
+              0.88,
+              -0.06
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.09,
+              0.10559
+            ],
+            [
+              0.18,
+              0.21117
+            ],
+            [
+              0.27,
+              0.31676
+            ]
+          ],
+          [
+            [
+              0.27,
+              0.31676
+            ],
+            [
+              0.41333,
+              0.32471
+            ],
+            [
+              0.55667,
+              0.33265
+            ],
+            [
+              0.7,
+              0.3406
+            ]
+          ],
+          [
+            [
+              0.7,
+              0.3406
+            ],
+            [
+              0.8,
+              0.2204
+            ],
+            [
+              0.9,
+              0.1002
+            ],
+            [
+              1,
+              -0.02
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0295
+        ],
+        "width_over_aperture_width": 0.65,
+        "height_over_aperture_height": 0.89,
+        "top_color": "#281a27",
+        "bottom_color": "#da4267",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "round",
+        "pupil_width_fraction": 0.56,
+        "pupil_height_fraction": 0.62,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.07,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 1
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A10",
+      "work": "鬼滅の刃",
+      "character": "竈門禰豆子",
+      "medium": "2D",
+      "family": "wide_angular",
+      "reference": {
+        "page": "https://drunkenanimeblog.com/2019/05/12/demon-slayer-kimetsu-no-yaiba-episode-6-a-friend-to-all-humans/",
+        "image_url": "https://i0.wp.com/drunkenanimeblog.com/wp-content/uploads/2019/05/Demon-Slayer-Kimetsu-no-Yaiba-Episode-6-1.jpg?fit=850%2C478&ssl=1",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "第6話の赤照明下の特殊表情。通常時の色は未測定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.71,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.08
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.28668
+            ],
+            [
+              0.3384,
+              -0.4778
+            ],
+            [
+              0.47,
+              -0.4778
+            ]
+          ],
+          [
+            [
+              0.47,
+              -0.4778
+            ],
+            [
+              0.66,
+              -0.4778
+            ],
+            [
+              0.88,
+              -0.12
+            ],
+            [
+              1,
+              -0.08
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.09,
+              0.07074
+            ],
+            [
+              0.18,
+              0.14148
+            ],
+            [
+              0.27,
+              0.21223
+            ]
+          ],
+          [
+            [
+              0.27,
+              0.21223
+            ],
+            [
+              0.41333,
+              0.21755
+            ],
+            [
+              0.55667,
+              0.22288
+            ],
+            [
+              0.7,
+              0.2282
+            ]
+          ],
+          [
+            [
+              0.7,
+              0.2282
+            ],
+            [
+              0.8,
+              0.12547
+            ],
+            [
+              0.9,
+              0.02273
+            ],
+            [
+              1,
+              -0.08
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.05775
+        ],
+        "width_over_aperture_width": 0.49,
+        "height_over_aperture_height": 0.97,
+        "top_color": "#c41c53",
+        "bottom_color": "#f867a2",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "round",
+        "pupil_width_fraction": 0.28,
+        "pupil_height_fraction": 0.28,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.075,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 2
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A11",
+      "work": "呪術廻戦",
+      "character": "五条悟",
+      "medium": "2D",
+      "family": "sharp_almond",
+      "reference": {
+        "page": "https://itisyours.tistory.com/entry/%EC%A3%BC%EC%88%A0%ED%9A%8C%EC%A0%84-%EA%B2%8C%ED%86%A0-%EC%8A%A4%EA%B5%AC%EB%A3%A8-TMI%EC%97%90-%EB%8C%80%ED%95%B4-%EC%95%8C%EC%95%84%EB%B3%B4%EC%9E%90",
+        "image_url": null,
+        "evidence": "visual_reference_seen_in_search",
+        "note": "細い輪郭、白系睫毛、複雑な水色の虹彩。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.46,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.06
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.21413
+            ],
+            [
+              0.3213,
+              -0.2974
+            ],
+            [
+              0.51,
+              -0.2974
+            ]
+          ],
+          [
+            [
+              0.51,
+              -0.2974
+            ],
+            [
+              0.7305,
+              -0.2974
+            ],
+            [
+              0.9,
+              -0.1704
+            ],
+            [
+              1,
+              -0.06
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.1215
+            ],
+            [
+              0.31,
+              0.162
+            ],
+            [
+              0.52,
+              0.162
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.162
+            ],
+            [
+              0.72,
+              0.162
+            ],
+            [
+              0.91,
+              0.0228
+            ],
+            [
+              1,
+              -0.06
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0415
+        ],
+        "width_over_aperture_width": 0.48,
+        "height_over_aperture_height": 1.08,
+        "top_color": "#15507c",
+        "bottom_color": "#79e7fc",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "round",
+        "pupil_width_fraction": 0.28,
+        "pupil_height_fraction": 0.28,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#ddd7e2",
+        "upper_width_over_aperture_width": 0.042,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 4
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A12",
+      "work": "呪術廻戦",
+      "character": "夏油傑",
+      "medium": "2D",
+      "family": "narrow_slit",
+      "reference": {
+        "page": "https://itisyours.tistory.com/entry/%EC%A3%BC%EC%88%A0%ED%9A%8C%EC%A0%84-%EA%B2%8C%ED%86%A0-%EC%8A%A4%EA%B5%AC%EB%A3%A8-TMI%EC%97%90-%EB%8C%80%ED%95%B4-%EC%95%8C%EC%95%84%EB%B3%B4%EC%9E%90",
+        "image_url": null,
+        "evidence": "visual_reference_seen_in_search",
+        "note": "細い開口、虹彩がまぶたに強く隠れる。表情依存。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.22,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.07
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.1188
+            ],
+            [
+              0.2772,
+              -0.165
+            ],
+            [
+              0.44,
+              -0.165
+            ]
+          ],
+          [
+            [
+              0.44,
+              -0.165
+            ],
+            [
+              0.692,
+              -0.165
+            ],
+            [
+              0.9,
+              -0.1228
+            ],
+            [
+              1,
+              -0.07
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.03705
+            ],
+            [
+              0.31,
+              0.0494
+            ],
+            [
+              0.52,
+              0.0494
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.0494
+            ],
+            [
+              0.72,
+              0.0494
+            ],
+            [
+              0.91,
+              -0.0304
+            ],
+            [
+              1,
+              -0.07
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.057
+        ],
+        "width_over_aperture_width": 0.29,
+        "height_over_aperture_height": 1.65,
+        "top_color": "#30272a",
+        "bottom_color": "#5f4b50",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.55,
+        "pupil_height_fraction": 0.7,
+        "radial_fibers": false,
+        "highlights": []
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.055,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 0
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A13",
+      "work": "NARUTO",
+      "character": "うちはサスケ",
+      "medium": "2D",
+      "family": "sharp_angular",
+      "reference": {
+        "page": "https://serieously.ouest-france.fr/naruto-quelle-pupille-possederait-un-enfant-issu-du-clan-hyuga-et-uchiwa/",
+        "image_url": "https://serieously.ouest-france.fr/app/uploads/2026/01/sasuke-uchiwa-hinata-hyuga-naruto.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "写輪眼側の参考。巴の個数や形は発動状態別。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.34,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.09
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.13704
+            ],
+            [
+              0.3312,
+              -0.2284
+            ],
+            [
+              0.46,
+              -0.2284
+            ]
+          ],
+          [
+            [
+              0.46,
+              -0.2284
+            ],
+            [
+              0.65,
+              -0.2284
+            ],
+            [
+              0.88,
+              -0.13
+            ],
+            [
+              1,
+              -0.09
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.09,
+              0.03292
+            ],
+            [
+              0.18,
+              0.06584
+            ],
+            [
+              0.27,
+              0.09877
+            ]
+          ],
+          [
+            [
+              0.27,
+              0.09877
+            ],
+            [
+              0.41333,
+              0.10124
+            ],
+            [
+              0.55667,
+              0.10372
+            ],
+            [
+              0.7,
+              0.1062
+            ]
+          ],
+          [
+            [
+              0.7,
+              0.1062
+            ],
+            [
+              0.8,
+              0.0408
+            ],
+            [
+              0.9,
+              -0.0246
+            ],
+            [
+              1,
+              -0.09
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.079
+        ],
+        "width_over_aperture_width": 0.38,
+        "height_over_aperture_height": 1.22,
+        "top_color": "#65161c",
+        "bottom_color": "#e55e65",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "tomoe3",
+        "pupil_width_fraction": 0.24,
+        "pupil_height_fraction": 0.24,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.044,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 0
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A14",
+      "work": "チェンソーマン",
+      "character": "マキマ",
+      "medium": "2D",
+      "family": "ring_almond",
+      "reference": {
+        "page": "https://x.com/hourIymakima/status/1586726432755048448",
+        "image_url": "https://pbs.twimg.com/media/FgUvRWfWIAAaMqN.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "黄色い虹彩と赤い同心円。元カットは斜めなので正面比率は未測定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.63,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.05
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.2867
+            ],
+            [
+              0.3339,
+              -0.3982
+            ],
+            [
+              0.53,
+              -0.3982
+            ]
+          ],
+          [
+            [
+              0.53,
+              -0.3982
+            ],
+            [
+              0.7415,
+              -0.3982
+            ],
+            [
+              0.9,
+              -0.2012
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.17423
+            ],
+            [
+              0.31,
+              0.2323
+            ],
+            [
+              0.52,
+              0.2323
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2323
+            ],
+            [
+              0.72,
+              0.2323
+            ],
+            [
+              0.91,
+              0.0634
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.04075
+        ],
+        "width_over_aperture_width": 0.55,
+        "height_over_aperture_height": 1.08,
+        "top_color": "#a96c24",
+        "bottom_color": "#f7ce62",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "rings",
+        "pupil_width_fraction": 0.1,
+        "pupil_height_fraction": 0.1,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.075,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 4
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A15",
+      "work": "ドラゴンボールZ",
+      "character": "ベジータ",
+      "medium": "2D",
+      "family": "triangular",
+      "reference": {
+        "page": "https://onlineduu.com/dragon-ball-z-episode-280-is-easily-the-animes-best/",
+        "image_url": "https://onlineduu.com/storage/2025/09/dragon-ball-vegeta-smiling-number-one.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "直線主体の三角形開口、眉と上縁が接近する戦闘表情。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.39,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.18
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.23333,
+              -0.1031
+            ],
+            [
+              0.46667,
+              -0.2062
+            ],
+            [
+              0.7,
+              -0.3093
+            ]
+          ],
+          [
+            [
+              0.7,
+              -0.3093
+            ],
+            [
+              0.8,
+              -0.2662
+            ],
+            [
+              0.9,
+              -0.2231
+            ],
+            [
+              1,
+              -0.18
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.09,
+              0.03506
+            ],
+            [
+              0.18,
+              0.07012
+            ],
+            [
+              0.27,
+              0.10518
+            ]
+          ],
+          [
+            [
+              0.27,
+              0.10518
+            ],
+            [
+              0.41333,
+              0.10782
+            ],
+            [
+              0.55667,
+              0.11046
+            ],
+            [
+              0.7,
+              0.1131
+            ]
+          ],
+          [
+            [
+              0.7,
+              0.1131
+            ],
+            [
+              0.8,
+              0.0154
+            ],
+            [
+              0.9,
+              -0.0823
+            ],
+            [
+              1,
+              -0.18
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.129
+        ],
+        "width_over_aperture_width": 0.2,
+        "height_over_aperture_height": 0.79,
+        "top_color": "#252025",
+        "bottom_color": "#30292a",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "disc",
+        "pupil_width_fraction": 0.9,
+        "pupil_height_fraction": 0.9,
+        "radial_fibers": false,
+        "highlights": []
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.06,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 0
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "A16",
+      "work": "PERSONA5 the Animation",
+      "character": "主人公（PV）",
+      "medium": "2D",
+      "family": "angular_almond",
+      "reference": {
+        "page": "https://www.animatetimes.com/news/details.php?id=1521855235",
+        "image_url": "https://img.animatetimes.com/news/visual/2018/1521855235/1521855755998.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "アニメPVの青い虹彩と細い同心円。ゲーム3Dモデルではない。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.51,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.05
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.1986
+            ],
+            [
+              0.36,
+              -0.331
+            ],
+            [
+              0.5,
+              -0.331
+            ]
+          ],
+          [
+            [
+              0.5,
+              -0.331
+            ],
+            [
+              0.69,
+              -0.331
+            ],
+            [
+              0.88,
+              -0.09
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.09,
+              0.05518
+            ],
+            [
+              0.18,
+              0.11036
+            ],
+            [
+              0.27,
+              0.16554
+            ]
+          ],
+          [
+            [
+              0.27,
+              0.16554
+            ],
+            [
+              0.41333,
+              0.16969
+            ],
+            [
+              0.55667,
+              0.17385
+            ],
+            [
+              0.7,
+              0.178
+            ]
+          ],
+          [
+            [
+              0.7,
+              0.178
+            ],
+            [
+              0.8,
+              0.102
+            ],
+            [
+              0.9,
+              0.026
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.03775
+        ],
+        "width_over_aperture_width": 0.52,
+        "height_over_aperture_height": 1.02,
+        "top_color": "#234b72",
+        "bottom_color": "#82bde7",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "rings",
+        "pupil_width_fraction": 0.17,
+        "pupil_height_fraction": 0.17,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.055,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 1
+      },
+      "implementation": {
+        "recommended_mode": "painted_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G01",
+      "work": "ゼンレスゾーンゼロ",
+      "character": "エレン・ジョー",
+      "medium": "3D",
+      "family": "sleepy_sharp",
+      "reference": {
+        "page": "https://www.dbltap.com/news/zenless-zone-zero-ellen-buffs-details-revealed",
+        "image_url": "https://images2.minutemediacdn.com/image/upload/c_crop%2Cw_1592%2Ch_895%2Cx_316%2Cy_0/c_fill%2Cw_1200%2Car_1%3A1%2Cf_auto%2Cq_auto%2Cg_auto/images/voltaxMediaLibrary/mmsport/dbltap_en_international_web/01jt8n6v4t2cqzxk2fz5.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "ほぼ直線的な上縁、虹彩上部を強く隠す。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.25,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.04
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.09122
+            ],
+            [
+              0.3024,
+              -0.1267
+            ],
+            [
+              0.48,
+              -0.1267
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.1267
+            ],
+            [
+              0.714,
+              -0.1267
+            ],
+            [
+              0.9,
+              -0.1
+            ],
+            [
+              1,
+              -0.04
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.09128
+            ],
+            [
+              0.31,
+              0.1217
+            ],
+            [
+              0.52,
+              0.1217
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.1217
+            ],
+            [
+              0.72,
+              0.1217
+            ],
+            [
+              0.91,
+              0.005
+            ],
+            [
+              1,
+              -0.04
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.045
+        ],
+        "width_over_aperture_width": 0.43,
+        "height_over_aperture_height": 1.75,
+        "top_color": "#72182c",
+        "bottom_color": "#ff5966",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.32,
+        "pupil_height_fraction": 0.65,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.08,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 2
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G02",
+      "work": "ゼンレスゾーンゼロ",
+      "character": "星見雅",
+      "medium": "3D",
+      "family": "sharp_cat",
+      "reference": {
+        "page": "https://www.sportskeeda.com/esports/is-miyabi-worth-pulling-zenless-zone-zero-zzz-1-4",
+        "image_url": "https://staticg.sportskeeda.com/editor/2024/12/19297-17339337683861-1920.jpg?w=1460",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "目尻側の鋭い跳ね上げと赤い階調。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.46,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.09
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.22716
+            ],
+            [
+              0.3087,
+              -0.3155
+            ],
+            [
+              0.49,
+              -0.3155
+            ]
+          ],
+          [
+            [
+              0.49,
+              -0.3155
+            ],
+            [
+              0.7195,
+              -0.3155
+            ],
+            [
+              0.9,
+              -0.2004
+            ],
+            [
+              1,
+              -0.09
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.10635
+            ],
+            [
+              0.31,
+              0.1418
+            ],
+            [
+              0.52,
+              0.1418
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.1418
+            ],
+            [
+              0.72,
+              0.1418
+            ],
+            [
+              0.91,
+              -0.0072
+            ],
+            [
+              1,
+              -0.09
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0565
+        ],
+        "width_over_aperture_width": 0.53,
+        "height_over_aperture_height": 1.05,
+        "top_color": "#751b2e",
+        "bottom_color": "#fa7775",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.34,
+        "pupil_height_fraction": 0.54,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.085,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G03",
+      "work": "鳴潮",
+      "character": "今汐",
+      "medium": "3D/映像",
+      "family": "pale_almond",
+      "reference": {
+        "page": "https://www.sportskeeda.com/esports/all-spectro-characters-wuthering-waves",
+        "image_url": "https://staticg.sportskeeda.com/editor/2024/06/c5b43-17191498760100-1920.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "明色の睫毛・虹彩、縦長の輪郭要素。映像の種類は未確定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.45,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.06
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.2039
+            ],
+            [
+              0.3276,
+              -0.2832
+            ],
+            [
+              0.52,
+              -0.2832
+            ]
+          ],
+          [
+            [
+              0.52,
+              -0.2832
+            ],
+            [
+              0.736,
+              -0.2832
+            ],
+            [
+              0.9,
+              -0.168
+            ],
+            [
+              1,
+              -0.06
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.1251
+            ],
+            [
+              0.31,
+              0.1668
+            ],
+            [
+              0.52,
+              0.1668
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.1668
+            ],
+            [
+              0.72,
+              0.1668
+            ],
+            [
+              0.91,
+              0.021
+            ],
+            [
+              1,
+              -0.06
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.04125
+        ],
+        "width_over_aperture_width": 0.52,
+        "height_over_aperture_height": 1.08,
+        "top_color": "#77796e",
+        "bottom_color": "#e8e3ce",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval_ring",
+        "pupil_width_fraction": 0.3,
+        "pupil_height_fraction": 0.73,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#dfd8c6",
+        "upper_width_over_aperture_width": 0.065,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon_candidate_parallax",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G04",
+      "work": "鳴潮",
+      "character": "Hsin",
+      "medium": "3D/映像",
+      "family": "fox_slit",
+      "reference": {
+        "page": "https://topuplist.com/th/blogs/detail/wuthering-waves-3-7-hsin-suoming-attributes-weapons-teams",
+        "image_url": "https://file.topuplist.com/2026/08/1787910754_AusFTF4pOM.png",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "赤いアイライン、狭い開口と金色の下側。掲載画像の実機／PV区分未確定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.28,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.07
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.12197
+            ],
+            [
+              0.315,
+              -0.1694
+            ],
+            [
+              0.5,
+              -0.1694
+            ]
+          ],
+          [
+            [
+              0.5,
+              -0.1694
+            ],
+            [
+              0.725,
+              -0.1694
+            ],
+            [
+              0.9,
+              -0.1372
+            ],
+            [
+              1,
+              -0.07
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.0819
+            ],
+            [
+              0.31,
+              0.1092
+            ],
+            [
+              0.52,
+              0.1092
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.1092
+            ],
+            [
+              0.72,
+              0.1092
+            ],
+            [
+              0.91,
+              -0.0196
+            ],
+            [
+              1,
+              -0.07
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.063
+        ],
+        "width_over_aperture_width": 0.48,
+        "height_over_aperture_height": 1.6,
+        "top_color": "#a23830",
+        "bottom_color": "#ffcb57",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.37,
+        "pupil_height_fraction": 0.61,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#541a29",
+        "upper_width_over_aperture_width": 0.09,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon_candidate_parallax",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G05",
+      "work": "アークナイツ：エンドフィールド",
+      "character": "ペリカ",
+      "medium": "3D/プロモ",
+      "family": "refined_almond",
+      "reference": {
+        "page": "https://store.epicgames.com/news/how-arknights-endfield-taught-me-to-stop-worrying-and-love-gacha-games",
+        "image_url": "https://cdn2.unrealengine.com/arknights-endfield-perlica-3840x2160-ce8671518842.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "2026年作品。青い層と金色の菱形モチーフ、細い睫毛。プロモーションカット。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.58,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.055
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.25744
+            ],
+            [
+              0.3087,
+              -0.35755
+            ],
+            [
+              0.49,
+              -0.35755
+            ]
+          ],
+          [
+            [
+              0.49,
+              -0.35755
+            ],
+            [
+              0.7195,
+              -0.35755
+            ],
+            [
+              0.9,
+              -0.1942
+            ],
+            [
+              1,
+              -0.055
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.1656
+            ],
+            [
+              0.31,
+              0.2208
+            ],
+            [
+              0.52,
+              0.2208
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2208
+            ],
+            [
+              0.72,
+              0.2208
+            ],
+            [
+              0.91,
+              0.0494
+            ],
+            [
+              1,
+              -0.055
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.042
+        ],
+        "width_over_aperture_width": 0.58,
+        "height_over_aperture_height": 1.05,
+        "top_color": "#355a91",
+        "bottom_color": "#a9e0f6",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "diamond",
+        "pupil_width_fraction": 0.34,
+        "pupil_height_fraction": 0.49,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          },
+          {
+            "u": -0.38,
+            "v": 0.27,
+            "rx": 0.045,
+            "ry": 0.04,
+            "opacity": 0.9
+          },
+          {
+            "u": 0.34,
+            "v": -0.06,
+            "rx": 0.035,
+            "ry": 0.035,
+            "opacity": 0.85
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.075,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 4
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon_candidate_parallax",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G06",
+      "work": "原神",
+      "character": "ナヒーダ",
+      "medium": "3D/コミュニティ",
+      "family": "round_clover",
+      "reference": {
+        "page": "https://www.hoyolab.com/article/34713823",
+        "image_url": "https://upload-os-bbs.hoyolab.com/upload/2024/11/04/432727742/c9d8b21fc836b1b380ef862cde27ff9b_3042326671694940454.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "四葉状モチーフと濃い上部、太い睫毛。投稿画像、実機区分未確定。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.8,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.035
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.3532
+            ],
+            [
+              0.3339,
+              -0.49055
+            ],
+            [
+              0.53,
+              -0.49055
+            ]
+          ],
+          [
+            [
+              0.53,
+              -0.49055
+            ],
+            [
+              0.7415,
+              -0.49055
+            ],
+            [
+              0.9,
+              -0.227
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.23235
+            ],
+            [
+              0.31,
+              0.3098
+            ],
+            [
+              0.52,
+              0.3098
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.3098
+            ],
+            [
+              0.72,
+              0.3098
+            ],
+            [
+              0.91,
+              0.109
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0375
+        ],
+        "width_over_aperture_width": 0.73,
+        "height_over_aperture_height": 1.02,
+        "top_color": "#204b39",
+        "bottom_color": "#b4d7a2",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "clover",
+        "pupil_width_fraction": 0.55,
+        "pupil_height_fraction": 0.58,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.09,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G07",
+      "work": "崩壊：スターレイル",
+      "character": "ホタル",
+      "medium": "3D/映像",
+      "family": "bicolor_ring",
+      "reference": {
+        "page": "https://www.oneesports.gg/honkai-star-rail/entropy-loss-syndrome-cure-hsr/",
+        "image_url": "https://cdn.oneesports.gg/cdn-data/2024/02/HonkaiStarRail_Firefly_Wallpaper_CloseUp-1024x576.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "青紫と桃色、中央に水色の輪。2024年版の掲載カット。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.64,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.035
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.29369
+            ],
+            [
+              0.315,
+              -0.4079
+            ],
+            [
+              0.5,
+              -0.4079
+            ]
+          ],
+          [
+            [
+              0.5,
+              -0.4079
+            ],
+            [
+              0.725,
+              -0.4079
+            ],
+            [
+              0.9,
+              -0.1886
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.17355
+            ],
+            [
+              0.31,
+              0.2314
+            ],
+            [
+              0.52,
+              0.2314
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2314
+            ],
+            [
+              0.72,
+              0.2314
+            ],
+            [
+              0.91,
+              0.0802
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.0335
+        ],
+        "width_over_aperture_width": 0.65,
+        "height_over_aperture_height": 1.1,
+        "top_color": "#305182",
+        "bottom_color": "#eb83b1",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval_ring",
+        "pupil_width_fraction": 0.3,
+        "pupil_height_fraction": 0.65,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.08,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 2
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon_candidate_parallax",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G08",
+      "work": "グランブルーファンタジー リリンク",
+      "character": "ジータ",
+      "medium": "3D/トレーラー",
+      "family": "illustrated_round",
+      "reference": {
+        "page": "https://techraptor.net/gaming/news/granblue-fantasy-relink-launch-trailer-marks-end-of-wait-lasted-nearly-8-years",
+        "image_url": "https://techraptor.net/sites/default/files/2024-01/granblue-fantasy-relink-djeeta.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "イラスト風の柔らかい陰影、目尻側の睫毛。トレーラーカット。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.63,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.04
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.29196
+            ],
+            [
+              0.3339,
+              -0.4055
+            ],
+            [
+              0.53,
+              -0.4055
+            ]
+          ],
+          [
+            [
+              0.53,
+              -0.4055
+            ],
+            [
+              0.7415,
+              -0.4055
+            ],
+            [
+              0.9,
+              -0.1912
+            ],
+            [
+              1,
+              -0.04
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.16867
+            ],
+            [
+              0.31,
+              0.2249
+            ],
+            [
+              0.52,
+              0.2249
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2249
+            ],
+            [
+              0.72,
+              0.2249
+            ],
+            [
+              0.91,
+              0.0734
+            ],
+            [
+              1,
+              -0.04
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.03575
+        ],
+        "width_over_aperture_width": 0.62,
+        "height_over_aperture_height": 1.04,
+        "top_color": "#714326",
+        "bottom_color": "#ebaf72",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "oval",
+        "pupil_width_fraction": 0.39,
+        "pupil_height_fraction": 0.57,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.063,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 2
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G09",
+      "work": "GUILTY GEAR -STRIVE-",
+      "character": "ブリジット",
+      "medium": "2D/プロモ候補",
+      "family": "toon_lash",
+      "reference": {
+        "page": "https://alphacoders.com/bridget-%28guilty-gear%29",
+        "image_url": "https://avatarfiles.alphacoders.com/350/thumb-1920-350783.jpeg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "太く分岐する上睫毛と同心円風虹彩。掲載画像の3D実機性は未確認。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.69,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.05
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.30686
+            ],
+            [
+              0.3276,
+              -0.4262
+            ],
+            [
+              0.52,
+              -0.4262
+            ]
+          ],
+          [
+            [
+              0.52,
+              -0.4262
+            ],
+            [
+              0.736,
+              -0.4262
+            ],
+            [
+              0.9,
+              -0.2156
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.19785
+            ],
+            [
+              0.31,
+              0.2638
+            ],
+            [
+              0.52,
+              0.2638
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.2638
+            ],
+            [
+              0.72,
+              0.2638
+            ],
+            [
+              0.91,
+              0.0742
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.04225
+        ],
+        "width_over_aperture_width": 0.65,
+        "height_over_aperture_height": 1.08,
+        "top_color": "#174c64",
+        "bottom_color": "#53e6dd",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "rings",
+        "pupil_width_fraction": 0.39,
+        "pupil_height_fraction": 0.45,
+        "radial_fibers": false,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.1,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 5
+      },
+      "implementation": {
+        "recommended_mode": "layered_toon",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    },
+    {
+      "id": "G10",
+      "work": "FINAL FANTASY VII REBIRTH",
+      "character": "ティファ",
+      "medium": "3D/映像",
+      "family": "semi_real_almond",
+      "reference": {
+        "page": "https://es.kotaku.com/final-fantasy-7-cita-aerith-barret-red-13-tifa-yuffie-1851306200",
+        "image_url": "https://es.kotaku.com/app/uploads/2024/03/ddf59aa841514b12f4f0c45d94d96269-1200x675.jpg",
+        "evidence": "visual_reference_seen_in_search",
+        "note": "写実寄りの眼裂、暗い虹彩、細い睫毛。",
+        "rights": "Original reference belongs to its respective rights holders; link only."
+      },
+      "parameter_provenance": "authored approximation; not pixel measurements or original mesh",
+      "aperture": {
+        "height_over_width": 0.42,
+        "inner": [
+          0,
+          0
+        ],
+        "outer": [
+          1,
+          -0.035
+        ],
+        "upper_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              -0.18144
+            ],
+            [
+              0.3024,
+              -0.252
+            ],
+            [
+              0.48,
+              -0.252
+            ]
+          ],
+          [
+            [
+              0.48,
+              -0.252
+            ],
+            [
+              0.714,
+              -0.252
+            ],
+            [
+              0.9,
+              -0.1358
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ],
+        "lower_beziers": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0.11,
+              0.12495
+            ],
+            [
+              0.31,
+              0.1666
+            ],
+            [
+              0.52,
+              0.1666
+            ]
+          ],
+          [
+            [
+              0.52,
+              0.1666
+            ],
+            [
+              0.72,
+              0.1666
+            ],
+            [
+              0.91,
+              0.0406
+            ],
+            [
+              1,
+              -0.035
+            ]
+          ]
+        ]
+      },
+      "iris": {
+        "center": [
+          0.51,
+          -0.028
+        ],
+        "width_over_aperture_width": 0.45,
+        "height_over_aperture_height": 1.1,
+        "top_color": "#321b1b",
+        "bottom_color": "#784944",
+        "limbal_ring_width_fraction": 0.055,
+        "pattern": "round",
+        "pupil_width_fraction": 0.6,
+        "pupil_height_fraction": 0.6,
+        "radial_fibers": true,
+        "highlights": [
+          {
+            "u": -0.29,
+            "v": -0.31,
+            "rx": 0.19,
+            "ry": 0.13,
+            "opacity": 0.96
+          },
+          {
+            "u": 0.14,
+            "v": 0.33,
+            "rx": 0.12,
+            "ry": 0.08,
+            "opacity": 0.74
+          }
+        ]
+      },
+      "eyeliner": {
+        "color": "#211923",
+        "upper_width_over_aperture_width": 0.032,
+        "lower_width_over_aperture_width": 0.012,
+        "outer_lash_count": 3
+      },
+      "implementation": {
+        "recommended_mode": "refractive",
+        "source_verified_game_geometry": false,
+        "gaze_model": "independent iris transform with aperture mask",
+        "rig_channels": [
+          "blink_L",
+          "blink_R",
+          "squint",
+          "wide",
+          "gaze_yaw",
+          "gaze_pitch",
+          "pupil_dilate",
+          "highlight_visibility"
+        ]
+      }
+    }
+  ]
+}

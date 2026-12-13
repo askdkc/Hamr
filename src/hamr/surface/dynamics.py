@@ -1,0 +1,169 @@
+"""Bounded guide-only XPBD motion; rendering strands follow their owning guide."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+
+from hamr.movie.project import sha256
+
+from . import groom_ir
+
+
+def frames(
+    p,
+    *,
+    count=30,
+    fps=30,
+    substeps=4,
+    iterations=8,
+    wind=(0.8, 0.0, 0.0),
+    gravity=(0.0, -9.81, 0.0),
+    sphere=None,
+    damping=0.16,
+):
+    if not (
+        2 <= count <= 120 and 12 <= fps <= 120 and 1 <= substeps <= 12 and 2 <= iterations <= 24
+    ):
+        raise ValueError("unsupported motion budget")
+    if p.strands.shape[0] * p.strands.shape[1] * count > 20_000_000:
+        raise ValueError("motion packet series exceeds 20 million render control points")
+    if not all(
+        len(v) == 3 and all(math.isfinite(x) and abs(x) <= 40 for x in v) for v in (wind, gravity)
+    ):
+        raise ValueError("expected finite acceleration triples up to 40 m/s^2")
+    if not 0 <= damping < 1:
+        raise ValueError("invalid guide damping")
+    center = radius = None
+    if sphere is not None:
+        if len(sphere) != 4 or not all(math.isfinite(x) for x in sphere) or not 0 < sphere[-1] <= 3:
+            raise ValueError("expected sphere X Y Z radius in metres")
+        center, radius = np.asarray(sphere[:3]), sphere[-1]
+    rest = p.sim_guides[..., :3].astype(np.float64)
+    x = rest.copy()
+    speed = np.zeros_like(x)
+    dt = 1.0 / (fps * substeps)
+    inv_mass = np.ones(x.shape[1])
+    inv_mass[:2] = 0
+    rad = p.sim_guides[..., 3]
+    if center is not None and np.any(
+        np.linalg.norm(rest[:, :2] - center, axis=-1) < radius + rad[:, :2] - 1e-7
+    ):
+        raise ValueError("collision sphere intersects a pinned guide root")
+    groups = []
+    # First-neighbour stretch plus second-neighbour bending distances preserve the
+    # initial curvature approximately. This is not a torsional rod constraint.
+    for step, compliance in ((1, 2e-10), (2, 1e-8)):
+        for offset in range(step * 2):
+            a = np.arange(offset, x.shape[1] - step, step * 2)
+            b = a + step
+            if len(a):
+                lengths = np.linalg.norm(rest[:, a] - rest[:, b], axis=-1)
+                groups.append((a, b, lengths, compliance / dt**2))
+    yield p
+    for frame in range(1, count):
+        for sub in range(substeps):
+            prev = x.copy()
+            phase = ((frame - 1) * substeps + sub) * dt
+            accel = np.asarray(gravity) + np.asarray(wind) * math.sin(2 * math.pi * 1.25 * phase)
+            x += speed * dt + accel * dt * dt * inv_mass[None, :, None]
+            x[:, :2] = rest[:, :2]
+            lambdas = [np.zeros_like(target) for _, _, target, _ in groups]
+            for _ in range(iterations):
+                for (a, b, target, alpha), lam in zip(groups, lambdas, strict=True):
+                    delta = x[:, a] - x[:, b]
+                    length = np.linalg.norm(delta, axis=-1)
+                    norm = delta / np.maximum(length, 1e-12)[..., None]
+                    amount = (-(length - target) - alpha * lam) / (
+                        inv_mass[a] + inv_mass[b] + alpha
+                    )
+                    lam += amount
+                    x[:, a] += amount[..., None] * norm * inv_mass[a, None]
+                    x[:, b] -= amount[..., None] * norm * inv_mass[b, None]
+                if center is not None:
+                    delta = x[:, 2:] - center
+                    dist = np.linalg.norm(delta, axis=-1)
+                    norm = delta / np.maximum(dist, 1e-12)[..., None]
+                    norm[dist < 1e-12] = [0, 1, 0]
+                    x[:, 2:] += norm * np.maximum(0, radius + rad[:, 2:] - dist)[..., None]
+            speed = (x - prev) * ((1 - damping) / dt)
+        if not np.isfinite(x).all():
+            raise ValueError("nonfinite guide state")
+        sim = p.sim_guides.copy()
+        sim[..., :3] = x
+        strands = p.strands.copy()
+        strands[..., :3] += (x - rest)[p.render_parent]
+        yield replace(p, sim_guides=sim, strands=strands)
+
+
+def run(args):
+    if args.motion_op != "simulate":
+        raise ValueError("unsupported motion operation")
+    _, p, path = groom_ir.verified(args.groom)
+    process = frames(
+        p,
+        count=args.frames,
+        fps=args.fps,
+        substeps=args.substeps,
+        iterations=args.iterations,
+        gravity=args.gravity,
+        wind=args.wind,
+        sphere=args.sphere,
+    )
+    first = next(process)
+    args.out.mkdir(parents=True, exist_ok=False)
+    data = {
+        "version": "astrally.groom-motion/1",
+        "source_sha256": sha256(path),
+        "fps": args.fps,
+        "substeps": args.substeps,
+        "iterations": args.iterations,
+        "wind": args.wind,
+        "gravity": args.gravity,
+        "sphere": args.sphere,
+        "frames": [],
+        "scope": "guide-only CPU XPBD; no cloth coupling, self-contact or native GPU solving",
+    }
+    for idx, g in enumerate(_prepend(first, process)):
+        f = args.out / f"f{idx:04}.asgroom"
+        groom_ir.write_packet(f, g)
+        data["frames"].append({"file": f.name, "sha256": sha256(f)})
+    (args.out / "motion.json").write_text(json.dumps(data, indent=2) + "\n")
+    return data
+
+
+def _prepend(first, iterator):
+    yield first
+    yield from iterator
+
+
+def cli(args):
+    try:
+        result = run(args)
+    except (ValueError, OSError, TypeError) as exc:
+        print(f"astrally surface: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def register(ops: argparse._SubParsersAction) -> None:
+    group = ops.add_parser("motion", help="Simulate fixed-step motion on guide curves only")
+    sub = group.add_subparsers(dest="motion_op", required=True)
+    p = sub.add_parser("simulate", help="Produce a checked sequence of shared groom packets")
+    p.add_argument("groom", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--frames", type=int, default=30)
+    p.add_argument("--fps", type=int, default=30)
+    p.add_argument("--substeps", type=int, default=4)
+    p.add_argument("--iterations", type=int, default=8)
+    p.add_argument("--wind", type=float, nargs=3, default=[0.8, 0.0, 0.0])
+    p.add_argument("--gravity", type=float, nargs=3, default=[0.0, -9.81, 0.0])
+    p.add_argument("--sphere", type=float, nargs=4)
+    p.set_defaults(func=cli)

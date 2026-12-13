@@ -7,10 +7,13 @@ description: Direct Astra-led 3D production in Astrally. Use to turn reference i
 
 Start from the requested deliverable, approved references, intended display size and motion. Preserve earlier work. Record the input hashes, required checks and budget before changing the asset. Keep working autonomously through measurable repairs within that budget.
 
+For a new production brief, start with [Astra’s image-board workflow](../astrally-image-board/SKILL.md) before building 3D. Keep any supplied source art as a separate fidelity target. This is not required for isolated diagnostics of an existing take.
+
 ## Route to the requested production, not the benchmark
 
 Astra authors, renders, inspects and revises the requested work directly; Blender/Hamr are local production tools. Fix the chosen target instead of substituting a new unrelated demo. Only run a benchmark when the task is evaluating the system or when an isolated regression would answer a specific question.
 
+- **Hair, fur, cloth optics and wardrobe masters:** use [surface production](../astrally-surface-production/SKILL.md) and the shared groom packet; keep source art, construction and shading separately reviewable.
 - **Authored Metal or Blender shots** — follow [authored shots](../../../docs/AuthoredShots.md). Pin the exact artwork and an independently editable source. Use `astrally direct render recipe.json fresh-take --backend metal` for an opaque `.astrmesh` pose or sequence and `--backend blender` for a self-contained scene. Check `astrally direct check-render fresh-take`, inspect the decoded clip and compare the actual hair, eyes, exposed joints and layers to the reference. If comparing two independently authored candidates, use `astrally direct compare-renders metal-take blender-take review`, inspect every frame, and submit a digest-bound assessment. Defer both if the quality gate fails. Keep device timing and release decisions separate. Use `direct character` only to test transport of shared evaluated geometry. Never downgrade a requested GPU job silently.
 - For lake environments and paired backend evaluation use [matched Metal and Cycles renders](../../../docs/DirectRendering.md). Run `astrally direct mock` on one locked brief, inspect both sequences at equal size, record quality, reference fidelity and motion independently, then use `direct decide`, `finish` and `verify`. Defer or revise weak candidates. A failed or isolated render cannot win.
 - **Environment / scene:** use [environment production](../astrally-environment-production/SKILL.md) for editable set structure, layered lighting/materials/optics and matched camera/geometry checks. Its audit is not an aesthetic gate.
