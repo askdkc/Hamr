@@ -5,6 +5,8 @@ description: Start Astrally character, scene or film production from the user's 
 
 # Image-board-first CG production
 
+For a film, animation or walkthrough, start the required [cinematic review](../astrally-cinematic-review/SKILL.md) before planning the board. Name the shots and details to inspect so the same frames can be reviewed after the camera preview.
+
 1. Read the user's original request. Preserve supplied reference artwork as an independent, higher-priority check; do not silently replace it with a generated interpretation. Identify explicit requirements, open choices, and any output constraints.
 2. **Astra authors the images first.** Make stills that visibly answer the brief: key shot compositions and, where applicable, a cast sheet, costume and hair/eye close-ups, an environment plate and a lighting key. Keep the character design consistent across views. Use locally authored image assets (for example Astra-authored vector artwork exported as PNG) if a native Astra image path is unavailable. Do not call a different generative model, substitute prompts for images, or present placeholders as a board. A generated board expresses art direction; it does not establish unseen features of supplied artwork.
 3. Inspect the actual stills at delivery scale. Lock the framing, expression, silhouettes, costume and lighting decisions in per-panel `direction` and `preserve` fields. Use a fresh board revision if correcting it. Share or wait for sign-off when the brief calls for it; the lock itself is not approval.
