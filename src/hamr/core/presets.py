@@ -10,8 +10,8 @@ Phase 11 (T7): The forge breathes presets.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
 from copy import deepcopy
+from dataclasses import asdict, dataclass, is_dataclass
 
 from hamr.core.models import (
     CharacterSpec,
@@ -26,6 +26,7 @@ from hamr.core.models import (
     PhysicsSpec,
     ExportSpec,
 )
+from hamr.core.validate import SHELL_LAYER_RANGE, _is_valid_hex
 
 
 # ── Spec-to-Dict Helper ─────────────────────────────────────────────────────
@@ -34,17 +35,13 @@ def _normalize_value(value):
     """Recursively convert dataclass instances within a dict to plain dicts."""
     if hasattr(value, "to_dict"):
         return value.to_dict()
-    try:
-        from dataclasses import is_dataclass
-        if is_dataclass(value) and not isinstance(value, type):
-            return asdict(value)
-    except Exception:
-        pass
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
     if isinstance(value, dict):
         return {k: _normalize_value(v) for k, v in value.items()}
     if isinstance(value, list):
         return [_normalize_value(v) for v in value]
-    return value
+    return value if type(value) in (int, float, str, bool, type(None)) else deepcopy(value)
 
 
 def spec_to_dict(spec: dict | CharacterSpec) -> dict:
@@ -598,21 +595,19 @@ def deep_merge(base: dict, override: dict) -> dict:
     - Returns a new dict; neither input is mutated.
     - Dataclass instances are converted to plain dicts before merging.
     """
-    # Normalize any dataclass objects to plain dicts so item-assignment works.
-    base = spec_to_dict(base) if not isinstance(base, dict) else base
-    override = spec_to_dict(override) if not isinstance(override, dict) else override
-
-    result = deepcopy(base)
-    for key, value in override.items():
-        if (
-            key in result
-            and isinstance(result[key], dict)
-            and isinstance(value, dict)
-        ):
-            result[key] = deep_merge(result[key], value)
-        else:
-            result[key] = deepcopy(value)
+    result = spec_to_dict(base)
+    patch = spec_to_dict(override)
+    _merge_into(result, patch)
     return result
+
+
+def _merge_into(result: dict, patch: dict) -> None:
+    """Both trees are private copies. Visit each override only once."""
+    for key, value in patch.items():
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            _merge_into(result[key], value)
+        else:
+            result[key] = value
 
 
 def resolve_preset(name: str, overrides: dict | None = None) -> dict:
@@ -626,11 +621,9 @@ def resolve_preset(name: str, overrides: dict | None = None) -> dict:
     included, so callers can freely use dict item-assignment.
     """
     base = get_preset(name).spec
-    if not overrides:
-        return base
-    result = deep_merge(base, overrides)
-    # Normalize to guarantee no nested dataclass objects remain.
-    return spec_to_dict(result)
+    if overrides:
+        _merge_into(base, spec_to_dict(overrides))
+    return base
 
 
 def sanitize_preset(name_or_dict: str | dict) -> dict:
@@ -661,15 +654,11 @@ _NUMERIC_RANGES: dict[str, tuple[float, float]] = {
     "lip_fullness": (0.0, 1.0),
     "tan_level": (0.0, 1.0),
     "size": (0.5, 2.0),
-    "shell_layers": (1, 12),
+    "shell_layers": SHELL_LAYER_RANGE,
 }
 
 # Required top-level keys a spec dict should have
 _REQUIRED_SPEC_KEYS = {"body", "face", "hair"}
-
-# Hex color pattern (6 digits after #)
-import re as _re
-_HEX_PATTERN = _re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # Allowed values for enum-like strings
 _ALLOWED_STRINGS: dict[str, set[str]] = {
@@ -706,86 +695,40 @@ def validate_preset(spec: dict | CharacterSpec) -> list[str]:
         if key not in spec:
             warnings.append(f"Missing required key: {key}")
 
-    # ── Validate body subtree ──────────
-    body = spec.get("body")
+    def check_fields(group, prefix, *, numbers=(), enums=(), colors=()):
+        if not isinstance(group, dict):
+            return
+        for key in numbers:
+            if key not in group:
+                continue
+            value = group[key]
+            lo, hi = _NUMERIC_RANGES[key]
+            types = (int,) if key == "shell_layers" else (int, float)
+            if type(value) not in types or not lo <= value <= hi:
+                warnings.append(f"{prefix}.{key} out of range ({lo}–{hi}): {value}")
+        for key in enums:
+            allowed = _ALLOWED_STRINGS["eye_shape" if key == "shape" else key]
+            if key in group and (not isinstance(group[key], str) or group[key] not in allowed):
+                warnings.append(f"{prefix}.{key} unknown: {group[key]!r}")
+        for key in colors:
+            if key in group and not _is_valid_hex(group[key]):
+                warnings.append(f"{prefix}.{key} invalid hex: {group[key]!r}")
+
+    body, face, hair = (spec.get(k) for k in ("body", "face", "hair"))
     if isinstance(body, dict):
-        if "height_cm" in body:
-            val = body["height_cm"]
-            lo, hi = _NUMERIC_RANGES["height_cm"]
-            if not isinstance(val, (int, float)) or not (lo <= val <= hi):
-                warnings.append(f"body.height_cm out of range ({lo}–{hi}): {val}")
-
-        if "build" in body:
-            if body["build"] not in _ALLOWED_STRINGS["build"]:
-                warnings.append(f"body.build unknown: {body['build']!r}")
-
-        if "proportions" in body:
-            for pname, pval in body["proportions"].items():
-                if not isinstance(pval, (int, float)) or not (0.0 <= pval <= 1.0):
-                    warnings.append(f"body.proportions.{pname} out of range (0.0–1.0): {pval}")
-
-        skin = body.get("skin")
-        if isinstance(skin, dict):
-            if "base_hex" in skin and not _HEX_PATTERN.match(str(skin["base_hex"])):
-                warnings.append(f"body.skin.base_hex invalid hex: {skin['base_hex']!r}")
-            if "undertone" in skin and skin["undertone"] not in _ALLOWED_STRINGS["undertone"]:
-                warnings.append(f"body.skin.undertone unknown: {skin['undertone']!r}")
-            if "tan_level" in skin:
-                lo, hi = _NUMERIC_RANGES["tan_level"]
-                if not isinstance(skin["tan_level"], (int, float)) or not (lo <= skin["tan_level"] <= hi):
-                    warnings.append(f"body.skin.tan_level out of range ({lo}–{hi}): {skin['tan_level']}")
-
-    # ── Validate face subtree ──────────
-    face = spec.get("face")
+        check_fields(body, "body", numbers=("height_cm",), enums=("build",))
+        for key, value in body.get("proportions", {}).items():
+            if type(value) not in (int, float) or not 0 <= value <= 1:
+                warnings.append(f"body.proportions.{key} out of range (0.0–1.0): {value}")
+        check_fields(body.get("skin"), "body.skin", numbers=("tan_level",),
+                     enums=("undertone",), colors=("base_hex",))
     if isinstance(face, dict):
-        if "jaw" in face and face["jaw"] not in _ALLOWED_STRINGS["jaw"]:
-            warnings.append(f"face.jaw unknown: {face['jaw']!r}")
-        if "cheekbones" in face and face["cheekbones"] not in _ALLOWED_STRINGS["cheekbones"]:
-            warnings.append(f"face.cheekbones unknown: {face['cheekbones']!r}")
-        if "nose_size" in face and face["nose_size"] not in _ALLOWED_STRINGS["nose_size"]:
-            warnings.append(f"face.nose_size unknown: {face['nose_size']!r}")
-        if "nose_bridge" in face and face["nose_bridge"] not in _ALLOWED_STRINGS["nose_bridge"]:
-            warnings.append(f"face.nose_bridge unknown: {face['nose_bridge']!r}")
-        if "lip_fullness" in face:
-            lo, hi = _NUMERIC_RANGES["lip_fullness"]
-            if not isinstance(face["lip_fullness"], (int, float)) or not (lo <= face["lip_fullness"] <= hi):
-                warnings.append(f"face.lip_fullness out of range ({lo}–{hi}): {face['lip_fullness']}")
-
-        eyes = face.get("eyes")
-        if isinstance(eyes, dict):
-            if "iris_hex" in eyes and not _HEX_PATTERN.match(str(eyes["iris_hex"])):
-                warnings.append(f"face.eyes.iris_hex invalid hex: {eyes['iris_hex']!r}")
-            if "shape" in eyes and eyes["shape"] not in _ALLOWED_STRINGS["eye_shape"]:
-                warnings.append(f"face.eyes.shape unknown: {eyes['shape']!r}")
-            if "size" in eyes:
-                lo, hi = _NUMERIC_RANGES["size"]
-                if not isinstance(eyes["size"], (int, float)) or not (lo <= eyes["size"] <= hi):
-                    warnings.append(f"face.eyes.size out of range ({lo}–{hi}): {eyes['size']}")
-
-    # ── Validate hair subtree ──────────
-    hair = spec.get("hair")
+        check_fields(face, "face", numbers=("lip_fullness",),
+                     enums=("jaw", "cheekbones", "nose_size", "nose_bridge"))
+        check_fields(face.get("eyes"), "face.eyes", numbers=("size",),
+                     enums=("shape",), colors=("iris_hex",))
     if isinstance(hair, dict):
-        if "style" in hair and hair["style"] not in _ALLOWED_STRINGS["style"]:
-            warnings.append(f"hair.style unknown: {hair['style']!r}")
-        if "length" in hair and hair["length"] not in _ALLOWED_STRINGS["length"]:
-            warnings.append(f"hair.length unknown: {hair['length']!r}")
-        if "volume" in hair:
-            lo, hi = _NUMERIC_RANGES["volume"]
-            if not isinstance(hair["volume"], (int, float)) or not (lo <= hair["volume"] <= hi):
-                warnings.append(f"hair.volume out of range ({lo}–{hi}): {hair['volume']}")
-        if "curl_tightness" in hair:
-            lo, hi = _NUMERIC_RANGES["curl_tightness"]
-            if not isinstance(hair["curl_tightness"], (int, float)) or not (lo <= hair["curl_tightness"] <= hi):
-                warnings.append(f"hair.curl_tightness out of range ({lo}–{hi}): {hair['curl_tightness']}")
-        if "shell_layers" in hair:
-            lo, hi = _NUMERIC_RANGES["shell_layers"]
-            if not isinstance(hair["shell_layers"], int) or not (lo <= hair["shell_layers"] <= hi):
-                warnings.append(f"hair.shell_layers out of range ({lo}–{hi}): {hair['shell_layers']}")
-
-        color = hair.get("color")
-        if isinstance(color, dict):
-            for ckey in ("roots", "mid", "tips"):
-                if ckey in color and not _HEX_PATTERN.match(str(color[ckey])):
-                    warnings.append(f"hair.color.{ckey} invalid hex: {color[ckey]!r}")
-
+        check_fields(hair, "hair", numbers=("volume", "curl_tightness", "shell_layers"),
+                     enums=("style", "length"))
+        check_fields(hair.get("color"), "hair.color", colors=("roots", "mid", "tips"))
     return warnings

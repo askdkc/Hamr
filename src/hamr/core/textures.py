@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import colorsys
 import logging
-from typing import TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -24,7 +24,7 @@ from hamr.core.models import HairColorSpec, SkinSpec
 logger = logging.getLogger("hamr.textures")
 
 
-def hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
+def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     """Convert hex color (#RRGGBB) to RGB tuple (0-255)."""
     hex_color = hex_color.lstrip("#")
     return (
@@ -34,7 +34,7 @@ def hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
     )
 
 
-def hex_to_hsv(hex_color: str) -> Tuple[float, float, float]:
+def hex_to_hsv(hex_color: str) -> tuple[float, float, float]:
     """Convert hex color (#RRGGBB) to HSV tuple (0-1 range)."""
     r, g, b = hex_to_rgb(hex_color)
     r_f, g_f, b_f = r / 255.0, g / 255.0, b / 255.0
@@ -44,7 +44,57 @@ def hex_to_hsv(hex_color: str) -> Tuple[float, float, float]:
 def hsv_to_hex(h: float, s: float, v: float) -> str:
     """Convert HSV (0-1 range) to hex color (#RRGGBB)."""
     r, g, b = colorsys.hsv_to_rgb(h, s, v)
-    return f"#{int(r*255):02x}{int(g*255):02x}{int(b*255):02x}"
+    return f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
+
+
+def _hsv(
+    rgb: np.ndarray, *, colorsys_order: bool = False
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Convert channel-last RGB with defined hue and saturation for black."""
+    r, g, b = np.moveaxis(rgb, -1, 0)
+    v = np.maximum(np.maximum(r, g), b)
+    d = v - np.minimum(np.minimum(r, g), b)
+    denom = np.where(d > 0, d, 1.0)
+    if colorsys_order:
+        # Hue is discontinuous at red. Subtract before dividing exactly as
+        # colorsys does, or near-zero blue can switch the tint by a whole turn.
+        rc, gc, bc = ((v - channel) / denom for channel in (r, g, b))
+        sector = np.where(v == r, bc - gc, np.where(v == g, 2 + rc - bc, 4 + gc - rc))
+        hue = (sector / 6.0) % 1.0
+    else:
+        sector = np.where(
+            v == r,
+            ((g - b) / denom) % 6,
+            np.where(v == g, (b - r) / denom + 2, (r - g) / denom + 4),
+        )
+        hue = sector / 6.0
+    return hue, np.divide(d, v, out=np.zeros_like(v), where=v > 0), v
+
+
+def _rgb(h: np.ndarray, s: np.ndarray, v: np.ndarray) -> np.ndarray:
+    sector = h * 6.0
+    i = sector.astype(np.int32) % 6
+    f = sector - np.floor(sector)
+    p = v * (1.0 - s)
+    q = v * (1.0 - s * f)
+    t = v * (1.0 - s * (1.0 - f))
+    return np.stack(
+        [
+            np.choose(i, values)
+            for values in (
+                (v, q, p, p, t, v),
+                (t, v, v, q, p, p),
+                (p, p, t, v, v, q),
+            )
+        ],
+        axis=-1,
+    )
+
+
+def _image(h: np.ndarray, s: np.ndarray, v: np.ndarray) -> Image.Image:
+    from PIL import Image
+
+    return Image.fromarray(np.clip(_rgb(h % 1.0, s, v) * 255, 0, 255).astype(np.uint8))
 
 
 def shift_hsv(
@@ -70,33 +120,7 @@ def shift_hsv(
     img = image.convert("RGB")
     arr = np.array(img, dtype=np.float32) / 255.0
 
-    # Convert RGB to HSV
-    # Pillow doesn't have HSV, so we use colorsys channel-by-channel
-    # But numpy vectorization is faster — compute manually
-    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-
-    # Compute max, min, delta
-    maxc = np.maximum(np.maximum(r, g), b)
-    minc = np.minimum(np.minimum(r, g), b)
-    delta = maxc - minc
-
-    # Hue
-    h = np.zeros_like(maxc)
-    mask_r = (maxc == r) & (delta > 0)
-    mask_g = (maxc == g) & (delta > 0)
-    mask_b = (maxc == b) & (delta > 0)
-
-    h[mask_r] = ((g[mask_r] - b[mask_r]) / delta[mask_r]) % 6
-    h[mask_g] = ((b[mask_g] - r[mask_g]) / delta[mask_g]) + 2
-    h[mask_b] = ((r[mask_b] - g[mask_b]) / delta[mask_b]) + 4
-    h = h / 6.0  # Normalize to 0-1
-
-    # Saturation
-    s = np.where(maxc > 0, delta / maxc, 0.0)
-
-    # Value
-    v = maxc
-
+    h, s, v = _hsv(arr)
     # Apply shifts (additive for hue since it's circular)
     h_shift_norm = (hue_shift / 360.0) % 1.0
     h_new = (h + h_shift_norm) % 1.0
@@ -108,35 +132,7 @@ def shift_hsv(
     s_out = s + (s_new - s) * blend
     v_out = v + (v_new - v) * blend
 
-    # Wrap hue
-    h_out = h_out % 1.0
-
-    # HSV back to RGB
-    # Use numpy vectorized conversion
-    i = (h_out * 6.0).astype(np.int32) % 6
-    f = (h_out * 6.0) - np.floor(h_out * 6.0)
-    p = v_out * (1.0 - s_out)
-    q = v_out * (1.0 - s_out * f)
-    t = v_out * (1.0 - s_out * (1.0 - f))
-
-    # D-014: HSV→RGB boundary fix — h6 can equal exactly 6.0 when h=1.0
-    # This is handled by the % 6 above (i = (h*6) % 6)
-    r_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [v_out, q, p, p, t, v_out], default=v_out)
-    g_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [t, v_out, v_out, q, p, p], default=v_out)
-    b_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [p, p, t, v_out, v_out, q], default=v_out)
-
-    result = np.stack([
-        np.clip(r_out * 255, 0, 255).astype(np.uint8),
-        np.clip(g_out * 255, 0, 255).astype(np.uint8),
-        np.clip(b_out * 255, 0, 255).astype(np.uint8),
-    ], axis=2)
-
-    from PIL import Image
-
-    return Image.fromarray(result)
+    return _image(h_out, s_out, v_out)
 
 
 def tint_texture(
@@ -161,64 +157,17 @@ def tint_texture(
     """
     target_h, target_s, target_v = hex_to_hsv(target_hex)
 
-    # Calculate hue shift from neutral (0.0) to target
-    # Since we want to TINT toward the color, we shift hue
-    # and boost saturation/value toward the target
-    img = base_image.convert("RGB")
-    arr = np.array(img, dtype=np.float32) / 255.0
-
-    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-    maxc = np.maximum(np.maximum(r, g), b)
-    minc = np.minimum(np.minimum(r, g), b)
-    delta = maxc - minc
-
-    # Current HSV
-    h = np.zeros_like(maxc)
-    mask = delta > 0
-    mask_r = mask & (maxc == r)
-    mask_g = mask & (maxc == g)
-    mask_b = mask & (maxc == b)
-
-    h[mask_r] = ((g[mask_r] - b[mask_r]) / delta[mask_r]) % 6
-    h[mask_g] = ((b[mask_g] - r[mask_g]) / delta[mask_g]) + 2
-    h[mask_b] = ((r[mask_b] - g[mask_b]) / delta[mask_b]) + 4
-    h = h / 6.0
-
-    s = np.where(maxc > 0, delta / maxc, 0.0)
-    v = maxc
+    h, s, v = _hsv(np.array(base_image.convert("RGB"), dtype=np.float32) / 255.0)
 
     # Blend toward target
     h_out = h + (target_h - h) * blend
     s_out = s + (target_s - s) * blend * 1.2  # Boost saturation slightly
     v_out = v + (target_v - v) * blend * 0.3  # Gentle value shift
 
-    h_out = h_out % 1.0
     s_out = np.clip(s_out, 0.0, 1.0)
     v_out = np.clip(v_out, 0.0, 1.0)
 
-    # HSV to RGB (vectorized)
-    i = (h_out * 6.0).astype(np.int32) % 6
-    f = (h_out * 6.0) - np.floor(h_out * 6.0)
-    p = v_out * (1.0 - s_out)
-    q = v_out * (1.0 - s_out * f)
-    t = v_out * (1.0 - s_out * (1.0 - f))
-
-    r_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [v_out, q, p, p, t, v_out], default=v_out)
-    g_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [t, v_out, v_out, q, p, p], default=v_out)
-    b_out = np.select([i == 0, i == 1, i == 2, i == 3, i == 4, i == 5],
-                      [p, p, t, v_out, v_out, q], default=v_out)
-
-    result = np.stack([
-        np.clip(r_out * 255, 0, 255).astype(np.uint8),
-        np.clip(g_out * 255, 0, 255).astype(np.uint8),
-        np.clip(b_out * 255, 0, 255).astype(np.uint8),
-    ], axis=2)
-
-    from PIL import Image
-
-    return Image.fromarray(result)
+    return _image(h_out, s_out, v_out)
 
 
 def generate_gradient_texture(
@@ -244,20 +193,11 @@ def generate_gradient_texture(
     top_rgb = hex_to_rgb(color_top)
     bot_rgb = hex_to_rgb(color_bottom)
 
-    arr = np.zeros((height, width, 3), dtype=np.uint8)
-
-    if direction == "vertical":
-        for y in range(height):
-            t = y / max(height - 1, 1)
-            arr[y, :, 0] = int(top_rgb[0] + (bot_rgb[0] - top_rgb[0]) * t)
-            arr[y, :, 1] = int(top_rgb[1] + (bot_rgb[1] - top_rgb[1]) * t)
-            arr[y, :, 2] = int(top_rgb[2] + (bot_rgb[2] - top_rgb[2]) * t)
-    else:
-        for x in range(width):
-            t = x / max(width - 1, 1)
-            arr[:, x, 0] = int(top_rgb[0] + (bot_rgb[0] - top_rgb[0]) * t)
-            arr[:, x, 1] = int(top_rgb[1] + (bot_rgb[1] - top_rgb[1]) * t)
-            arr[:, x, 2] = int(top_rgb[2] + (bot_rgb[2] - top_rgb[2]) * t)
+    vertical = direction == "vertical"
+    length = height if vertical else width
+    t = np.arange(length)[:, None] / max(length - 1, 1)
+    ramp = (top_rgb + (np.subtract(bot_rgb, top_rgb) * t)).astype(np.uint8)
+    arr = np.broadcast_to(ramp[:, None] if vertical else ramp, (height, width, 3))
 
     from PIL import Image
 
@@ -291,7 +231,7 @@ def generate_hair_texture(spec: HairColorSpec, size: int = TEXTURE_SIZE) -> Imag
     return generate_gradient_texture(
         width=size,
         height=size,
-        color_top=spec.tips,     # Tips at top
+        color_top=spec.tips,  # Tips at top
         color_bottom=spec.roots,  # Roots at bottom
         direction="vertical",
     )

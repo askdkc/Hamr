@@ -49,6 +49,38 @@ VRM_REQUIRED_BONES = [
 ]
 
 
+def vrm_group(armature, key):
+    """Find a VRM property on the object or armature data, nested or direct."""
+    for owner in (armature, getattr(armature, "data", None)):
+        ext = getattr(owner, "vrm_addon_extension", None)
+        for group in (getattr(ext, "vrm1", None), ext):
+            value = getattr(group, key, None)
+            if value is not None:
+                return value
+    return None
+
+
+def map_bones(humanoid, mapping, available=None):
+    """Apply explicit bone names through the add-on dictionary API."""
+    bones = humanoid.human_bones
+    for flag in ("initial_automatic_bone_assignment", "filter_by_human_bone_hierarchy"):
+        owner = humanoid if hasattr(humanoid, flag) else bones
+        setattr(owner, flag, False)
+    slots = {getattr(k, "value", k): v
+             for k, v in bones.human_bone_name_to_human_bone().items()}
+    mapped = 0
+    for key, name in mapping.items():
+        if available is not None and name not in available:
+            continue
+        prop = slots.get(key)
+        if prop is None:  # Older add-ons expose some entries only as attributes.
+            prop = getattr(bones, key, None)
+        if prop is not None and hasattr(prop, "node"):
+            prop.node.bone_name = name
+            mapped += 1
+    return mapped
+
+
 def setup_vrm_humanoid(
     armature_name: str,
     bone_map: dict[str, str] | None = None,
@@ -74,44 +106,12 @@ def setup_vrm_humanoid(
         logger.error(f"Armature '{armature_name}' not found or not an armature")
         return False
 
-    mapping = bone_map or MB_LAB_BONE_MAP
-
-    # D-008: Disable automatic bone assignment
-    # The VRM Add-on will OVERWRITE our mappings if this is True
-    vrm_ext = armature.vrm_addon_extension
-    if hasattr(vrm_ext, "vrm1"):
-        humanoid = vrm_ext.vrm1.humanoid
-
-        # D-008: NEVER auto-assign — we map every bone explicitly
-        humanoid.initial_automatic_bone_assignment = False
-
-        # D-009: Allow non-standard hierarchies (MB-Lab, TurboSquid, etc.)
-        humanoid.filter_by_human_bone_hierarchy = False
-
-        # D-018 CORRECT: Use the dict API, NOT getattr()
-        # getattr(human_bones, "leftUpperLeg") returns None for 49/55 bones!
-        human_bones = humanoid.human_bones
-        bone_name_dict = human_bones.human_bone_name_to_human_bone()
-
-        for vrm_name, blender_name in mapping.items():
-            if vrm_name in bone_name_dict:
-                prop = bone_name_dict[vrm_name]
-                prop.node.bone_name = blender_name
-                logger.debug(f"  {vrm_name} → {blender_name}")
-            else:
-                # Some bone names might not be in the dict
-                # Try direct attribute assignment as fallback
-                try:
-                    bone_prop = getattr(human_bones, vrm_name, None)
-                    if bone_prop is not None:
-                        bone_prop.node.bone_name = blender_name
-                        logger.debug(f"  {vrm_name} → {blender_name} (fallback)")
-                except Exception:
-                    logger.warning(f"  Bone '{vrm_name}' not found in VRM humanoid")
-
-        logger.info(f"VRM humanoid bone mapping set: {len(mapping)} bones")
-
-    return True
+    humanoid = vrm_group(armature, "humanoid")
+    if humanoid is None:
+        return False
+    count = map_bones(humanoid, bone_map or MB_LAB_BONE_MAP)
+    logger.info("VRM humanoid bone mapping set: %d bones", count)
+    return count > 0
 
 
 def setup_vrm_metadata(
@@ -259,12 +259,14 @@ def export_vrm(
     # D-016: Use EXEC_DEFAULT context override, not invoke()
     # ignore_warning=True suppresses validation dialogs that block headless export
     try:
-        bpy.ops.export_scene.vrm(
+        result = bpy.ops.export_scene.vrm(
             "EXEC_DEFAULT",
             filepath=str(output_path),
             armature_object_name=armature_name,
             ignore_warning=True,
         )
+        if "FINISHED" not in result:
+            return False
         logger.info(f"VRM exported: {output_path}")
         return True
     except Exception as e:

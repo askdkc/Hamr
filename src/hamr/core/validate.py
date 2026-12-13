@@ -6,6 +6,8 @@ No malformed spec shall pass through the gates.
 
 from __future__ import annotations
 
+import re
+
 from hamr.core.models import CharacterSpec
 
 
@@ -28,6 +30,8 @@ VALID_HAIR_STYLES = {
 VALID_HAIR_LENGTHS = {
     "short", "medium", "shoulder", "shoulder-plus", "long", "very-long",
 }
+
+SHELL_LAYER_RANGE = (2, 10)
 
 VALID_EXPORT_FORMATS = {"vrm1", "glb", "blend"}
 
@@ -156,9 +160,10 @@ def validate_spec(spec: CharacterSpec) -> list[str]:
             f"hair.curl_tightness: {spec.hair.curl_tightness} outside range [0.0, 1.0]"
         )
 
-    if not (2 <= spec.hair.shell_layers <= 10):
+    low, high = SHELL_LAYER_RANGE
+    if not (low <= spec.hair.shell_layers <= high):
         errors.append(
-            f"hair.shell_layers: {spec.hair.shell_layers} outside range [2, 10]"
+            f"hair.shell_layers: {spec.hair.shell_layers} outside range [{low}, {high}]"
         )
 
     # Physics
@@ -197,14 +202,4 @@ def validate_spec(spec: CharacterSpec) -> list[str]:
 
 def _is_valid_hex(value: str) -> bool:
     """Check if a string is a valid hex color (#RRGGBB)."""
-    if not isinstance(value, str):
-        return False
-    if not value.startswith("#"):
-        return False
-    if len(value) != 7:
-        return False
-    try:
-        int(value[1:], 16)
-        return True
-    except ValueError:
-        return False
+    return isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) is not None

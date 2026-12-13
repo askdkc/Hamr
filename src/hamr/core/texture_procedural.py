@@ -9,21 +9,14 @@ Phase 13 T2: skin detail, SSS thickness, iris detail, hair gradient, fabric norm
 
 from __future__ import annotations
 
-import logging
-import struct
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from io import BytesIO
-from typing import Optional
 
 import numpy as np
 
-logger = logging.getLogger("hamr.texture_procedural")
-
-# ──────────────────────────────────────────────────────────────
-# Pillow availability guard
-# ──────────────────────────────────────────────────────────────
 try:
     from PIL import Image
+
     PILLOW_AVAILABLE = True
 except ImportError:
     Image = None  # type: ignore
@@ -33,6 +26,7 @@ except ImportError:
 # ═══════════════════════════════════════════════════════════════
 # ProceduralTexture dataclass
 # ═══════════════════════════════════════════════════════════════
+
 
 @dataclass
 class ProceduralTexture:
@@ -60,6 +54,7 @@ class ProceduralTexture:
 # Helper functions — pure NumPy, no images yet
 # ═══════════════════════════════════════════════════════════════
 
+
 def _fade(t: np.ndarray) -> np.ndarray:
     """Smooth-step fade function: 6t⁵ - 15t⁴ + 10t³."""
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
@@ -85,93 +80,29 @@ def _perlin_noise_2d(
     rng = np.random.RandomState(seed)
     h, w = shape
     result = np.zeros((h, w), dtype=np.float64)
-    amplitude = 1.0
-    frequency = 1.0
-    max_amplitude = 0.0
-
-    for _ in range(octaves):
-        cur_scale = scale / frequency
-        # Gradient grid dimensions
-        grid_w = max(int(np.ceil(w / cur_scale)) + 2, 2)
-        grid_h = max(int(np.ceil(h / cur_scale)) + 2, 2)
-
-        # Random gradient vectors at each grid point
-        angles = rng.uniform(0, 2 * np.pi, (grid_h, grid_w))
-        grad_x = np.cos(angles)
-        grad_y = np.sin(angles)
-
-        # Coordinate arrays
-        ys = np.arange(h, dtype=np.float64) / cur_scale
-        xs = np.arange(w, dtype=np.float64) / cur_scale
-
-        # Integer grid coordinates
-        yi = np.floor(ys).astype(np.int32)
-        xi = np.floor(xs).astype(np.int32)
-
-        # Fractional parts for interpolation
-        yf = ys - yi
-        xf = xs - xi
-
-        # Smooth interpolation weights
-        yf_smooth = _fade(yf)
-        xf_smooth = _fade(xf)
-
-        # Clamp grid indices
-        yi_c = np.clip(yi, 0, grid_h - 2)
-        xi_c = np.clip(xi, 0, grid_w - 2)
-
-        # Dot products at four corners
-        # For each pixel, look up gradients at the four surrounding grid points
-        # and compute dot products with distance vectors
-        oct_result = np.zeros((h, w), dtype=np.float64)
-
-        for gy_offset in range(2):
-            for gx_offset in range(2):
-                # Grid indices for this corner
-                gy = np.clip(yi_c + gy_offset, 0, grid_h - 1)
-                gx = np.clip(xi_c + gx_offset, 0, grid_w - 1)
-
-                # Distance vectors
-                dy = yf - gy_offset
-                dx = xf - gx_offset
-
-                # Gradient lookups
-                gx_vals = grad_x[gy[:, np.newaxis], gx[np.newaxis, :]]
-                gy_vals = grad_y[gy[:, np.newaxis], gx[np.newaxis, :]]
-
-                # Dot products
-                # dy is (h,), dx is (w,), need outer product style
-                dy_col = dy[:, np.newaxis]  # (h, 1)
-                dx_row = dx[np.newaxis, :]   # (1, w)
-
-                dots = gy_vals * dy_col + gx_vals * dx_row
-
-                # Bilinear interpolation
-                if gy_offset == 0:
-                    y_weight = 1.0 - yf_smooth
-                else:
-                    y_weight = yf_smooth
-                if gx_offset == 0:
-                    x_weight = 1.0 - xf_smooth
-                else:
-                    x_weight = xf_smooth
-
-                oct_result += dots * (y_weight[:, np.newaxis] * x_weight[np.newaxis, :])
-
-        result += oct_result * amplitude
-        max_amplitude += amplitude
-        amplitude *= 0.5
-        frequency *= 2.0
-
-    # Normalize to [0, 1]
-    if max_amplitude > 0:
-        result = result / max_amplitude
-
-    # Shift from [-1, 1] range to [0, 1]
-    result = (result + 1.0) * 0.5
-    result = np.clip(result, 0.0, 1.0)
-
-    return result.astype(np.float32)
+    total = 0.0
+    for octave in range(octaves):
+        amplitude = 0.5**octave
+        step = scale * amplitude
+        rows, cols = (max(2, int(np.ceil(n / step)) + 2) for n in shape)
+        angles = rng.uniform(0, 2 * np.pi, (rows, cols))
+        gx, gy = np.cos(angles), np.sin(angles)
+        y = np.arange(h)[:, None] / step
+        x = np.arange(w) / step
+        iy, ix = np.floor(y).astype(int), np.floor(x).astype(int)
+        dy, dx = y - iy, x - ix
+        iy, ix = np.clip(iy, 0, rows - 2), np.clip(ix, 0, cols - 2)
+        sy, sx = _fade(dy), _fade(dx)
+        # Keep the corner order and accumulate in float64 before rounding.
+        layer = np.zeros_like(result)
+        for j, wy in enumerate((1 - sy, sy)):
+            for i, wx in enumerate((1 - sx, sx)):
+                corner = (iy + j, ix + i)
+                dot = gy[corner] * (dy - j) + gx[corner] * (dx - i)
+                layer += dot * (wy * wx)
+        result += layer * amplitude
+        total += amplitude
+    return np.clip((result / (total or 1) + 1) * 0.5, 0, 1).astype(np.float32)
 
 
 def _radial_gradient(
@@ -194,27 +125,12 @@ def _radial_gradient(
     h, w = shape
     cy, cx = center
 
-    # Distance from center, normalized to [0, 1]
-    y_coords = np.linspace(0, 1, h, dtype=np.float32)
-    x_coords = np.linspace(0, 1, w, dtype=np.float32)
-    yy, xx = np.meshgrid(y_coords, x_coords, indexing="ij")
-
-    # Aspect-corrected distance
-    aspect = w / h
-    dx = (xx - cx)
-    dy = (yy - cy) * aspect
+    dy = (np.linspace(0, 1, h, dtype=np.float32)[:, None] - cy) * (w / h)
+    dx = np.linspace(0, 1, w, dtype=np.float32) - cx
     dist = np.sqrt(dx * dx + dy * dy)
-    dist = np.clip(dist / dist.max(), 0.0, 1.0) if dist.max() > 0 else dist
-
-    # Interpolate colors
-    inner = np.array(inner_color, dtype=np.float32)
-    outer = np.array(outer_color, dtype=np.float32)
-
-    result = np.zeros((h, w, len(inner_color)), dtype=np.float32)
-    for c in range(len(inner_color)):
-        result[:, :, c] = inner[c] + (outer[c] - inner[c]) * dist
-
-    return np.clip(result, 0.0, 1.0)
+    dist /= dist.max() or 1
+    inner, outer = (np.asarray(c, dtype=np.float32) for c in (inner_color, outer_color))
+    return np.clip(inner + (outer - inner) * dist[..., None], 0, 1)
 
 
 def _height_to_normal(
@@ -231,47 +147,15 @@ def _height_to_normal(
         np.ndarray of shape (h, w, 3) with values in [0, 255] as uint8.
         Normal map in OpenGL convention (Y-up): R=X, G=Y, B=Z.
     """
-    if height_map.ndim == 3:
-        gray = height_map[:, :, 0].astype(np.float64)
-    else:
-        gray = height_map.astype(np.float64)
-
-    h, w = gray.shape
-
-    # Sobel-like derivative kernels
-    # X gradient (left minus right)
-    dx = np.zeros_like(gray)
-    dx[:, 1:-1] = (gray[:, 2:] - gray[:, :-2]) * 0.5
-    dx[:, 0] = gray[:, 1] - gray[:, 0]
-    dx[:, -1] = gray[:, -1] - gray[:, -2]
-
-    # Y gradient (bottom minus top)
-    dy = np.zeros_like(gray)
-    dy[1:-1, :] = (gray[2:, :] - gray[:-2, :]) * 0.5
-    dy[0, :] = gray[1, :] - gray[0, :]
-    dy[-1, :] = gray[-1, :] - gray[-2, :]
-
-    # Normal components: (dx, dy, 1/strength)
-    inv_strength = 1.0 / max(strength, 0.001)
-    nx = -dx * strength
-    ny = -dy * strength
-    nz = np.ones_like(gray)
-
-    # Normalize
-    mag = np.sqrt(nx * nx + ny * ny + nz * nz)
-    mag = np.where(mag == 0, 1.0, mag)
-    nx /= mag
-    ny /= mag
-    nz /= mag
-
-    # Map from [-1, 1] to [0, 255]
-    normal = np.stack([
-        np.clip((nx * 0.5 + 0.5) * 255, 0, 255),
-        np.clip((ny * 0.5 + 0.5) * 255, 0, 255),
-        np.clip((nz * 0.5 + 0.5) * 255, 0, 255),
-    ], axis=2).astype(np.uint8)
-
-    return normal
+    gray = (height_map[..., 0] if height_map.ndim == 3 else height_map).astype(np.float64)
+    # A singleton axis has no slope. Else use central and one-sided edge differences.
+    nx, ny = (
+        -np.gradient(gray, axis=k) * strength if gray.shape[k] > 1 else np.zeros_like(gray)
+        for k in (1, 0)
+    )
+    magnitude = np.sqrt(nx * nx + ny * ny + 1)
+    vectors = np.stack((nx / magnitude, ny / magnitude, 1 / magnitude), axis=-1)
+    return np.clip((vectors * 0.5 + 0.5) * 255, 0, 255).astype(np.uint8)
 
 
 def _make_texture_image(
@@ -305,32 +189,22 @@ def _array_to_png(arr: np.ndarray) -> bytes:
         RuntimeError: If Pillow is not available.
     """
     if not PILLOW_AVAILABLE:
-        raise RuntimeError(
-            "Pillow is required for PNG encoding. "
-            "Install with: pip install Pillow"
-        )
+        raise RuntimeError("Pillow is required for PNG encoding. Install with: pip install Pillow")
 
     if arr.dtype != np.uint8:
         arr = np.clip(arr * 255, 0, 255).astype(np.uint8)
 
-    if arr.ndim == 2:
-        mode = "L"
-        img = Image.fromarray(arr, mode=mode)
-    elif arr.shape[2] == 3:
-        img = Image.fromarray(arr, mode="RGB")
-    elif arr.shape[2] == 4:
-        img = Image.fromarray(arr, mode="RGBA")
-    else:
-        img = Image.fromarray(arr)
-
     buf = BytesIO()
-    img.save(buf, format="PNG")
+    Image.fromarray(arr).save(buf, format="PNG")
     return buf.getvalue()
 
 
-# ═══════════════════════════════════════════════════════════════
-# ProceduralTexturePipeline
-# ═══════════════════════════════════════════════════════════════
+def _texture(spec: dict, name: str, kind: str, pixels: np.ndarray) -> ProceduralTexture:
+    height, width = pixels.shape[:2]
+    return ProceduralTexture(
+        spec.get("name", name), width, height, kind, _array_to_png(pixels), generated=True
+    )
+
 
 class ProceduralTexturePipeline:
     """Orchestrate procedural texture generation for all avatar channels.
@@ -349,9 +223,14 @@ class ProceduralTexturePipeline:
         self.resolution = resolution
         self.seed = seed
 
-    # ── Skin Detail ─────────────────────────────────────────────
+    def _dimensions(self, spec):
+        return (
+            spec.get("height", self.resolution),
+            spec.get("width", self.resolution),
+            spec.get("seed", self.seed),
+        )
 
-    def generate_skin_detail(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_skin_detail(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a skin pore/detail texture map.
 
         Uses Perlin-like noise for micro-skin pore patterns overlaid
@@ -368,16 +247,13 @@ class ProceduralTexturePipeline:
         Returns:
             ProceduralTexture with PNG bytes, texture_type="diffuse".
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         pore_density = spec.get("pore_density", 0.5)
         pore_depth = spec.get("pore_depth", 0.3)
         include_freckles = spec.get("include_freckles", False)
         include_veins = spec.get("include_veins", False)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
         # Pore noise — fine-scale detail
         # Lower scale = finer pores; density controls the scale
@@ -397,38 +273,15 @@ class ProceduralTexturePipeline:
             freckle_mask = (freckle_noise > 0.6).astype(np.float32)
             detail -= freckle_mask * 0.15
 
+        rgb = np.stack([detail] * 3, axis=-1)
         if include_veins:
-            vein_noise = _perlin_noise_2d((h, w), scale=120.0, octaves=4, seed=s + 300)
-            # Veins are subtle blue-ish tint
-            detail = detail[..., np.newaxis] if detail.ndim == 2 else detail
-            if detail.ndim == 2:
-                result = np.stack([detail, detail, detail], axis=2)
-                # Add slight reddish vein tint
-                vein_strength = np.clip((vein_noise - 0.55) * 3.0, 0, 1) * 0.08
-                result[:, :, 0] += vein_strength * 0.3  # slight red
-                result[:, :, 2] += vein_strength * 0.2  # slight blue
-                detail = np.clip(result, 0, 1)
+            noise = _perlin_noise_2d((h, w), scale=120.0, octaves=4, seed=s + 300)
+            tint = np.clip((noise - 0.55) * 3.0, 0, 1) * 0.08
+            rgb[..., 0] += tint * 0.3
+            rgb[..., 2] += tint * 0.2
+        return _texture(spec, "skin_detail", "diffuse", rgb)
 
-        detail = np.clip(detail, 0.0, 1.0)
-
-        # Convert to 3-channel grayscale
-        if detail.ndim == 2:
-            detail = np.stack([detail, detail, detail], axis=2)
-
-        name = spec.get("name", "skin_detail")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="diffuse",
-        )
-        tex.data = _array_to_png((detail * 255).astype(np.uint8))
-        tex.generated = True
-        return tex
-
-    # ── Skin Normal ─────────────────────────────────────────────
-
-    def generate_skin_normal(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_skin_normal(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a skin normal map from pore detail.
 
         Uses Perlin noise as height, then converts via Sobel derivative.
@@ -443,32 +296,18 @@ class ProceduralTexturePipeline:
         Returns:
             ProceduralTexture with PNG bytes, texture_type="normal".
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         strength = spec.get("normal_strength", 0.5)
         scale = spec.get("scale", 40.0)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
         height_map = _perlin_noise_2d((h, w), scale=scale, octaves=4, seed=s)
         normal_map = _height_to_normal(height_map, strength=strength)
 
-        name = spec.get("name", "skin_normal")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="normal",
-        )
-        tex.data = _array_to_png(normal_map)
-        tex.generated = True
-        return tex
+        return _texture(spec, "skin_normal", "normal", normal_map)
 
-    # ── SSS Thickness ──────────────────────────────────────────
-
-    def generate_sss_thickness(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_sss_thickness(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a subsurface scattering thickness map.
 
         Thinner at extremities (ears, nose, fingers) — represented by
@@ -484,14 +323,11 @@ class ProceduralTexturePipeline:
         Returns:
             ProceduralTexture with PNG bytes, texture_type="sss_thickness".
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         base = spec.get("base_thickness", 0.8)
         edge_thin = spec.get("edge_thin", 0.3)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
         # Radial falloff: thick at center, thin at edges
         shape = (h, w)
@@ -521,20 +357,9 @@ class ProceduralTexturePipeline:
         # Convert to 3-channel grayscale
         result = np.stack([thickness, thickness, thickness], axis=2)
 
-        name = spec.get("name", "sss_thickness")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="sss_thickness",
-        )
-        tex.data = _array_to_png((result * 255).astype(np.uint8))
-        tex.generated = True
-        return tex
+        return _texture(spec, "sss_thickness", "sss_thickness", result)
 
-    # ── Eye Iris ────────────────────────────────────────────────
-
-    def generate_eye_iris(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_eye_iris(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a procedural iris texture with radial fibers.
 
         Creates a circular iris pattern with:
@@ -557,16 +382,13 @@ class ProceduralTexturePipeline:
         """
         import colorsys
 
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         iris_hsv = spec.get("iris_color", (0.58, 0.65, 0.85))
         pupil_ratio = spec.get("pupil_ratio", 0.3)
         limbal_width = spec.get("limbal_width", 0.08)
         fiber_intensity = spec.get("fiber_intensity", 0.4)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
         # Base iris color in RGB [0,1]
         iris_r, iris_g, iris_b = colorsys.hsv_to_rgb(*iris_hsv)
@@ -574,7 +396,7 @@ class ProceduralTexturePipeline:
         # Create coordinate grids
         y_coords = np.linspace(-1.0, 1.0, h, dtype=np.float32)
         x_coords = np.linspace(-1.0, 1.0, w, dtype=np.float32)
-        yy, xx = np.meshgrid(y_coords, x_coords, indexing="ij")
+        yy, xx = np.meshgrid(y_coords, x_coords, indexing="ij", sparse=True)
 
         # Distance from center and angle
         dist = np.sqrt(xx * xx + yy * yy)
@@ -586,9 +408,7 @@ class ProceduralTexturePipeline:
 
         # Radial fiber pattern using angle-based noise
         # Scale angle to create fiber-like variation
-        fiber_noise = _perlin_noise_2d(
-            (h, w), scale=20.0, octaves=3, seed=s
-        )
+        fiber_noise = _perlin_noise_2d((h, w), scale=20.0, octaves=3, seed=s)
 
         # Modulate fibers along angular direction
         # Create thin radial streaks by combining angle and noise
@@ -596,9 +416,7 @@ class ProceduralTexturePipeline:
         radial_fibers = angular_mod * fiber_intensity
 
         # Blend with noise for organic feel
-        detail_noise = _perlin_noise_2d(
-            (h, w), scale=35.0, octaves=4, seed=s + 77
-        )
+        detail_noise = _perlin_noise_2d((h, w), scale=35.0, octaves=4, seed=s + 77)
         fiber_pattern = radial_fibers * 0.6 + detail_noise * 0.4
 
         # Iris color modulated by fibers
@@ -613,43 +431,13 @@ class ProceduralTexturePipeline:
         limbal_mask = limbal_mask * np.clip((iris_radius - dist) / limbal_width, 0.0, 1.0)
         limbal_dark = 1.0 - limbal_mask * 0.6  # Darken by 60% in limbal zone
 
-        # Also darken outside the iris
-        outside_iris = (dist > iris_radius).astype(np.float32)
-        # Black background outside iris
+        pupil = np.clip((pupil_radius - dist) / 0.05, 0, 1)[..., None]
+        iris_img *= limbal_dark[..., None]
+        iris_img = iris_img * (1 - pupil) + 0.05 * pupil
+        iris_img[dist > iris_radius] = (0.96, 0.96, 0.94)
+        return _texture(spec, "eye_iris", "iris_detail", iris_img)
 
-        # Pupil: dark center
-        pupil_mask = np.clip((pupil_radius - dist) / 0.05, 0.0, 1.0)
-
-        # Apply limbal ring
-        iris_img[:, :, 0] *= limbal_dark
-        iris_img[:, :, 1] *= limbal_dark
-        iris_img[:, :, 2] *= limbal_dark
-
-        # Apply pupil
-        for c in range(3):
-            iris_img[:, :, c] = iris_img[:, :, c] * (1.0 - pupil_mask) + 0.05 * pupil_mask
-
-        # Sclera (white of eye) outside iris
-        sclera_color = np.array([0.96, 0.96, 0.94], dtype=np.float32)
-        for c in range(3):
-            iris_img[:, :, c] = iris_img[:, :, c] * (1.0 - outside_iris) + sclera_color[c] * outside_iris
-
-        iris_img = np.clip(iris_img, 0.0, 1.0)
-
-        name = spec.get("name", "eye_iris")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="iris_detail",
-        )
-        tex.data = _array_to_png((iris_img * 255).astype(np.uint8))
-        tex.generated = True
-        return tex
-
-    # ── Hair Gradient ───────────────────────────────────────────
-
-    def generate_hair_gradient(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_hair_gradient(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a hair strand tip-to-root gradient texture.
 
         Creates a vertical gradient from tips (top) to roots (bottom),
@@ -666,27 +454,17 @@ class ProceduralTexturePipeline:
         Returns:
             ProceduralTexture with PNG bytes, texture_type="hair_gradient".
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         root_color = spec.get("root_color", (0.77, 0.64, 0.40))
         tip_color = spec.get("tip_color", (0.96, 0.90, 0.72))
         variation = spec.get("variation", 0.1)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
         # Vertical gradient: tips at top (y=0), roots at bottom (y=h)
         t = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, np.newaxis]
-        t = np.broadcast_to(t, (h, w))
-
-        root_rgb = np.array(root_color, dtype=np.float32)
-        tip_rgb = np.array(tip_color, dtype=np.float32)
-
-        # Linear interpolation tip→root
-        result = np.zeros((h, w, 3), dtype=np.float32)
-        for c in range(3):
-            result[:, :, c] = tip_rgb[c] + (root_rgb[c] - tip_rgb[c]) * t
+        root, tip = (np.array(c, dtype=np.float32) for c in (root_color, tip_color))
+        result = np.broadcast_to((tip + (root - tip) * t)[:, None], (h, w, 3)).copy()
 
         # Add Perlin noise for natural strand variation
         noise = _perlin_noise_2d((h, w), scale=15.0, octaves=4, seed=s)
@@ -699,22 +477,9 @@ class ProceduralTexturePipeline:
         result += (noise_3d * 2.0 - 1.0) * variation * 0.5
         result += (strand_3d * 2.0 - 1.0) * variation * 0.3
 
-        result = np.clip(result, 0.0, 1.0)
+        return _texture(spec, "hair_gradient", "hair_gradient", result)
 
-        name = spec.get("name", "hair_gradient")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="hair_gradient",
-        )
-        tex.data = _array_to_png((result * 255).astype(np.uint8))
-        tex.generated = True
-        return tex
-
-    # ── Fabric Normal ───────────────────────────────────────────
-
-    def generate_fabric_normal(self, spec: Optional[dict] = None) -> ProceduralTexture:
+    def generate_fabric_normal(self, spec: dict | None = None) -> ProceduralTexture:
         """Generate a fabric weave normal map for clothing.
 
         Creates procedural normal maps for various fabric types:
@@ -734,49 +499,26 @@ class ProceduralTexturePipeline:
         Returns:
             ProceduralTexture with PNG bytes, texture_type="normal".
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
         pattern = spec.get("pattern", "cotton_weave")
         strength = spec.get("strength", 0.3)
-        s = spec.get("seed", self.seed)
-        w = spec.get("width", self.resolution)
-        h = spec.get("height", self.resolution)
+        h, w, s = self._dimensions(spec)
 
-        if pattern == "cotton_weave":
-            height_map = self._fabric_cotton_weave(h, w, s)
-        elif pattern == "silk":
-            height_map = self._fabric_silk(h, w, s)
-        elif pattern == "denim":
-            height_map = self._fabric_denim(h, w, s)
-        elif pattern == "leather_grain":
-            height_map = self._fabric_leather(h, w, s)
-        elif pattern == "knit":
-            height_map = self._fabric_knit(h, w, s)
-        else:
-            # Default to cotton_weave for unknown patterns
-            height_map = self._fabric_cotton_weave(h, w, s)
-
-        normal_map = _height_to_normal(height_map, strength=strength)
-
-        name = spec.get("name", f"fabric_normal_{pattern}")
-        tex = ProceduralTexture(
-            name=name,
-            width=w,
-            height=h,
-            texture_type="normal",
-        )
-        tex.data = _array_to_png(normal_map)
-        tex.generated = True
-        return tex
-
-    # ── Fabric pattern generators ───────────────────────────────
+        generator = {
+            "silk": self._fabric_silk,
+            "denim": self._fabric_denim,
+            "leather_grain": self._fabric_leather,
+            "knit": self._fabric_knit,
+        }.get(pattern, self._fabric_cotton_weave)
+        normal = _height_to_normal(generator(h, w, s), strength)
+        return _texture(spec, f"fabric_normal_{pattern}", "normal", normal)
 
     def _fabric_cotton_weave(self, h: int, w: int, seed: int) -> np.ndarray:
         """Crosshatch weave pattern for cotton fabric."""
         x = np.linspace(0, 40, w, dtype=np.float32)
         y = np.linspace(0, 40, h, dtype=np.float32)
-        xx, yy = np.meshgrid(x, y)
+        xx, yy = np.meshgrid(x, y, sparse=True)
 
         # Horizontal threads
         h_thread = np.abs(np.sin(yy * np.pi))
@@ -804,7 +546,7 @@ class ProceduralTexturePipeline:
         """Diagonal twill weave for denim."""
         x = np.linspace(0, 40, w, dtype=np.float32)
         y = np.linspace(0, 40, h, dtype=np.float32)
-        xx, yy = np.meshgrid(x, y)
+        xx, yy = np.meshgrid(x, y, sparse=True)
 
         # Diagonal lines (twill)
         diagonal = np.sin((xx + yy) * np.pi * 0.5) * 0.5 + 0.5
@@ -828,7 +570,7 @@ class ProceduralTexturePipeline:
         """V-shaped rib pattern for knit fabric."""
         x = np.linspace(0, 30, w, dtype=np.float32)
         y = np.linspace(0, 30, h, dtype=np.float32)
-        xx, yy = np.meshgrid(x, y)
+        xx, yy = np.meshgrid(x, y, sparse=True)
 
         # V-rib pattern
         rib1 = np.abs(np.sin(yy * np.pi)) * 0.5
@@ -845,7 +587,7 @@ class ProceduralTexturePipeline:
 
     # ── Generate All ────────────────────────────────────────────
 
-    def generate_all(self, spec: Optional[dict] = None) -> dict[str, ProceduralTexture]:
+    def generate_all(self, spec: dict | None = None) -> dict[str, ProceduralTexture]:
         """Generate the complete texture set for a character spec.
 
         Args:
@@ -859,28 +601,14 @@ class ProceduralTexturePipeline:
             Keys: "skin_detail", "skin_normal", "sss_thickness",
                   "eye_iris", "hair_gradient", "fabric_normal"
         """
-        if spec is None:
-            spec = {}
+        spec = spec or {}
 
-        textures: dict[str, ProceduralTexture] = {}
-
-        textures["skin_detail"] = self.generate_skin_detail(
-            spec.get("skin_detail")
+        channels = (
+            "skin_detail",
+            "skin_normal",
+            "sss_thickness",
+            "eye_iris",
+            "hair_gradient",
+            "fabric_normal",
         )
-        textures["skin_normal"] = self.generate_skin_normal(
-            spec.get("skin_normal")
-        )
-        textures["sss_thickness"] = self.generate_sss_thickness(
-            spec.get("sss_thickness")
-        )
-        textures["eye_iris"] = self.generate_eye_iris(
-            spec.get("eye_iris")
-        )
-        textures["hair_gradient"] = self.generate_hair_gradient(
-            spec.get("hair_gradient")
-        )
-        textures["fabric_normal"] = self.generate_fabric_normal(
-            spec.get("fabric_normal")
-        )
-
-        return textures
+        return {key: getattr(self, f"generate_{key}")(spec.get(key)) for key in channels}

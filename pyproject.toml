@@ -42,6 +42,7 @@ blender = [
 ]
 dev = [
     "pytest>=7",
+    "hypothesis>=6.100,<7",
     "pytest-cov",
     "mypy",
     "ruff",
@@ -57,6 +58,7 @@ issues = "https://github.com/VolmarrShield/Hamr/issues"
 documentation = "https://github.com/VolmarrShield/Hamr#readme"
 
 [tool.setuptools.package-data]
+"hamr.scripts" = ["*.m", "*.metal"]
 "hamr.harness" = ["*.html"]
 "hamr.direct" = ["*.mm", "*.metal"]
 "hamr.production" = ["data/eye-catalog-v1.json", "data/eye-traces-v1.json"]

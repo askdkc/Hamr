@@ -27,6 +27,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from hamr.core.textures import hex_to_hsv as _hex_to_hsv
 from hamr.core.perf import (
     PerformanceBudget,
     PerformanceReport,
@@ -611,17 +612,6 @@ def _get_hair_color_config(spec: Any) -> dict | None:
         }
 
     return None
-
-
-def _hex_to_hsv(hex_color: str) -> tuple[float, float, float]:
-    """Convert hex color string to HSV tuple (0-1 range)."""
-    import colorsys
-
-    hex_color = hex_color.lstrip("#")
-    r = int(hex_color[:2], 16) / 255.0
-    g = int(hex_color[2:4], 16) / 255.0
-    b = int(hex_color[4:6], 16) / 255.0
-    return colorsys.rgb_to_hsv(r, g, b)
 
 
 def _iter_clothing_spec(clothing_spec):

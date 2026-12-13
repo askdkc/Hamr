@@ -49,6 +49,8 @@ logger.setLevel(logging.DEBUG)
 
 # FP-2: Canonical MB-Lab bone map consolidated in hamr.core.constants
 from hamr.core.constants import MB_LAB_BONE_MAP
+from hamr.core.textures import hex_to_hsv as _hex_to_hsv
+from hamr.export.vrm import map_bones, vrm_group
 
 # MB-Lab expression presets → shape key bindings (using actual MB-Lab expression names)
 # After finalize_character, shape keys use the "Expressions_" prefix
@@ -603,13 +605,6 @@ def _classify_material(mat_name: str) -> str | None:
     return None
 
 
-def _hex_to_hsv(hex_color: str) -> tuple[float, float, float]:
-    """Convert hex color to HSV (0-1 range)."""
-    hex_color = hex_color.lstrip("#")
-    r, g, b = int(hex_color[:2], 16) / 255, int(hex_color[2:4], 16) / 255, int(hex_color[4:], 16) / 255
-    return colorsys.rgb_to_hsv(r, g, b)
-
-
 def _tint_texture(bpy, mat_name: str, target_hsv: tuple, blend: float = 0.6) -> bool:
     """Tint a material's base color texture towards target HSV."""
     mat = bpy.data.materials.get(mat_name)
@@ -646,40 +641,9 @@ def _tint_texture(bpy, mat_name: str, target_hsv: tuple, blend: float = 0.6) -> 
 
 
 def _shift_image_hsv(bpy, image, target_hsv: tuple, blend: float) -> bool:
-    """Shift an image's pixels towards target HSV color."""
-    if image is None or not image.pixels:
-        return False
+    from hamr.scripts.tint import shift
 
-    h_target, s_target, v_target = target_hsv
-    pixels = list(image.pixels)
-    width, height = image.size
-
-    for y in range(height):
-        for x in range(width):
-            i = (y * width + x) * 4
-            r, g, b, a = pixels[i], pixels[i+1], pixels[i+2], pixels[i+3]
-
-            # Skip transparent or very dark pixels
-            if a < 0.01 or (r + g + b) < 0.03:
-                continue
-
-            h, s, v = colorsys.rgb_to_hsv(r, g, b)
-
-            # Shift hue and saturation, preserve value (brightness)
-            h = (h + h_target * blend) / (1 + blend) if blend > 0 else h
-            s = s * (1 - blend) + s_target * blend
-            v_keep = v  # preserve original brightness
-
-            r_new, g_new, b_new = colorsys.hsv_to_rgb(h % 1.0, min(s, 1.0), v_keep)
-
-            pixels[i] = r_new
-            pixels[i+1] = g_new
-            pixels[i+2] = b_new
-            # Alpha preserved
-
-    image.pixels = pixels
-    image.update()
-    return True
+    return shift(image, target_hsv, blend)
 
 
 def _apply_colors(bpy, spec: dict) -> None:
@@ -858,6 +822,13 @@ def _apply_height(bpy, spec: dict) -> None:
                 break
 
 
+def _rig_group(bpy, key):
+    for obj in bpy.data.objects:
+        if obj.type == "ARMATURE" and (group := vrm_group(obj, key)) is not None:
+            return obj, group
+    return None, None
+
+
 def _apply_vrm_humanoid(bpy, spec: dict, stub_result=None) -> None:
     """Configure VRM 1.0 humanoid bone mapping. D-008, D-009, D-017, D-018.
     
@@ -865,63 +836,15 @@ def _apply_vrm_humanoid(bpy, spec: dict, stub_result=None) -> None:
     the stub bone map is merged into the active bone map so that
     newly created stub bones are included in VRM mapping.
     """
-    armature = None
-    for obj in bpy.data.objects:
-        if obj.type == "ARMATURE":
-            armature = obj
-            break
-
-    if armature is None:
-        logger.warning("No armature found for VRM mapping")
+    armature, humanoid = _rig_group(bpy, "humanoid")
+    if humanoid is None:
+        logger.warning("No VRM humanoid found for mapping")
         return
-
-    vrm_ext = armature.vrm_addon_extension
-    # Compatibility fix for VRM addon API changes (vrm1 vs direct attributes)
-    if hasattr(vrm_ext, 'vrm1'):
-        humanoid = vrm_ext.vrm1.humanoid
-        human_bones = humanoid.human_bones
-    elif hasattr(vrm_ext, 'humanoid'):
-        human_bones = vrm_ext.humanoid.human_bones
-    else:
-        logger.warning("VRM addon extension not available or unknown structure. Available attrs: {}".format(dir(vrm_ext)))
-        return
-
-    # D-008: NEVER auto-map bones
-    human_bones.initial_automatic_bone_assignment = False
-    # D-009: Allow non-standard hierarchy
-    human_bones.filter_by_human_bone_hierarchy = False
-
-    # Select bone map based on base mesh type
-    bone_map = MB_LAB_BONE_MAP  # Default
-    base_type = spec.get("base_type", "mblab")
-    if base_type == "turbosquid":
-        bone_map = TURBOSQUID_BONE_MAP
-
-    # Allow spec overrides
-    spec_bones = spec.get("bones", {})
-    if spec_bones:
-        bone_map = {**bone_map, **spec_bones}
-
-    # Phase 12: Merge stub bone map for newly-created bones (jaw, eyes)
-    if stub_result is not None and hasattr(stub_result, "created_bones") and stub_result.created_bones:
-        from hamr.rigs.stub_bones import get_stub_bone_map
-        stub_map = get_stub_bone_map()
-        bone_map.update(stub_map)
-        logger.info(f"Merged {len(stub_map)} stub bone entries into VRM bone map")
-
-    # D-018: Use canonical API
-    bone_names_in_armature = set(b.name for b in armature.data.bones)
-    human_bone_dict = human_bones.human_bone_name_to_human_bone()
-    vrm_name_to_prop = {name.value: prop for name, prop in human_bone_dict.items()}
-
-    mapped = 0
-    for vrm_name, target in bone_map.items():
-        bone_prop = vrm_name_to_prop.get(vrm_name)
-        if bone_prop and target in bone_names_in_armature:
-            bone_prop.node.bone_name = target
-            mapped += 1
-
-    logger.info(f"VRM bone mapping: {mapped}/{len(bone_map)} bones mapped")
+    defaults = TURBOSQUID_BONE_MAP if spec.get("base_type") == "turbosquid" else MB_LAB_BONE_MAP
+    created = getattr(stub_result, "created_bones", {})
+    bone_map = {**defaults, **(spec.get("bones") or {}), **created}
+    mapped = map_bones(humanoid, bone_map, {b.name for b in armature.data.bones})
+    logger.info("VRM bone mapping: %d/%d bones mapped", mapped, len(bone_map))
 
     # Fixup
     try:
@@ -933,142 +856,120 @@ def _apply_vrm_humanoid(bpy, spec: dict, stub_result=None) -> None:
 
 def _apply_vrm_metadata(bpy, spec: dict) -> None:
     """Set VRM 1.0 metadata."""
-    for obj in bpy.data.objects:
-        if obj.type == "ARMATURE" and hasattr(obj, "vrm_addon_extension"):
-            vrm_ext = obj.vrm_addon_extension
-            if hasattr(vrm_ext, "vrm1"):
-                meta = vrm_ext.vrm1.meta
-            else:
-                logger.warning("VRM addon vrm1 not available for metadata")
-                break
+    _, meta = _rig_group(bpy, "meta")
+    if meta is None:
+        return
+    meta.name = spec.get("name", "Hamr Character")
+    meta.title = spec.get("name", "Hamr Character")
+    meta.version = spec.get("version", "1.0")
 
-            meta.name = spec.get("name", "Hamr Character")
-            meta.title = spec.get("name", "Hamr Character")
-            meta.version = spec.get("version", "1.0")
+    meta.authors.add()
+    meta.authors[0].name = spec.get("author", "Hamr Forge")
 
-            meta.authors.add()
-            meta.authors[0].name = spec.get("author", "Hamr Forge")
+    meta.license_type = "CC_BY_4_0"
+    meta.allow_excessive_violence = False
+    meta.allow_excessive_sexual_usage = True
+    meta.allow_political_usage = False
+    meta.allow_religious_usage = True
 
-            meta.license_type = "CC_BY_4_0"
-            meta.allow_excessive_violence = False
-            meta.allow_excessive_sexual_usage = True
-            meta.allow_political_usage = False
-            meta.allow_religious_usage = True
-
-            logger.info(f"VRM metadata set: {meta.name} by {meta.authors[0].name}")
-            break
+    logger.info(f"VRM metadata set: {meta.name} by {meta.authors[0].name}")
 
 
 def _apply_vrm_expressions(bpy, spec: dict) -> None:
     """Configure VRM 1.0 expressions. D-011, D-013."""
-    for obj in bpy.data.objects:
-        if obj.type == "ARMATURE" and hasattr(obj, "vrm_addon_extension"):
-            vrm_ext = obj.vrm_addon_extension
+    _, expressions = _rig_group(bpy, "expressions")
+    if expressions is None:
+        return
+    # Discover shape keys
+    shape_key_index = {}  # shape_key_name → mesh_name
+    for mesh_obj in bpy.data.objects:
+        if mesh_obj.type == "MESH" and mesh_obj.data.shape_keys:
+            for kb in mesh_obj.data.shape_keys.key_blocks:
+                shape_key_index[kb.name] = mesh_obj.name
 
-            # Discover shape keys
-            shape_key_index = {}  # shape_key_name → mesh_name
-            for mesh_obj in bpy.data.objects:
-                if mesh_obj.type == "MESH" and mesh_obj.data.shape_keys:
-                    for kb in mesh_obj.data.shape_keys.key_blocks:
-                        shape_key_index[kb.name] = mesh_obj.name
+    # Select expression map
+    expr_map = MB_LAB_EXPRESSION_MAP
+    base_type = spec.get("base_type", "mblab")
+    if base_type == "turbosquid":
+        expr_map = TURBOSQUID_EXPRESSION_MAP
 
-            # Select expression map
-            expr_map = MB_LAB_EXPRESSION_MAP
-            base_type = spec.get("base_type", "mblab")
-            if base_type == "turbosquid":
-                from hamr.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
-                expr_map = TURBOSQUID_EXPRESSION_MAP
+    # Allow spec overrides
+    spec_expr = spec.get("expression_map", {})
+    if spec_expr:
+        expr_map = {**expr_map, **spec_expr}
 
-            # Allow spec overrides
-            spec_expr = spec.get("expression_map", {})
-            if spec_expr:
-                expr_map = {**expr_map, **spec_expr}
+    preset = expressions.preset
+    expressions.initial_automatic_expression_assignment = False
 
-            # Compatibility for VRM addon versions
-            if hasattr(vrm_ext, 'vrm1'):
-                vrm1 = vrm_ext.vrm1
-            elif hasattr(vrm_ext, 'expressions'):
-                vrm1 = vrm_ext
-            else:
-                logger.warning("Could not locate VRM expressions property group")
-                break
+    mapped = 0
+    for preset_name, bindings in expr_map.items():
+        preset_expr = getattr(preset, preset_name, None)
+        if preset_expr is None:
+            continue
 
-            preset = vrm1.expressions.preset
-            vrm1.expressions.initial_automatic_expression_assignment = False
+        for binding in bindings:
+            sk_name = binding.get("shape_key", binding.get("name", ""))
+            weight = float(binding.get("weight", 1.0))
+            mesh_name = binding.get("mesh", shape_key_index.get(sk_name))
 
-            mapped = 0
-            for preset_name, bindings in expr_map.items():
-                preset_expr = getattr(preset, preset_name, None)
-                if preset_expr is None:
-                    continue
+            if not sk_name or not mesh_name:
+                continue
 
-                for binding in bindings:
-                    sk_name = binding.get("shape_key", binding.get("name", ""))
-                    weight = float(binding.get("weight", 1.0))
-                    mesh_name = binding.get("mesh", shape_key_index.get(sk_name))
+            bind = preset_expr.morph_target_binds.add()
+            bind.node.mesh_object_name = mesh_name
+            bind.index = sk_name  # D-013: shape key NAME, not number
+            bind.weight = weight
+            mapped += 1
 
-                    if not sk_name or not mesh_name:
-                        continue
-
-                    bind = preset_expr.morph_target_binds.add()
-                    bind.node.mesh_object_name = mesh_name
-                    bind.index = sk_name  # D-013: shape key NAME, not number
-                    bind.weight = weight
-                    mapped += 1
-
-            logger.info(f"VRM expressions: {mapped} bindings configured")
-            break
+    logger.info(f"VRM expressions: {mapped} bindings configured")
 
 
 def _apply_vrm_look_at(bpy, spec: dict) -> None:
     """Configure VRM 1.0 lookAt. MB-Lab has no eye bones → use expressionOnly."""
-    for obj in bpy.data.objects:
-        if obj.type == "ARMATURE" and hasattr(obj, "vrm_addon_extension"):
-            vrm_ext = obj.vrm_addon_extension
-            look_at = vrm_ext.vrm1.look_at
+    obj, look_at = _rig_group(bpy, "look_at")
+    if look_at is None:
+        return
+    # Check for eye bones — MB-Lab rigs lack them, so use expressionOnly
+    has_eye_bones = any(
+        bone.name in ("eye.L", "L_Eye", "Eye_L", "LeftEye",
+                      "eye.R", "R_Eye", "Eye_R", "RightEye")
+        for bone in obj.data.bones
+    )
 
-            # Check for eye bones — MB-Lab rigs lack them, so use expressionOnly
-            has_eye_bones = any(
-                bone.name in ("eye.L", "L_Eye", "Eye_L", "LeftEye",
-                              "eye.R", "R_Eye", "Eye_R", "RightEye")
-                for bone in obj.data.bones
+    if has_eye_bones:
+        # D-012: bone rotation mode when eye bones exist
+        look_at.type = "bone"
+
+        left_eye_pos = right_eye_pos = None
+        for bone in obj.data.bones:
+            if bone.name in ("eye.L", "L_Eye", "Eye_L", "LeftEye"):
+                left_eye_pos = bone.head_local
+            elif bone.name in ("eye.R", "R_Eye", "Eye_R", "RightEye"):
+                right_eye_pos = bone.head_local
+
+        if left_eye_pos and right_eye_pos:
+            center = (left_eye_pos + right_eye_pos) / 2
+            look_at.offset_from_head_bone = (
+                center[0],
+                center[1] - left_eye_pos[1],
+                center[2] - 0.06,
             )
+        else:
+            look_at.offset_from_head_bone = (0.0, 0.0, 0.06)
 
-            if has_eye_bones:
-                # D-012: bone rotation mode when eye bones exist
-                look_at.type = "bone"
+        logger.info("VRM lookAt configured: bone mode")
 
-                left_eye_pos = right_eye_pos = None
-                for bone in obj.data.bones:
-                    if bone.name in ("eye.L", "L_Eye", "Eye_L", "LeftEye"):
-                        left_eye_pos = bone.head_local
-                    elif bone.name in ("eye.R", "R_Eye", "Eye_R", "RightEye"):
-                        right_eye_pos = bone.head_local
+    else:
+        # No eye bones → expressionOnly mode (VRM 1.0 spec)
+        look_at.type = "expression"
+        logger.info("VRM lookAt configured: expression mode (no eye bones)")
 
-                if left_eye_pos and right_eye_pos:
-                    center = (left_eye_pos + right_eye_pos) / 2
-                    look_at.offset_from_head_bone = (
-                        center[0],
-                        center[1] - left_eye_pos[1],
-                        center[2] - 0.06,
-                    )
-                else:
-                    look_at.offset_from_head_bone = (0.0, 0.0, 0.06)
-
-                logger.info("VRM lookAt configured: bone mode")
-
-            else:
-                # No eye bones → expressionOnly mode (VRM 1.0 spec)
-                look_at.type = "expression"
-                logger.info("VRM lookAt configured: expression mode (no eye bones)")
-
-            # Range configuration
-            look_config = spec.get("look_at", {})
-            look_at.horizontal_inner = float(look_config.get("horizontal_inner_degrees", 15.0))
-            look_at.horizontal_outer = float(look_config.get("horizontal_outer_degrees", 15.0))
-            look_at.vertical_down = float(look_config.get("vertical_down_degrees", 10.0))
-            look_at.vertical_up = float(look_config.get("vertical_up_degrees", 10.0))
-            break
+    # Range configuration
+    look_config = spec.get("look_at", {})
+    look_at.horizontal_inner = float(look_config.get("horizontal_inner_degrees", 15.0))
+    look_at.horizontal_outer = float(look_config.get("horizontal_outer_degrees", 15.0))
+    look_at.vertical_down = float(look_config.get("vertical_down_degrees", 10.0))
+    look_at.vertical_up = float(look_config.get("vertical_up_degrees", 10.0))
 
 
 # ──────────────────────────────────────────────────────────────────────────────
