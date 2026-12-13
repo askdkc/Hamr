@@ -10,6 +10,7 @@ import re
 from importlib.resources import files
 from pathlib import Path
 
+from hamr.docs.production import agent_context
 from hamr.movie.project import fingerprint, read_json, sha256
 
 CATEGORIES = ("groom", "material", "garment")
@@ -234,6 +235,7 @@ def plan(brief: Path) -> dict:
     profiles = [profile(q) for q in data["research_profiles"]]
     return {
         "version": "astrally.surface-handoff/1",
+        "agent_context": agent_context(),
         "brief_sha256": fingerprint(data),
         "catalog_pins": PIN.copy(),
         "request": data["request"],

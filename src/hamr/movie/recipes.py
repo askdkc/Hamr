@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from hamr.docs.production import agent_context
+
 from .project import Blocking, Native, Project, Shot, fingerprint
 
 SOURCES = {
@@ -157,4 +159,10 @@ def prompts(project: Project, shot_id: str | None) -> dict[str, Any]:
     results = [compile_shot(project, s) for s in project.shots if shot_id in (None, s.id)]
     if not results:
         raise ValueError(f"Unknown shot: {shot_id}")
-    return {"version": 1, "title": project.title, "shots": results, "sha256": fingerprint(results)}
+    return {
+        "version": 1,
+        "title": project.title,
+        "shots": results,
+        "sha256": fingerprint(results),
+        "agent_context": agent_context(),
+    }

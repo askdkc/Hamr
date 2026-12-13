@@ -12,6 +12,7 @@ from PIL import Image
 from pydantic import Field
 
 from hamr.direct.shot import Asset, Recipe
+from hamr.docs.production import agent_context
 from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
 
 
@@ -76,6 +77,10 @@ def checked(lock: Path) -> Lock:
 
 
 def handoff(lock: Path, shot: str) -> dict:
+    return {**_target(lock, shot), "agent_context": agent_context()}
+
+
+def _target(lock: Path, shot: str) -> dict:
     state = checked(lock)
     for panel in state.board.panels:
         if panel.id == shot and panel.role == "shot":
@@ -93,7 +98,7 @@ def handoff(lock: Path, shot: str) -> dict:
 
 
 def check_recipe(recipe: Recipe, recipe_dir: Path, lock: Path, shot: str) -> dict:
-    target = handoff(lock, shot)
+    target = _target(lock, shot)
     if recipe.reference.resolve(recipe_dir) != Path(target["reference_path"]):
         raise ValueError("shot reference must be the selected locked board panel")
     if recipe.reference.sha256 != target["shot"]["image"]["sha256"]:

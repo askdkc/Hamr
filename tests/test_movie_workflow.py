@@ -353,6 +353,7 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     bundle = Path(cli("handoff", project, "reply")["path"])
     brief = read_json(bundle / "brief.json")
     assert brief["prompt"] == compiled["prompt"]
+    assert "astrally-cinematic-review" in brief["agent_context"]["skills"]
     assert brief["compiled"]["observations"] == [evidence]
     assert brief["review"] == decision
     edit = data["shots"][1]["recipe"]

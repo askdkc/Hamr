@@ -526,9 +526,14 @@ def main(*, prog: str = "astrally") -> int:
     # version
     subparsers.add_parser("version", help="Print version").set_defaults(func=cmd_version)
 
-    # docs generate
-    docs_parser = subparsers.add_parser("docs", help="Generate documentation")
+    from hamr.agent import register as register_agent
+    from hamr.docs.production import register as register_production_docs
+
+    register_agent(subparsers)
+
+    docs_parser = subparsers.add_parser("docs", help="Read production guides or generate docs")
     docs_sub = docs_parser.add_subparsers(dest="docs_command", help="Documentation commands")
+    register_production_docs(docs_sub)
     docs_gen = docs_sub.add_parser("generate", help="Generate all documentation files")
     docs_gen.add_argument("--output", "-o", default="docs", help="Output directory for generated docs")
     docs_gen.set_defaults(func=cmd_docs)

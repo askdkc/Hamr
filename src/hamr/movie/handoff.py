@@ -10,6 +10,8 @@ from typing import Any
 
 from PIL import Image
 
+from hamr.docs.production import agent_context
+
 from .assets import checked, write_json
 from .project import read_json, sha256
 from .workflow import Movie
@@ -22,13 +24,19 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
         raise ValueError("Handoff requires an accepted candidate")
     token = item["candidate"]
     target = movie.root / "handoffs" / token
+    context = agent_context()
     registry = movie.state.setdefault("handoffs", {})
     if token in registry:
         if target.is_symlink():
             raise ValueError("Unexpected handoff symlink")
         for name, digest in registry[token].items():
             checked(target / name, digest)
-        return {"path": str(target), "reused": True, "files": registry[token]}
+        return {
+            "path": str(target),
+            "reused": True,
+            "files": registry[token],
+            "agent_context": context,
+        }
     if target.exists():
         raise ValueError(f"Unregistered handoff: {target}")
     packet = read_json(movie.root / item["request"])
@@ -125,6 +133,7 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
                 "plate_frames": plates,
                 "review": item["review"],
                 "transport": "offline",
+                "agent_context": context,
                 "prompt": packet.get("compiled", {}).get(
                     "prompt", f"{character['canon']} {shot.direction}"
                 ),
@@ -134,4 +143,4 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
         folder.rename(target)
     registry[token] = files
     movie.save()
-    return {"path": str(target), "reused": False, "files": files}
+    return {"path": str(target), "reused": False, "files": files, "agent_context": context}

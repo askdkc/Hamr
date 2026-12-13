@@ -1,0 +1,60 @@
+"""Exercise the actual agent input and compare every body with its source."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from hamr.docs.production import agent_context
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "hamr.cli", *args], capture_output=True, text=True, timeout=20
+    )
+
+
+def test_agent_receives_every_skill_and_both_prompts() -> None:
+    expected = {
+        path.parent.name: path.read_text(encoding="utf-8")
+        for path in (ROOT / ".agents/skills").glob("*/SKILL.md")
+    }
+    task = "ウォークスルーを改善する"
+    receiver = "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"
+    run = cli("agent", "run", "--task", task, "--", sys.executable, "-c", receiver)
+    assert run.returncode == 0, run.stderr
+    payload = json.loads(run.stdout)
+    assert payload["task"] == task
+    context = payload["agent_context"]
+    assert context["skills"] == expected
+    assert context["prompts"] == (ROOT / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8")
+    assert context["instructions"] == (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert context == json.loads(cli("agent", "context").stdout)
+    assert context == json.loads(cli("world", "services").stdout)["agent_context"]
+
+
+def test_agent_exit_and_missing_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = cli(
+        "agent", "run", "--task", "test", "--", sys.executable, "-c", "raise SystemExit(7)"
+    )
+    assert result.returncode == 7
+    assert cli("agent", "run", "--task", "test").returncode == 2
+    monkeypatch.setattr("hamr.docs.production.production_root", lambda: tmp_path)
+    (tmp_path / "AGENTS.md").write_text("test")
+    with pytest.raises(FileNotFoundError, match="production skill"):
+        agent_context()
+
+
+def test_read_production_guides() -> None:
+    context = agent_context()
+    name = "astrally-cinematic-review"
+    assert json.loads(cli("--json", "docs", "skills").stdout) == list(context["skills"])
+    assert cli("docs", "skills", name).stdout == context["skills"][name]
+    assert cli("docs", "prompts").stdout == context["prompts"]
+    assert cli("docs", "skills", "../unknown").returncode == 2
