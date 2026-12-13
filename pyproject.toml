@@ -57,6 +57,7 @@ issues = "https://github.com/VolmarrShield/Hamr/issues"
 documentation = "https://github.com/VolmarrShield/Hamr#readme"
 
 [tool.setuptools.package-data]
+"hamr.harness" = ["*.html"]
 "hamr.direct" = ["*.mm", "*.metal"]
 "hamr.production" = ["data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
 "hamr.eyes" = ["data/*.json"]

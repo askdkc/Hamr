@@ -460,3 +460,8 @@ Support is always appreciated, but never required. Using, sharing, testing, cont
 Use [the Astrally creative world harness](docs/WorldHarness.md) for a shared
 3D scene, approval-pinned art direction, Metal shot rendering, selective
 rebuilds, and separate Astra/user reviews.
+
+Open a local [Astrally Studio light table](docs/AstrallyStudio.md) to audition
+lighting, compare frames with a wipe and hear the score against the edit.
+`astrally world studio new my-study` creates **Solstice**, an editable brass
+orrery with a two-shot camera move and a music-box score.

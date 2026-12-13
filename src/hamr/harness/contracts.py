@@ -10,6 +10,8 @@ from pydantic import Field, model_validator
 from hamr.direct.shot import Asset
 from hamr.movie.project import Name, Record, Text
 
+from .score import Score
+
 Coordinate = Annotated[float, Field(ge=-10000, le=10000, allow_inf_nan=False)]
 Unit = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 Positive = Annotated[float, Field(gt=0, le=1000, allow_inf_nan=False)]
@@ -17,25 +19,43 @@ Vec = Annotated[list[Coordinate], Field(min_length=3, max_length=3)]
 RGB = Annotated[list[Unit], Field(min_length=3, max_length=3)]
 
 
+class Mineral(Record):
+    """Two local pigments with a narrow luminous or reflective vein."""
+
+    shade: RGB
+    vein: RGB
+    scale: float = Field(default=3.0, gt=0, le=80, allow_inf_nan=False)
+    turbulence: float = Field(default=0.8, ge=0, le=6, allow_inf_nan=False)
+
+
 class Material(Record):
+    mineral: Mineral | None = None
     color: RGB | None = None
     catalog: Name | None = None
     albedo: Asset | None = None
     roughness: Unit = 0.55
     metal: Unit = 0.0
+    emission: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    coat: Unit = 0.0
+    transmission: Unit = 0.0
     texture_scale: Positive = 1.0
     bump_mm: Annotated[float, Field(ge=0, le=20, allow_inf_nan=False)] = 0.0
 
     @model_validator(mode="after")
-    def input_mode(self):
+    def input_mode(self) -> Material:
         if (self.color is None) == (self.catalog is None):
             raise ValueError("select a catalog material or a linear base color")
+        if self.mineral and (self.catalog or self.albedo):
+            raise ValueError("mineral requires a solid base color without an albedo image")
         if self.catalog and (
             self.albedo
             or self.texture_scale != 1
             or self.bump_mm
             or self.roughness != 0.55
             or self.metal
+            or self.emission
+            or self.coat
+            or self.transmission
         ):
             raise ValueError("simple PBR controls do not apply to an atlas material")
         return self
@@ -52,13 +72,18 @@ class Model(Record):
     wind: Annotated[float, Field(ge=0, le=2, allow_inf_nan=False)] = 0.0
     wind_mode: Literal["translate", "flutter"] = "translate"
     velocity_m_s: Vec = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    spin_degrees_s: Vec = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    bevel_mm: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    smooth: bool = False
 
     @model_validator(mode="after")
-    def mesh_input(self):
+    def mesh_input(self) -> Model:
         if self.wind_mode == "flutter" and (self.geometry != "sheet" or not self.wind):
             raise ValueError("flutter needs a wind-coupled sheet")
         if (self.mesh is not None) != (self.geometry == "mesh"):
             raise ValueError("mesh geometry requires exactly one pinned mesh asset")
+        if "smooth" not in self.model_fields_set:
+            self.smooth = self.geometry == "sphere" or self.wind_mode == "flutter"
         return self
 
 
@@ -71,7 +96,7 @@ class Light(Record):
     size: Positive = 2.0
 
     @model_validator(mode="after")
-    def distance(self):
+    def distance(self) -> Light:
         if math.dist(self.position, self.target) < 0.0001:
             raise ValueError("light target equals position")
         if self.kind == "sun" and self.size > 90:
@@ -86,9 +111,14 @@ class Camera(Record):
     target_end: Vec | None = None
     lens_mm: Annotated[float, Field(ge=14, le=250, allow_inf_nan=False)] = 50.0
     f_stop: Annotated[float, Field(ge=0, le=40, allow_inf_nan=False)] = 0.0
+    focus_m: Positive | None = None
+    end_focus_m: Positive | None = None
+    ease: bool = False
 
     @model_validator(mode="after")
-    def endpoints(self):
+    def endpoints(self) -> Camera:
+        if not self.f_stop and (self.focus_m is not None or self.end_focus_m is not None):
+            raise ValueError("focus distances require a positive f_stop")
         # A straight motion from offset a to b must never cross its look point.
         a = [x - y for x, y in zip(self.position, self.target, strict=True)]
         b = [
@@ -113,7 +143,7 @@ class Wind(Record):
     intensity: Unit = 1.0
 
     @model_validator(mode="after")
-    def envelope(self):
+    def envelope(self) -> Wind:
         if not self.start < self.peak < self.end or math.hypot(*self.direction) < 1e-5:
             raise ValueError("wind needs a direction and ordered start, peak and end frames")
         return self
@@ -128,6 +158,13 @@ class Shot(Record):
     intent: Text
 
 
+class Finish(Record):
+    exposure: float = Field(default=0.0, ge=-32, le=32, allow_inf_nan=False)
+    bloom: Unit = 0.0
+    contrast: bool = False
+    denoise: bool = False
+
+
 class World(Record):
     version: Literal["astrally.world/1"]
     brief: Text
@@ -137,9 +174,11 @@ class World(Record):
     width: int = Field(default=768, ge=64, le=1920, multiple_of=2)
     height: int = Field(default=432, ge=64, le=1080, multiple_of=2)
     samples: int = Field(default=24, ge=1, le=256)
+    finish: Finish = Field(default_factory=Finish)
     sky: RGB = Field(default_factory=lambda: [0.11, 0.16, 0.26])
     sky_power: Annotated[float, Field(ge=0, le=10, allow_inf_nan=False)] = 0.3
     wind: Wind | None = None
+    score: Score | None = None
     materials: dict[Name, Material] = Field(min_length=1, max_length=96)
     models: dict[Name, Model] = Field(min_length=1, max_length=128)
     lights: dict[Name, Light] = Field(min_length=1, max_length=12)
@@ -147,7 +186,7 @@ class World(Record):
     shots: dict[Name, Shot] = Field(min_length=1, max_length=24)
 
     @model_validator(mode="after")
-    def dependencies(self):
+    def dependencies(self) -> World:
         if self.models.keys() & self.lights.keys():
             raise ValueError("scene object and light names must be disjoint")
         for m in self.models.values():
@@ -167,9 +206,11 @@ class World(Record):
             end = s.end
         if self.wind and self.wind.end >= end:
             raise ValueError("wind ends outside the world clock")
+        if self.score:
+            self.score.check_duration(end)
         if end * self.width * self.height > 160_000_000:
             raise ValueError("world exceeds the local frame/pixel budget")
         return self
 
-    def timeline(self):
+    def timeline(self) -> list[tuple[str, Shot]]:
         return sorted(self.shots.items(), key=lambda row: row[1].start)

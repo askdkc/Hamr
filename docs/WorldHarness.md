@@ -5,6 +5,10 @@ clock and common artifacts. `astrally world services` distinguishes services
 composed in a scene from standalone craft tools. This workflow does not submit
 work to another AI or service.
 
+For lighting studies on an existing world, see [Astrally Studio](AstrallyStudio.md).
+Its local light table, score, film and editable project archive are technical
+previews. Keep the production board and review process below for final work.
+
 ## 1. Astra makes the artboard; the user gives GO
 
 Astra reads the request and creates artwork for character, environment, lights,

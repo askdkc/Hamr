@@ -186,6 +186,7 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
     light = {n: lamp.model_dump() for n, lamp in world.lights.items()}
     wind = world.wind.model_dump() if world.wind else None
     base = dict(
+        finish=world.finish.model_dump(),
         sky=world.sky,
         sky_power=world.sky_power,
         seed=world.seed,
@@ -235,10 +236,14 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
         end=movie_n,
     )
     blob["world_key"] = fingerprint(["world/1", blob, optics, tools])
+    # Sound direction changes invalidate the cut, preserving the scene and shot cache.
+    blob["score"] = world.score.model_dump() if world.score else None
     picture_keys = [s["key"] for s in shots]
     audio_key = fingerprint(
         [
-            "sound/1",
+            "sound/2",
+            blob["score"],
+            code(HERE / "score.py") if world.score else None,
             wind,
             world.seed,
             world.fps,
@@ -401,6 +406,15 @@ def _sound(path, w):
     shift = np.interp(t - 0.008, t, ambience, left=0)
     fade = np.minimum(1, np.minimum(t, (n - 1) / RATE - t) * 22)
     rgb = np.stack([ambience, 0.79 * ambience + 0.21 * shift], axis=1) * fade[:, None]
+    if w.get("score") is not None:
+        from . import score
+
+        music = score.render(score.Score.model_validate(w["score"]), w["end"], w["fps"], w["seed"])
+        if music.shape != rgb.shape or not np.isfinite(music).all():
+            raise ValueError("invalid score clock or samples")
+        rgb = music + 0.26 * rgb if w["wind"] else music
+        if np.max(np.abs(rgb)) > 1:
+            raise ValueError("reduce the score gain to prevent clipping")
     with wave.open(str(path), "wb") as out:
         out.setparams((2, 2, RATE, n, "NONE", "not compressed"))
         out.writeframes(np.rint(np.clip(rgb, -1, 1) * 32767).astype("<i2").tobytes())

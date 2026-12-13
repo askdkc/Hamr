@@ -8,6 +8,12 @@ SERVICES = (
         "Astra boards with one shot panel per shot and user GO",
     ),
     (
+        "light-table",
+        "in-world",
+        "world studio new, proof, take, verify, pack, schema",
+        "Compare lighting directions at shared frame times and develop one editable technical cut",
+    ),
+    (
         "geometry",
         "in-world",
         "world models",
@@ -30,19 +36,19 @@ SERVICES = (
         "camera",
         "in-world",
         "world cameras + shots",
-        "Lens, focus, camera tracks and an absolute edit timeline",
+        "Lens, eased camera tracks, rack focus and an absolute edit timeline",
     ),
     (
         "motion",
         "in-world",
         "world models + wind",
-        "Object translation and pinned sheet flutter driven by one gust",
+        "Absolute spin, translation and gust-driven sheet flutter",
     ),
     (
         "sound",
         "in-world",
         "world render master",
-        "Original gust-modulated 48 kHz PCM aligned with shot boundaries",
+        "Gust ambience and editable frame-scored music on a continuous 48 kHz clock",
     ),
     (
         "render",

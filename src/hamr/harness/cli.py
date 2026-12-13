@@ -14,7 +14,11 @@ from .services import capabilities
 
 def main(args):
     try:
-        if args.op == "services":
+        if args.op == "studio":
+            from .studio import command
+
+            data = command(args)
+        elif args.op == "services":
             data = capabilities()
         elif args.op == "schema":
             data = {
@@ -64,6 +68,25 @@ def main(args):
 def register(sub):
     p = sub.add_parser("world", help="Compose editable 3D worlds and verified shots from one brief")
     ops = p.add_subparsers(dest="op", required=True)
+    studio = ops.add_parser("studio", help="Light table, musical direction and screening")
+    stages = studio.add_subparsers(dest="stage", required=True)
+    for step in ("new", "proof", "take", "verify", "pack", "schema"):
+        cmd = stages.add_parser(step)
+        cmd.set_defaults(func=main)
+        if step == "schema":
+            continue
+        if step == "pack":
+            cmd.add_argument("table", type=Path)
+            cmd.add_argument("take", type=Path)
+        if step == "proof":
+            cmd.add_argument("world", type=Path)
+            cmd.add_argument("directions", type=Path)
+        if step == "take":
+            cmd.add_argument("table", type=Path)
+            selection = cmd.add_mutually_exclusive_group(required=True)
+            selection.add_argument("--look", help="Name from this table")
+            selection.add_argument("--choice", type=Path, help="Selection exported by this table")
+        cmd.add_argument("out", type=Path)
     for name in ("schema", "services", "go", "plan", "run", "verify", "review"):
         s = ops.add_parser(name)
         s.set_defaults(func=main)
