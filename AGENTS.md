@@ -30,6 +30,12 @@ specialist. Use [the bundled tools](docs/WorldHarness.md#blender-tools) on saved
 copies. Keep the artwork, fit, source comparison and independent review rules
 in force. Treat a tool result as evidence for its specific check only.
 
+## Japanese frame-by-frame animation
+
+For Japanese-style frame-by-frame animation, use the
+[JAPANIMATION WORKFLOW skill](.agents/skills/japanimation-workflow/SKILL.md)
+and its [production workflow](docs/JAPANIMATION-WORKFLOW.md).
+
 ## Highest priority — artwork comes first
 
 For every new production or design revision, first inventory the cast and all
