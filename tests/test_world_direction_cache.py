@@ -96,7 +96,12 @@ def test_shared_material_invalidates_all_users(tmp_path: Path, terrace: Data) ->
 
 @pytest.mark.parametrize(
     ("camera", "field", "value"),
-    [("wide", "ease", True), ("close", "focus_m", 3.8), ("close", "end_focus_m", 4.2)],
+    [
+        ("wide", "ease", True),
+        ("close", "focus_m", 3.8),
+        ("close", "end_focus_m", 4.2),
+        ("wide", "end_lens_mm", 72),
+    ],
 )
 def test_camera_only_affects_its_shot(
     tmp_path: Path, terrace: Data, camera: str, field: str, value: object

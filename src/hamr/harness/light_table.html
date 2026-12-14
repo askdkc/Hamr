@@ -165,7 +165,9 @@ function missing(){$("notice").hidden=false}
 for(const id of ["hero","film","other","screenStrip"])$(id).onerror=missing;
 let activeShot;
 function showCamera(s,f){
- text("time",code(f));text("lens",s.lens+" mm"+(s.stop?"   ƒ/"+s.stop:""));
+ const lens=data.looks[look].lenses?.[s.id]??s.zoom??s.lens;
+ const mm=Array.isArray(lens)?lens[f-s.start]:lens;
+ text("time",code(f));text("lens",mm+" mm"+(s.stop?"   ƒ/"+s.stop:""));
  if(activeShot===s)return;
  activeShot=s;
  text("shotNote",s.intent);

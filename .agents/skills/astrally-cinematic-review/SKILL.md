@@ -13,11 +13,14 @@ inspect existing evidence alone does not start a production or render.
 
 Read the project's `SOUL.md` first when present. Record the intended look,
 the detail the viewer follows, delivery dimensions, cadence, duration and
-a cap of two or three substantive repairs. Use the smaller budget if specified.
+a cap of two or three substantive blind still review repairs. Use the smaller
+budget if specified. This cap leaves early direction trials and the mandatory
+original and character matching loops independent. A failed comparison stays
+open until repaired. Never use a new draft to reset the blind review budget.
 
 - **New film.** Follow the [image board](../astrally-image-board/SKILL.md).
-  After the required board GO, run a cheap timed camera preview with simple
-  geometry and rough sound. Set the route, framing and tempo before detailing.
+  After board GO and required asset checks, run a complete low-cost preview
+  with rough sound, effects and every frame at delivery cadence. Set the route, framing and tempo before detailing.
 - **Existing cut.** Start from the actual first cut and an editable copy.
   Preserve the theme, composition, lens, camera path, cut points and tempo
   unless the director requests changes. Reuse the existing timed preview.
@@ -31,6 +34,23 @@ activity, and test natural light, contact, atmospheric depth, reflection,
 refraction, focus and shutter blur. Keep the approved style for anime and
 other stylized films. Use [the original art](../../../docs/CharacterFidelity.md)
 to judge their shapes, depth and material response.
+
+## Review incoming direction
+
+Play the decoded draft with sound. Use [timed notes](../../../docs/WorldHarness.md#review-a-timed-draft)
+to locate each issue and what must survive. Test transitions across the cut.
+Step through moving details separately from the background to catch mismatched
+animation rates. Reconcile notes before the next costly pass and compare
+alternates against the same cut. Keep all such notes out of the blind brief.
+
+## Review the camera move in the timed preview
+
+Follow the [camera and depth review](../../../docs/WorldHarness.md#camera-motion-and-depth)
+for pans, zooms and camera travel. Track a foreground edge, the subject and
+a background landmark. Check the reveal, parallax, focus, light and contact
+at speed and through each crossing. Record the exact frames of any slipping
+layer, clipped edge or unintended overlap. Repair the cause and replay the
+whole move. Keep this motion check separate from the blind still review.
 
 ## Before the full render
 
@@ -50,7 +70,7 @@ to judge their shapes, depth and material response.
    camera and timing, then obtain a new blind review of the matched stills.
    Keep each round's frame IDs, verdict, observations, edits and recheck.
    Count each substantive revision once. Do not reset the cap after a failure.
-4. A pass ends refinement immediately. If review is unavailable, evidence
+4. A pass ends still refinement for that revision. If review is unavailable, evidence
    is inconclusive or the last allowed repair still fails, hold the final
    render. Preserve the best scene, preview, open issues and next correction.
    Never invent an independent verdict or use a technical check as one.

@@ -138,7 +138,10 @@ astrally world schema
   rotations around shared pivots. Gear contact and gravitational physics are
   outside this model.
 - A camera with a positive `f_stop` accepts `focus_m` and `end_focus_m`.
-  `ease: true` uses quintic interpolation on position, aim and focus. Shot
+  For [pans and optical zooms](WorldHarness.md#camera-motion-and-depth),
+  set `target_end` and `end_lens_mm` as needed. The lens readout follows the
+  edit frame. `ease: true` uses quintic interpolation on position, aim,
+  focal length and focus. Shot
   endpoints land on the first and last visible frames. A shot starting at 36
   begins at Blender frame 37 because the world clock starts at zero.
 - The optional `score` contains up to 96 notes on that same clock. A note like

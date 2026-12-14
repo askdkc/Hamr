@@ -1,4 +1,11 @@
 # Astrally: one editable world
+
+**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
+
+Apply the [production credo](../SOUL.md#astrallys-production-credo) at every
+stage. A passing score still requires visual inspection. One defect triggers
+a [whole-model inspection](#whole-model-inspection).
+
 After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
 during model generation. Inspect the generated Metal lighting study for
 each character and object before accepting the shaded model.
@@ -22,6 +29,106 @@ For production films, apply the [mandatory cinematic review](../.agents/skills/a
 from planning through playback. After board GO, use a cheap timed preview and
 review representative stills before spending the full render budget. Keep the
 review log outside the sealed world. The CLI does not attest to a blind review.
+
+## Whole-model inspection
+
+This review applies to every production, including standalone assets and
+original work without a reference video. Start it on the first observed
+defect, regardless of who found it. Resume open findings before new work.
+
+1. **Reproduce the failure.** Keep the failing revision and record the object,
+   view, pose or frame, expected result and observed damage. Describe the
+   condition that produced it in terms that also apply elsewhere. Check that
+   the proposed test detects the known failure on the old revision. If it
+   misses, improve the test before trusting a clean result.
+2. **Establish coverage independently.** Inventory the whole assembly from
+   the saved source. Trace the operation, data and assumptions to every user.
+   Include mirrored and repeated parts, disconnected pieces, interiors,
+   seams, attachments, variants and downstream shots. Inspect both the
+   editable source and evaluated output. Search for the same symptom even
+   where a different implementation could produce it. Never use the suspect
+   selection itself to define everything that should have been selected.
+3. **Check every candidate.** Run a repeatable check across the full set
+   where possible. Inspect the rest directly, including occluded areas with
+   other layers isolated. Exercise relevant poses, transitions and viewing
+   conditions. Record each finding and the evidence for intentional exceptions.
+   A spot check leaves the rest unverified. If a different cause appears,
+   open a separate finding and repeat this process for it.
+4. **Repair and repeat.** Correct the shared source where applicable and
+   repair confirmed individual cases. Preserve intended differences. Rebuild
+   affected outputs, reopen a fresh revision and repeat the same full search.
+   Compare the original failure, every other occurrence and previously good
+   areas. Repeat all required views and motion checks on that revision. Keep
+   the test or visual comparison for future revisions.
+5. **Close only with evidence.** Reconcile the inventory against checked
+   items. Every candidate needs a result. Unresolved defects, missing checks
+   and regressions keep the step open. Record the next action and resume there
+   after any interruption. Technical checks and visual review remain separate.
+
+Keep one record per cause alongside the existing review evidence, outside
+locked inputs. Link a list of IDs or a scan report for large sets.
+
+| Record | What to retain |
+| --- | --- |
+| Failure | Revision, location, expected and observed result, failing evidence |
+| Cause and test | Suspected or confirmed mechanism, how the test reproduced it |
+| Coverage | Inventory source, candidates, checked IDs, findings, justified exceptions and unchecked IDs |
+| Repair | Shared edit, affected outputs and new revision |
+| Recheck | Before and after evidence, protected results, visual findings, open items and next action |
+
+For instance, if an attachment separates under motion, inspect every user
+of the binding method, including hidden and mirrored attachments. Test the
+same motion and its extremes on each. If a shared material loses detail
+under grazing light, review its users and overrides under that lighting
+and the shot lighting. Preserve intentional differences in finish.
+
+## Camera motion and depth
+
+Before animating, name a near edge, the subject detail to follow and a distant
+landmark. Specify what the move reveals, when it happens and the intended
+end framing. Use the approved artwork and the actual shot clock. Apply this
+review to native, Blender, browser and composited shots alike.
+
+In the Blender world, a camera entry can combine travel, pan and optical zoom.
+
+```json
+{
+  "position": [2.45, -6.5, 2.15],
+  "position_end": [1.05, -6.2, 1.86],
+  "target": [-0.52, 0.35, 0.96],
+  "target_end": [0.05, 0.52, 1.04],
+  "lens_mm": 44,
+  "end_lens_mm": 60,
+  "f_stop": 6.3,
+  "ease": true
+}
+```
+
+- For a pan, hold position and move the aim with `target_end`. The target
+  moves along a straight line, so angular speed can vary. For a pure zoom,
+  hold position and aim and change focal length. Both depths magnify together.
+  Omit `end_lens_mm` to keep a fixed lens. Both lens values accept 14–250 mm.
+- Move the camera with `position_end` when depth should change. During lateral
+  travel, nearby objects shift more than distant ones relative to the camera's
+  rotation. Set both endpoints deliberately when tracking a subject.
+  `ease` applies the same smooth start and stop to position, target, focal
+  length and focus. With a positive `f_stop`, focus follows target distance
+  unless directed with `focus_m` or `end_focus_m`.
+- Render from one perspective camera. Separate passes need matching view and
+  projection matrices, timing, lens distortion, shutter and display transform.
+  Provide depth for translated layers and enough image beyond the edges for
+  reveals. Check matte edges over light and dark areas. Match light direction,
+  contact shadows, reflections, grain, atmospheric depth and defocus.
+- Watch the timed preview at delivery speed. Step through acceleration,
+  crossings, maximum zoom, settling and both sides of the cut. Check the
+  three landmarks for jumps, unwanted tangencies, sliding and edge gaps.
+  Inspect the background exposed behind the subject. Log frame ranges and
+  intended occlusions. Recheck the whole move after each repair.
+- The Cycles worker checks the reopened camera against each requested frame
+  and records `lens_mm` and the row-major `world_to_clip` matrix in
+  `device.json`. Apply it to a world point [x, y, z, 1] and divide by clip
+  w to inspect projection. These values cannot establish visibility, subject
+  readability or a convincing composite. Keep the visual review separate.
 
 ## Step comparison
 
@@ -60,10 +167,35 @@ For production supply the actual `--go` file in place of `--technical`.
 A score below 0.95 triggers automatic diagnosis and rerendering. The loop
 estimates brightness and color error, the center of the difference and image
 translation. It projects model origins into the failing camera and tries edits
-to the corresponding model, material, light, sky, exposure or camera. It keeps
-the revision that reached the latest shot, then favors the highest minimum
-score there. Mean score only breaks ties. Failed probes return to the best
-revision. If individual edits stall, it tries combined changes.
+to the corresponding model, material, light, sky, exposure or camera. Each trial
+starts from the best editable revision. Earlier shots must still pass before
+a later shot can become the next repair target. The assembled master is a
+separate final comparison, even when its largest error is near the start.
+Studio proof stills follow edit order within each shot.
+
+### Keep progress across long repairs
+
+Within a comparison, reject any trial that drops a previously passing frame
+below 0.95. Among the remaining trials prefer the highest minimum score, then
+more passing frames, then the higher mean. The comparison still requires every
+frame to pass. After eight consecutive rejected probes, alternate two-layer
+edits with the remaining single edits. A new best revision resets that count.
+After the single edits run out, keep trying combined edits. Eight controls
+when the search widens. There is no limit on repair attempts.
+
+Read `decision`, `lost_frames` (absolute edit frames) and `rejected` in each
+`repair.json`. The journal also records the latest decision in `last`.
+For example, a change from [0.95, 0.70] to [0.94, 0.92] loses the first
+frame despite improving the minimum. The next trial uses the earlier revision.
+
+Inspect the actual original, capture and difference at the weakest frame
+and any lost frames. Check the wide composition, a close detail and the
+motion through the cut. Record the defect, its editable cause and what the
+next trial should preserve alongside the evidence. If the same defect persists
+through different probes, inspect the underlying model, camera registration
+or animation. Rebuild the responsible layer in a new source revision when
+parameter edits cannot express the change. Keep the original and edit clock
+fixed. A numerical improvement cannot resolve a visual veto.
 
 The source stays intact. Each attempted world is a new JSON beside it.
 Inspect `repair.json` beside each failed comparison, and the final result's
@@ -193,6 +325,56 @@ The technical sample is deliberately not an artboard-approved film. The two
 shots exercise the shared scene; only the wide camera uses the fluttering
 banner. The second shot deliberately excludes it so the wind revision can
 demonstrate shot reuse. Blender/Cycles Metal requires GPU access on the Mac.
+
+### Review a timed draft
+
+Follow [the directing loop](../SOUL.md#direct-the-revision) after the required
+approvals. Watch an inexpensive complete edit with sound before investing in
+fine detail. Use the current world and its local preview. Keep feedback beside
+the editable sources, outside the sealed run. The commands below use FFprobe.
+
+```sh
+astrally world cues my-world.json --preview draft-01.mp4 --new-notes draft-01.json
+```
+
+Keep the generated version and SHA-256 values. Replace the empty `notes` object
+with entries like this one for a cut at frame 36. Give each note a short ID
+starting with a lowercase letter. Record what you saw, what to change and
+what to protect. Use absolute zero-based frames with the end excluded. The
+optional box uses the same coordinates as `beat.region`. Omit it for sound.
+
+```json
+{
+  "rim": {
+    "start": 32, "end": 40, "region": [0.1, 0.25, 0.45, 0.8],
+    "change": "The rim disappears into the sun. Keep its edge visible through the pan.",
+    "preserve": "Keep the focus pull and the bell on frame 36."
+  }
+}
+```
+
+```sh
+astrally world cues my-world.json --preview draft-01.mp4 --notes draft-01.json
+```
+
+At 24 fps the first shot receives edit frames `[32,36)` and the incoming shot
+receives `[36,40)`, local frames `[0,4)` and samples `[72000,80000)` on the
+48 kHz edit clock. Listen to the sound in context. `has_audio` only reports
+stream presence. Check sync, the actual mix and motion by playing the file.
+
+A smaller preview must retain the aspect, orientation and complete edit clock.
+The tool checks decoded timestamps and duration. Verify visually that this
+preview belongs to this edit before creating notes. Changed world or preview
+bytes require a fresh note file. Existing notes are never overwritten.
+Feedback guides the editor and grants no approval.
+
+Before the next costly render, record the chosen response to each note in the
+directing thread. Try a competing fix in its own revision at the same frames.
+Update the editable source, inspect [other affected shots](#whole-model-inspection)
+and [recheck the entire step](#step-comparison) when matching an original.
+Play the result through the cut with handles. Record the old note ID, new
+take, evidence and remaining issues. Re-anchor unresolved notes on the new
+preview, especially after a retime. Keep these records out of blind review.
 
 ## 3. Astra and the user review the actual CG against step 1
 

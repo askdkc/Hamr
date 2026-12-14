@@ -5,6 +5,13 @@ description: Direct Astra-led 3D production in Astrally. Use to turn reference i
 
 # Astra CG production
 
+**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
+
+Follow [Astrally’s production credo](../../../SOUL.md#astrallys-production-credo)
+through every revision. Inspect the saved work yourself, investigate each
+defect across the whole model and keep working if a visible flaw survives a
+passing score.
+
 ## Highest priority — artwork comes first
 
 For every new production or design revision, first inventory the cast and all
@@ -18,6 +25,17 @@ eye shape, nose shape and mouth shape. Use a non-explicit stylized mannequin
 for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](../../../docs/ImageBoard.md).
+
+## Whole-model inspection after any defect
+
+At every stage, treat one defect as a reason to check the entire model.
+Follow the [whole-model inspection](../../../docs/WorldHarness.md#whole-model-inspection).
+Prove the check catches the original defect. Inventory candidates independently
+of the suspect operation, trace all uses and inspect hidden and previously
+passing areas. Repair the shared cause and all confirmed cases. Reopen a fresh
+revision and repeat the search and regression checks. Carry each cause,
+coverage, evidence and unresolved item into the next handoff. Missing coverage
+or a remaining defect blocks completion even when scores pass.
 
 ## Mandatory character reconstruction loop
 
@@ -49,6 +67,15 @@ For a new production brief, start with [Astra’s image-board workflow](../astra
 ## Match the artwork on every character revision
 
 Use the [character review](../../../docs/CharacterFidelity.md#each-revision) for the initial fit and each repair. For matching artwork, run [`astrally board overlay`](../../../docs/ImageBoard.md#compare-a-transparent-subject) with a registered transparent subject pass. Sweep 0–100%, check CG alone, then compare the art, previous take and revision side by side. Repair the responsible 3D layer. Inspect protected details from another angle and through motion before keeping the change. Carry the remaining issues and the best editable take forward. The [singer study](../../../docs/CharacterFidelity.md#singer-study) records project-specific choices and open repairs.
+
+## Direct the current cut
+
+Use [the directing loop](../../../SOUL.md#direct-the-revision) from the production
+handoff (`agent_context.soul`). Mark the source moment behind each chosen beat,
+the visual or sound connection to the next shot and what must survive a change.
+After the required gates, watch a complete draft with effects and a rough mix.
+Keep one current cut. Test alternatives separately at matching times. Record
+the choice and update the editable scene, sound and cut before rechecking.
 
 ## Route to the requested production, not the benchmark
 

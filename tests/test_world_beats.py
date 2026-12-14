@@ -127,3 +127,129 @@ def test_local_24_in_60_holds_under_continuous_background(tmp_path: Path) -> Non
     rows[-1]["end"] = 11
     with pytest.raises(ValueError, match="incomplete"):
         direction.region_holds(movie, dict(shots=rows), 64, 64)
+
+
+def make_preview(path: Path, size: str = "160x90", rate: int = 12, frames: int = 24) -> None:
+    if not all(shutil.which(app) for app in ("ffmpeg", "ffprobe")):
+        pytest.skip("requires FFmpeg")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c=blue:s={size}:r={rate}",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=sample_rate=48000:duration=2",
+            "-frames:v",
+            str(frames),
+            "-c:v",
+            "libx264",
+            str(path),
+        ],
+        check=True,
+        timeout=20,
+    )
+
+
+def test_timed_feedback_on_one_cut(
+    tmp_path: Path, directed: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "world.json"
+    clip = tmp_path / "draft.mp4"
+    notes = tmp_path / "notes.json"
+    runner.write(source, directed)
+    make_preview(clip)
+    original = source.read_bytes(), clip.read_bytes()
+    parser = argparse.ArgumentParser()
+    cli.register(parser.add_subparsers())
+
+    def run(*args: str, error: str | None = None) -> dict[str, Any]:
+        command = parser.parse_args(["world", "cues", str(source), *args])
+        status = command.func(command)
+        log = capsys.readouterr()
+        if error:
+            assert status == 2 and error in log.err
+            return {}
+        assert status == 0, log.err
+        return json.loads(log.out)
+
+    run("--new-notes", str(notes), error="require --preview")
+    assert not notes.exists()
+    new = ["--preview", str(clip), "--new-notes", str(notes)]
+    check = ["--preview", str(clip), "--notes", str(notes)]
+    draft = run(*new)
+    assert draft["preview"]["has_audio"]
+    document = read_json(notes)
+    assert document["notes"] == {}
+    document["notes"] = {
+        "edge": dict(
+            start=11, end=14, region=[0.1, 0.3, 0.7, 0.8], change="輪郭を戻す", preserve="鐘の位置"
+        ),
+        "tail": dict(start=12, end=24, change="Lower wind", preserve="Cut"),
+    }
+    notes.write_text(json.dumps(document))
+    run(*new, error="File exists")
+    wide, close = run(*check)["shots"]
+    assert list(wide["notes"]) == ["edge"]
+    assert close["notes"]["tail"]["local_frames"] == [0, 12]
+    for row, edit, local, samples in (
+        (wide, [11, 12], [11, 12], [44000, 48000]),
+        (close, [12, 14], [0, 2], [48000, 56000]),
+    ):
+        assert row["notes"]["edge"] == dict(
+            **document["notes"]["edge"], edit_frames=edit, local_frames=local, samples=samples
+        )
+    assert (source.read_bytes(), clip.read_bytes()) == original
+    assert read_json(notes) == document
+    source.write_bytes(original[0] + b" ")
+    run(*check, error="different world or preview")
+    source.write_bytes(original[0])
+    clip.write_bytes(original[1] + b" ")
+    run(*check, error="different world or preview")
+    clip.write_bytes(original[1])
+    document["notes"]["tail"]["end"] = 25
+    notes.write_text(json.dumps(document))
+    run(*check, error="beyond the cut")
+
+
+@pytest.mark.parametrize(
+    "size,rate,frames,message",
+    [
+        ("160x90", 24, 24, "edit clock"),
+        ("160x90", 12, 23, "edit clock"),
+        ("160x100", 12, 24, "aspect"),
+    ],
+)
+def test_reject_misaligned_preview(
+    tmp_path: Path, directed: dict[str, Any], size: str, rate: int, frames: int, message: str
+) -> None:
+    source = tmp_path / "world.json"
+    clip = tmp_path / "draft.mp4"
+    notes = tmp_path / "notes.json"
+    runner.write(source, directed)
+    make_preview(clip, size, rate, frames)
+    with pytest.raises(ValueError, match=message):
+        direction.preview_cues(source, clip, new_notes=notes)
+    assert not notes.exists()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"region": [0, 0, 1, 1.5]},
+        {"region": [0.5, 0, 0.4, 1]},
+        {"end": 1},
+        {"preserve": " "},
+        {"approve": True},
+    ],
+)
+def test_reject_invalid_feedback(bad: dict[str, Any]) -> None:
+    note = dict(start=1, end=3, change="Repair", preserve="Tempo")
+    with pytest.raises(ValueError):
+        direction.CutNote.model_validate({**note, **bad})

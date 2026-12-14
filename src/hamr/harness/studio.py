@@ -22,6 +22,7 @@ from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, 
 
 from . import runner
 from .contracts import RGB, Beat, Unit, World
+from .motion import camera_sample
 
 Gain = Annotated[float, Field(ge=0, le=8, allow_inf_nan=False)]
 Label = Annotated[Text, Field(max_length=60)]
@@ -279,6 +280,15 @@ def _identity():
 
 
 def _summary(world, d):
+    def zoom(shot):
+        camera = world.cameras[shot.camera].model_dump()
+        if camera["end_lens_mm"] is None:
+            return None
+        return [
+            round(camera_sample(camera, shot.start, shot.end, f)["lens_mm"], 2)
+            for f in range(shot.start, shot.end)
+        ]
+
     return dict(
         title=d.title,
         subtitle=d.subtitle,
@@ -295,6 +305,7 @@ def _summary(world, d):
                 beat=s.beat.model_dump(exclude_none=True) if s.beat else None,
                 intent=s.intent,
                 lens=world.cameras[s.camera].lens_mm,
+                zoom=zoom(s),
                 stop=world.cameras[s.camera].f_stop,
             )
             for name, s in world.timeline()
@@ -377,7 +388,16 @@ def proof(source: Path, settings: Path, out: Path):
     )
     digest = fingerprint(record)
     runner.write(out / "table.json", record)
-    _page(out / "index.html", dict(**_summary(sample, d), digest=digest, waveform=waveform))
+    info = _summary(sample, d)
+    # Automatic repair can change a lens in just one of the lighting proofs.
+    for look in info["looks"]:
+        if look["id"] in revisions:
+            revised = World.model_validate(read_json(deck / revisions[look["id"]]))
+            look["lenses"] = {
+                shot["id"]: shot["zoom"] or shot["lens"]
+                for shot in _summary(revised, d)["shots"]
+            }
+    _page(out / "index.html", dict(**info, digest=digest, waveform=waveform))
     return {
         "index": str(out / "index.html"),
         "table_sha256": digest,
@@ -451,7 +471,10 @@ def take(table: Path, out: Path, look: str | None, selection: Path | None):
         raise ValueError("table changed while rendering")
     evidence = screening.publish(result, out)
     # A portable screening view needs no source table or private board files.
-    info = _summary(snapshot, d)
+    shown = snapshot
+    if "repair" in result:
+        shown = World.model_validate(read_json(Path(result["repair"]["revision"])))
+    info = _summary(shown, d)
     info.update(
         screening=True, selected=choice.look, notes=choice.notes, digest=choice.table_sha256
     )

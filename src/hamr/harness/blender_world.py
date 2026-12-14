@@ -10,7 +10,7 @@ from mathutils import Euler, Matrix, Vector
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "surface")]
 from materials_blender import make_material  # noqa: E402
-from motion import displacement, envelope  # noqa: E402
+from motion import camera_sample, displacement, envelope  # noqa: E402
 
 
 def point(obj, target):
@@ -330,28 +330,24 @@ def build(world, destination):
         d.lens = c["lens_mm"]
         ob = bpy.data.objects.new(cam_id, d)
         s.collection.objects.link(ob)
-        a, b = Vector(c["position"]), Vector(c["position_end"] or c["position"])
-        u, v = Vector(c["target"]), Vector(c["target_end"] or c["target"])
         d.dof.use_dof = c["f_stop"] > 0
-        focus, end_focus = c["focus_m"], c["end_focus_m"]
-        if end_focus is not None and focus is None:
-            focus = (u - a).length
         if d.dof.use_dof:
             d.dof.aperture_fstop = max(0.1, c["f_stop"])
         for f in range(job["start"], job["end"]):
-            t = (f - job["start"]) / (job["end"] - job["start"] - 1)
-            if c["ease"]:
-                t = t**3 * (10 + t * (6 * t - 15))
-            ob.location = a.lerp(b, t)
-            target = u.lerp(v, t)
-            point(ob, target)
+            pose = camera_sample(c, job["start"], job["end"], f)
+            ob.location = pose["position"]
+            direction = Vector(pose["target"]) - ob.location
+            # Keep equivalent Euler angles continuous when a pan crosses +/-180 degrees.
+            ob.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler(
+                "XYZ", ob.rotation_euler
+            )
             ob.keyframe_insert(data_path="location", frame=f + 1)
             ob.keyframe_insert(data_path="rotation_euler", frame=f + 1)
+            if c.get("end_lens_mm") is not None:
+                d.lens = pose["lens_mm"]
+                d.keyframe_insert(data_path="lens", frame=f + 1)
             if d.dof.use_dof:
-                if focus is None:
-                    d.dof.focus_distance = (target - ob.location).length
-                else:
-                    d.dof.focus_distance = focus + t * ((end_focus or focus) - focus)
+                d.dof.focus_distance = pose["focus_m"]
                 d.keyframe_insert(data_path="dof.focus_distance", frame=f + 1)
         s.timeline_markers.new(job["id"], frame=job["start"] + 1).camera = ob
         for collection, selected in ((objs, job["models"]), (lamps, job["lights"])):
@@ -436,6 +432,26 @@ def requested_frames(job):
     return frames
 
 
+def check_camera(camera, job, frame):
+    """Verify the evaluated lens and viewing ray before capturing either depth layer."""
+    pose = camera_sample(job["camera_data"], job["start"], job["end"], frame)
+    eye = Vector(pose["position"])
+    direction = (Vector(pose["target"]) - eye).normalized()
+    axis = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    focus = pose["focus_m"]
+    if (
+        (camera.matrix_world.translation - eye).length > 1e-5
+        or (direction - axis).length > 1e-5
+        or not math.isclose(camera.data.lens, pose["lens_mm"], rel_tol=1e-6)
+        or camera.data.dof.use_dof != (focus is not None)
+        or (
+            focus is not None
+            and not math.isclose(camera.data.dof.focus_distance, focus, rel_tol=1e-6)
+        )
+    ):
+        raise RuntimeError(f"{job['id']} frame {frame}: reopened camera differs from shot")
+
+
 def render(world, scene, jobs):
     bpy.ops.wm.open_mainfile(filepath=str(scene), load_ui=False, use_scripts=False)
     s = bpy.context.scene
@@ -460,7 +476,13 @@ def render(world, scene, jobs):
             if s.camera != s.objects.get("Shot:" + job["id"]):
                 raise RuntimeError("shot camera differs from the absolute timeline")
             deps = bpy.context.evaluated_depsgraph_get()
+            check_camera(s.camera, job, f)
+            projection = s.camera.calc_matrix_camera(deps, x=world["width"], y=world["height"])
             sample = {
+                "lens_mm": s.camera.data.lens,
+                "world_to_clip": [
+                    list(row) for row in projection @ s.camera.matrix_world.inverted()
+                ],
                 "frame": f,
                 "wind": envelope(world["wind"] if job["wind_active"] else None, f),
                 "camera": list(s.camera.matrix_world.translation),

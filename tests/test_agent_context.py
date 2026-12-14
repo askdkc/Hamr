@@ -32,6 +32,11 @@ def test_agent_receives_every_skill_and_both_prompts() -> None:
     payload = json.loads(run.stdout)
     assert payload["task"] == task
     context = payload["agent_context"]
+    credo = "DON'T BE LAZY. QUALITY IS MY SPIRIT."
+    assert context["soul"] == (ROOT / "SOUL.md").read_text(encoding="utf-8")
+    assert credo in context["soul"]
+    assert credo in context["instructions"]
+    assert credo in context["skills"]["astrally-cg-production"]
     assert context["skills"] == expected
     assert context["prompts"] == (ROOT / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8")
     assert context["instructions"] == (ROOT / "AGENTS.md").read_text(encoding="utf-8")

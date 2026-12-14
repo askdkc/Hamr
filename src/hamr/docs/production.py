@@ -36,6 +36,7 @@ def agent_context() -> dict[str, object]:
         "skills": {
             name: path.read_text(encoding="utf-8") for name, path in skill_paths(root).items()
         },
+        "soul": (root / "SOUL.md").read_text(encoding="utf-8"),
         "prompts": (root / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8"),
     }
 

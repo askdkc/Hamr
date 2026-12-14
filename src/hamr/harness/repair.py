@@ -14,8 +14,9 @@ from pydantic import ValidationError
 
 from hamr.movie.project import fingerprint, read_json, sha256
 
-from .comparison import MismatchError
+from .comparison import THRESHOLD, MismatchError
 from .contracts import World
+from .motion import camera_sample
 
 
 def diagnose(folder: Path) -> dict:
@@ -54,15 +55,9 @@ def diagnose(folder: Path) -> dict:
 def _projection(world, shot, frame, residual):
     """Rank visible model origins by distance to the residual on the camera plane."""
     camera = world.cameras[shot.camera]
-    t = (frame - shot.start) / (shot.end - shot.start - 1)
-    if camera.ease:
-        t = t**3 * (10 + t * (6 * t - 15))
-
-    def interp(a, b):
-        return np.array(a) * (1 - t) + np.array(b or a) * t
-
-    eye = interp(camera.position, camera.position_end)
-    forward = interp(camera.target, camera.target_end) - eye
+    pose = camera_sample(camera.model_dump(), shot.start, shot.end, frame)
+    eye = np.array(pose["position"])
+    forward = np.array(pose["target"]) - eye
     forward /= np.linalg.norm(forward)
     right = np.cross(forward, [0, 0, 1])
     if np.linalg.norm(right) < 1e-8:
@@ -70,7 +65,7 @@ def _projection(world, shot, frame, residual):
     right /= np.linalg.norm(right)
     basis = np.stack([right, np.cross(forward, right)])
     size = np.array(residual["size"])
-    focal = max(size) * camera.lens_mm / 36
+    focal = max(size) * pose["lens_mm"] / 36
     ranked = []
     for name in shot.models or world.models:
         model = world.models[name]
@@ -121,12 +116,19 @@ def edits(world, frame, residual, scale):
         power = max(light.power, 0.01) * 2 ** (np.clip(ev, -4, 4) * scale)
         yield ("lights", name, "power"), float(min(power, 200000))
     camera = world.cameras[shot.camera]
+    pose = camera_sample(camera.model_dump(), shot.start, shot.end, frame)
+    use_end = frame - shot.start > shot.end - 1 - frame
+    lens_key = "end_lens_mm" if use_end and camera.end_lens_mm is not None else "lens_mm"
+    aim_key = "target_end" if use_end and camera.target_end is not None else "target"
     for sign in (1, -1):
-        yield ("cameras", shot.camera, "lens_mm"), camera.lens_mm * (1 + sign * 0.08 * scale)
+        yield (
+            ("cameras", shot.camera, lens_key),
+            getattr(camera, lens_key) * (1 + sign * 0.08 * scale),
+        )
         for axis in basis:
-            distance = math.dist(camera.position, camera.target)
+            distance = math.dist(pose["position"], pose["target"])
             step = axis * max(residual["size"]) * distance * 0.04 * sign * scale
-            yield ("cameras", shot.camera, "target"), (camera.target + step).tolist()
+            yield ("cameras", shot.camera, aim_key), (getattr(camera, aim_key) + step).tolist()
     for _, name, depth in ranked:
         model = world.models[name]
         path = ("models", name)
@@ -145,7 +147,7 @@ def edits(world, frame, residual, scale):
             yield (*path, "scale"), (np.array(model.scale) * (1 + sign * 0.1 * scale)).tolist()
 
 
-def proposals(world, best, seen):
+def _single(world, best, seen):
     # Refine the step length and interleave wider probes on a plateau.
     for scale in (1, 0.5, 2, 0.25, 0.125, 0.0625, 0.03125):
         for path, value in edits(world, best["frame"], best["residual"], scale):
@@ -163,6 +165,9 @@ def proposals(world, best, seen):
                 continue
             if fingerprint(candidate.model_dump()) not in seen:
                 yield candidate, dict(layer=list(path), before=before, after=value, scale=scale)
+
+
+def _combined(world, best, seen):
     # A single parameter can be insufficient (e.g. framing and illumination).
     rng = np.random.default_rng(0)
     while True:
@@ -183,12 +188,59 @@ def proposals(world, best, seen):
                 obj[path[-1]] = value
             if len(changes) == 2:
                 break
+        if len(changes) != 2:
+            continue
         try:
             candidate = World.model_validate(data)
         except ValidationError:
             continue
         if fingerprint(candidate.model_dump()) not in seen:
             yield candidate, dict(combined=changes, scale=scale)
+
+
+def proposals(world, best, seen, rejected=0):
+    """After eight misses, alternate coupled edits with the remaining single edits."""
+    combined = _combined(world, best, seen)
+    for candidate in _single(world, best, seen):
+        if rejected >= 8 and rejected % 2 == 0:
+            yield next(combined)
+            rejected += 1
+        yield candidate
+        rejected += 1
+    yield from combined
+
+
+def _quality(world, report):
+    """Order by completed comparisons, never by where the weakest frame moved."""
+    scores = report["scores"]
+    frame = round(Fraction(report["time_s"]) * world.fps)
+    start = frame - report["worst_frame"]
+    # The master is compared only after every individual shot passes. Studio
+    # compares one still at a time, in increasing edit order within each shot.
+    end = world.timeline()[-1][1].end
+    master = report["step"] == "master" and len(scores) == end
+    stage = end if master else start
+    passing = [start + i for i, score in enumerate(scores) if score >= THRESHOLD]
+    return dict(
+        frame=frame,
+        step=report["step"],
+        passing_frames=passing,
+        rank=[stage, min(scores), len(passing), float(np.mean(scores))],
+    )
+
+
+def _decision(best, attempt):
+    if best is None:
+        return "baseline", []
+    if attempt["rank"][0] < best["rank"][0]:
+        return "earlier_step", []
+    if attempt["rank"][0] == best["rank"][0]:
+        lost = sorted(set(best["passing_frames"]) - set(attempt["passing_frames"]))
+        if lost:
+            return "frame_regression", lost
+    if attempt["rank"] > best["rank"]:
+        return "improved", []
+    return "no_improvement", []
 
 
 def _save(path, data):
@@ -238,25 +290,31 @@ def run(spec, folder, render, *, verify=False):
             report = read_json(failure.path)
             if report["original_sha256"] != world.original_video.sha256:
                 raise ValueError("Original changed during repair") from failure
-            frame = int(Fraction(report["time_s"]) * world.fps)
-            index = next(i for i, (_, s) in enumerate(world.timeline()) if s.start <= frame < s.end)
-            rank = [index, report["minimum"], float(np.mean(report["scores"]))]
-            residual = diagnose(failure.path.parent)
             attempt = dict(
                 **trial,
-                rank=rank,
-                frame=frame,
-                residual=residual,
+                **_quality(world, report),
+                residual=diagnose(failure.path.parent),
                 report=str(failure.path.absolute()),
             )
             seen.add(fingerprint(world.model_dump()))
-            if state["best"] is None or rank > state["best"]["rank"]:
+            if state["best"] and "passing_frames" not in state["best"]:
+                # Recover the protected frames from pre-upgrade journals once.
+                prior = read_json(Path(state["best"]["report"]))
+                if prior["original_sha256"] != original.original_video.sha256:
+                    raise ValueError("Original changed in previous repair evidence") from failure
+                state["best"].update(_quality(original, prior))
+            decision, lost = _decision(state["best"], attempt)
+            if decision in ("baseline", "improved"):
                 state["best"] = attempt
+                state["rejected"] = 0
                 search = None
+            else:
+                state["rejected"] = state.get("rejected", 0) + 1
+            state["last"] = dict(decision=decision, lost_frames=lost, report=attempt["report"])
             best = state["best"]
             if search is None:
                 base = World.model_validate(read_json(_revision(spec, best)))
-                search = proposals(base, best, seen)
+                search = proposals(base, best, seen, state["rejected"])
             candidate, change = next(search)
             with NamedTemporaryFile(
                 mode="w", prefix="revision-", suffix=".json", dir=spec.parent, delete=False
@@ -270,7 +328,14 @@ def run(spec, folder, render, *, verify=False):
             state["seen"] = sorted(seen)
             _save(
                 failure.path.parent / "repair.json",
-                dict(measurement=attempt, best=best["file"], next=state["trial"]),
+                dict(
+                    measurement=attempt,
+                    best=best["file"],
+                    next=state["trial"],
+                    decision=decision,
+                    lost_frames=lost,
+                    rejected=state["rejected"],
+                ),
             )
             _save(path, state)
             continue

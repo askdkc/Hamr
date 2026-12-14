@@ -17,6 +17,14 @@ across each cut. Put the action and bridge in `direction` and the cue in the
 recipe. Convert an absolute cue to a local frame by subtracting the shot start.
 The structured `beat` field belongs to the [world workflow](WorldHarness.md).
 
+Keep one current edit and apply [the directing loop](../SOUL.md#direct-the-revision).
+Play the low-cost cut at delivery speed with the PCM master. Keep alternate
+music auditions in separate edits while music is open. For a world preview,
+[map each note](WorldHarness.md#review-a-timed-draft) before transferring its
+local frames to the corresponding take. For other footage record the take ID,
+absolute interval, local offsets, change and protected detail in the edit log.
+After a change, review the new take and replay the assembled transition.
+
 An [authored shot](AuthoredShots.md) can be produced with `astrally direct render` using native Metal or Blender before editorial import. Verify its silent H.264 movie, match the project clock and use the existing `import` source once approved. The `native` type below remains the C++ lake worker.
 
 Start with a finished PCM master. Plan cuts in frames, give each shot a source and direction, then approve the exact takes that belong in the cut. Run from the checkout with its Python environment active. The existing avatar CLI stays separate.

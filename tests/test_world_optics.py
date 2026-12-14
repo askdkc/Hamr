@@ -238,3 +238,118 @@ def test_automatic_exposure_repair(tmp_path, monkeypatch):
     assert calls[1] > calls[0]
     assert read_json(Path(result["repair"]["revision"]))["finish"]["exposure"] > -1.75
     assert min(r["minimum"] for r in result["comparisons"]) >= 0.95
+
+
+def test_optical_zoom_and_pan_share_the_edit_clock():
+    import numpy as np
+
+    from hamr.harness import repair
+    from hamr.harness.motion import camera_sample
+
+    data = _scene()
+    track = data["cameras"]["track"]
+    track.update(lens_mm=36, end_lens_mm=72, target_end=[1, 0, 0])
+    for value in (13, 251, float("nan"), True):
+        with pytest.raises(ValueError):
+            Camera.model_validate({**track, "end_lens_mm": value})
+    world = World.model_validate(data)
+    camera = world.cameras["track"].model_dump()
+    for f, t in [(2, 0), (3, 53 / 512), (4, 0.5), (6, 1)]:
+        pose = camera_sample(camera, 2, 7, f)
+        assert pose["lens_mm"] == pytest.approx(36 + 36 * t)
+        assert pose["target"][0] == pytest.approx(t)
+        assert pose["focus_m"] == pytest.approx(3 + 2 * t)
+    residual = dict(
+        size=[128, 80],
+        center_px=[64, 40],
+        shift_px=[1, 0],
+        rgb_delta=[0, 0, 0],
+        exposure_delta=0,
+        coverage=0.3,
+    )
+    shot = world.shots["second"]
+    _, basis = repair._projection(world, shot, 6, residual)
+    assert np.linalg.norm(basis[0]) == pytest.approx(1 / 256)
+    paths = [path for path, _ in repair.edits(world, 6, residual, 1)]
+    assert ("cameras", "track", "end_lens_mm") in paths
+    assert ("cameras", "track", "target_end") in paths
+    assert camera_sample({**camera, "lens_mm": 72, "end_lens_mm": 36}, 2, 7, 6)["lens_mm"] == 36
+
+
+@pytest.mark.blender
+@pytest.mark.skipif(os.getenv("RUN_WORLD_METAL") != "1", reason="requires Cycles Metal")
+def test_pan_zoom_occlusion_and_parallax(tmp_path):
+    """Check the actual rendered edges against independent perspective calculations."""
+    import math
+
+    import numpy as np
+
+    data = _scene()
+    data.pop("wind")
+    data.update(width=256, height=144, finish={}, samples=4, sky_power=0.05)
+    data["lights"]["key"]["power"] = 0
+    data["materials"] = {
+        "red": dict(color=[1, 0, 0], emission=1),
+        "blue": dict(color=[0, 0, 1], emission=1),
+    }
+    data["models"] = {
+        "near": dict(material="red", position=[-0.22, -2, 0], scale=[0.13, 0.004, 0.22]),
+        "far": dict(material="blue", position=[0.42, 2, 0], scale=[0.55, 0.004, 0.85]),
+    }
+    data["cameras"] = dict(
+        move=dict(
+            position=[-0.54, -4, 0],
+            position_end=[0.05, -4, 0],
+            target=[-0.54, 0, 0],
+            target_end=[0.21, 0, 0],
+            lens_mm=32,
+            end_lens_mm=52,
+            ease=True,
+        )
+    )
+    data["shots"] = dict(cross=dict(start=0, end=7, camera="move", intent="Reveal the blue panel"))
+    src = tmp_path / "world.json"
+    src.write_text(json.dumps(data))
+    tools = dict(ffmpeg="test", ffprobe="test", numpy="test")
+    _, assets, world, _ = runner.plan(src, True, None, lambda: ("unused", tools))
+    out = tmp_path / "frames"
+    out.mkdir()
+    runner._worker(
+        resolve_blender(),
+        tmp_path,
+        world,
+        tmp_path / "scene.blend",
+        True,
+        [(world["shots"][0], str(out))],
+        assets,
+        tmp_path / "worker.log",
+    )
+    samples = json.loads((out / "device.json").read_text())["samples"]
+    assert len(samples) == 7
+    for f, sample in enumerate(samples):
+        u = f / 6
+        t = 10 * u**3 - 15 * u**4 + 6 * u**5
+        lens = 32 + 20 * t
+        assert sample["lens_mm"] == pytest.approx(lens)
+        eye = -0.54 + 0.59 * t
+        pan = math.atan2(0.16 * t, 4)
+
+        def pixel(x, depth, lens=lens, eye=eye, pan=pan):
+            return 128 + 256 * lens / 36 * math.tan(math.atan2(x - eye, depth) - pan)
+
+        with Image.open(out / f"{f:06d}.png") as image:
+            row = np.asarray(image.convert("RGB"), dtype=float)[72]
+        red = np.flatnonzero(row[:, 0] - row[:, 2] > 40)
+        blue = np.flatnonzero(row[:, 2] - row[:, 0] > 40)
+        assert red[0] == pytest.approx(pixel(-0.35, 2), abs=2)
+        assert red[-1] + 1 == pytest.approx(pixel(-0.09, 2), abs=2)
+        assert blue[-1] + 1 == pytest.approx(pixel(0.97, 6), abs=2)
+        for model in data["models"].values():
+            x, y, z = model["position"]
+            clip = np.asarray(sample["world_to_clip"]) @ [x, y, z, 1]
+            assert 128 * (1 + clip[0] / clip[3]) == pytest.approx(pixel(x, y + 4), abs=0.01)
+        far_center = round(pixel(0.42, 6))
+        if f == 0:
+            assert far_center in red
+        if f == 6:
+            assert far_center in blue and red[-1] < blue[0]

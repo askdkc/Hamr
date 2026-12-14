@@ -104,12 +104,16 @@ class Light(Record):
         return self
 
 
+Lens = Annotated[float, Field(ge=14, le=250, allow_inf_nan=False)]
+
+
 class Camera(Record):
     position: Vec
     target: Vec
     position_end: Vec | None = None
     target_end: Vec | None = None
-    lens_mm: Annotated[float, Field(ge=14, le=250, allow_inf_nan=False)] = 50.0
+    lens_mm: Lens = 50.0
+    end_lens_mm: Lens | None = None
     f_stop: Annotated[float, Field(ge=0, le=40, allow_inf_nan=False)] = 0.0
     focus_m: Positive | None = None
     end_focus_m: Positive | None = None

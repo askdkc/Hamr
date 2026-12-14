@@ -5,12 +5,15 @@ from __future__ import annotations
 import math
 from itertools import groupby
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import Field, model_validator
 
 from hamr.movie import media
-from hamr.movie.project import fingerprint
+from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
+from hamr.reference_video.media import local_input, probe
 
-from .contracts import World
+from .contracts import Unit, World
 
 RATE = 48_000
 
@@ -42,6 +45,84 @@ def cues(world: World) -> dict[str, Any]:
             )
         rows.append(row)
     return dict(brief=world.brief, fps=world.fps, sample_rate=RATE, shots=rows)
+
+
+class CutNote(Record):
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    change: Text
+    preserve: Text
+    region: list[Unit] | None = Field(default=None, min_length=4, max_length=4)
+
+    @model_validator(mode="after")
+    def bounds(self) -> CutNote:
+        if self.start >= self.end:
+            raise ValueError("empty note interval")
+        if self.region:
+            left, top, right, bottom = self.region
+            if left >= right or top >= bottom:
+                raise ValueError("expected left, top, right, bottom in preview coordinates")
+        return self
+
+
+class CutNotes(Record):
+    version: Literal["astrally.cut-notes/1"]
+    world_sha256: Sha
+    preview_sha256: Sha
+    notes: dict[Name, CutNote]
+
+
+def preview_cues(
+    source: Path, preview: Path, notes: Path | None = None, new_notes: Path | None = None
+) -> dict[str, Any]:
+    """Keep director feedback outside the world, media cache and review receipts."""
+    video_input = local_input(preview)
+    pins = dict(world_sha256=sha256(source), preview_sha256=sha256(preview))
+    world = World.model_validate(read_json(source))
+    sheet = cues(world)
+    end = sheet["shots"][-1]["end"]
+    document = (
+        CutNotes.model_validate(read_json(notes))
+        if notes
+        else CutNotes(version="astrally.cut-notes/1", notes={}, **pins)
+    )
+    if (
+        document.world_sha256 != pins["world_sha256"]
+        or document.preview_sha256 != pins["preview_sha256"]
+    ):
+        raise ValueError("notes belong to a different world or preview")
+    if any(note.end > end for note in document.notes.values()):
+        raise ValueError("note extends beyond the cut")
+    info, clock = probe(video_input)
+    if len(clock.pts) != end + 1 or any(
+        (pts - clock.pts[0]) * clock.tick * world.fps != i for i, pts in enumerate(clock.pts)
+    ):
+        raise ValueError("preview does not match the edit clock")
+    video = info["video"]
+    if (
+        video["width"] * world.height != video["height"] * world.width
+        or video.get("sample_aspect_ratio", "1:1") not in ("1:1", "N/A")
+        or any(s.get("rotation") for s in video.get("side_data_list", []))
+    ):
+        raise ValueError("preview must preserve the original aspect and orientation")
+    if sha256(source) != pins["world_sha256"] or sha256(preview) != pins["preview_sha256"]:
+        raise ValueError("world or preview changed during inspection")
+    if new_notes:
+        with new_notes.open("x", encoding="utf-8") as stream:
+            stream.write(document.model_dump_json(indent=2) + "\n")
+    sheet["preview"] = {**pins, "has_audio": bool(info["audio_streams"])}
+    for row in sheet["shots"]:
+        row["notes"] = {}
+        for name, note in document.notes.items():
+            a, b = max(row["start"], note.start), min(row["end"], note.end)
+            if a < b:
+                row["notes"][name] = dict(
+                    **note.model_dump(exclude_none=True),
+                    edit_frames=[a, b],
+                    local_frames=[a - row["start"], b - row["start"]],
+                    samples=[a * RATE // world.fps, b * RATE // world.fps],
+                )
+    return sheet
 
 
 def review_target(plan: dict[str, Any], cut_digest: str) -> str:

@@ -12,7 +12,7 @@ from hamr.production.board import checked
 
 from .comparison import compare
 from .contracts import World
-from .direction import cues
+from .direction import cues, preview_cues
 from .runner import ArtReview, Go, execute, plan, review, write
 from .services import capabilities
 
@@ -28,7 +28,12 @@ def main(args):
         elif args.op == "services":
             data = capabilities()
         elif args.op == "cues":
-            data = cues(World.model_validate(read_json(args.world)))
+            if args.preview:
+                data = preview_cues(args.world, args.preview, args.notes, args.new_notes)
+            elif args.notes or args.new_notes:
+                raise ValueError("cut notes require --preview")
+            else:
+                data = cues(World.model_validate(read_json(args.world)))
         elif args.op == "schema":
             data = {
                 "world": World.model_json_schema(),
@@ -90,6 +95,10 @@ def register(sub):
         "cues", help="Read story beats, cut frames and sound cues before rendering"
     )
     sheet.add_argument("world", type=Path)
+    sheet.add_argument("--preview", type=Path, help="Check a local cut against the edit clock")
+    notes = sheet.add_mutually_exclusive_group()
+    notes.add_argument("--new-notes", type=Path, help="Create an empty note file for this preview")
+    notes.add_argument("--notes", type=Path, help="Map this preview's notes onto the shot list")
     sheet.set_defaults(func=main)
     studio = ops.add_parser("studio", help="Light table, musical direction and screening")
     stages = studio.add_subparsers(dest="stage", required=True)

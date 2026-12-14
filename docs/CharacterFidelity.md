@@ -11,6 +11,11 @@ For every character, repeat steps 1–4 below and the [full cast comparison](Ima
 
 ## Each revision
 
+Whenever any check reveals a defect, run the
+[whole-model inspection](WorldHarness.md#whole-model-inspection) before
+closing the repair. Carry the scope and results into the issue record below.
+Check every affected character, accessory and dependent shot.
+
 1. **Register once.** Save the art hash, editable scene revision, shot, view,
    frame, lens, projection, pose, crop, pixel dimensions, lighting, exposure and
    display transform. Match stable landmarks before judging the silhouette.

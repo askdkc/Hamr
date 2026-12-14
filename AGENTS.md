@@ -1,5 +1,12 @@
 # Astrally production
 
+**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
+
+Apply the [production credo](SOUL.md#astrallys-production-credo) to every
+asset, shot and revision. Inspect the actual result yourself. When one defect
+appears, check the whole model. Before declaring completion, show what you
+verified on the saved revision and resolve every open finding.
+
 ## Highest priority — artwork comes first
 
 For every new production or design revision, first inventory the cast and all
@@ -13,6 +20,30 @@ eye shape, nose shape and mouth shape. Use a non-explicit stylized mannequin
 for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](docs/ImageBoard.md).
+
+## One defect triggers a whole-model inspection
+
+Apply this to **every defect at every production stage**, including issues
+reported by the user or found by eye after a technical pass. Reproduce it,
+identify what would reveal it elsewhere, and inspect the entire model for
+that failure. Trace shared construction, data and dependencies across parts,
+instances, variants and shots. Include hidden surfaces and previously passing
+areas. If the cause is uncertain, test the plausible causes and keep it open.
+
+Follow the [whole-model inspection](docs/WorldHarness.md#whole-model-inspection).
+Fix the common cause and every confirmed occurrence. Reopen one fresh revision,
+repeat the full search and recheck protected results. Each new defect starts
+the same process. Keep evidence of coverage, findings and untested areas across
+handoffs. **Do not advance while an occurrence, regression or gap in coverage
+remains open.** A local fix or passing score cannot close this review.
+
+## Review camera motion across depth
+
+For every pan, zoom or traveling shot, follow the [camera review](docs/WorldHarness.md#camera-motion-and-depth).
+Track foreground, subject and background through the complete timed preview.
+Check parallax, occlusion, newly exposed edges, focus, lighting and contact.
+Inspect the landing and adjacent cuts. Repair and replay any visible failure
+before advancing. Stills alone cannot establish motion continuity.
 
 ## Mandatory original-video comparison after every step
 
@@ -91,6 +122,12 @@ is mandatory for every new or revised film, animation and walkthrough. Apply
 it before planning and require a blind pass on the selected stills before
 the one full-quality render. Preserve the director's chosen visual style.
 Carry the director's chosen beats into the editable scene, the first cut and playback review.
+Follow the [revision loop](SOUL.md#direct-the-revision) in one directing thread.
+After the required approvals, play a complete low-cost cut with sound at delivery
+cadence. Tie feedback to the exact take, interval and detail to preserve. Apply
+new direction before the next costly render. Compare alternatives separately,
+record the choice and replay the revised cut. Keep production notes and
+`agent_context.soul` out of blind review.
 
 ## From approved art to relightable 3D surfaces
 

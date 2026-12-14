@@ -66,6 +66,11 @@ astrally board verify board.lock.json reveal take-01
 
 Set `reveal.json`'s `reference` to the exact image and digest returned for `reveal`. Use the existing [authored shot recipe](AuthoredShots.md) for editable 3D assets. The rendered take gets a separate `image-board.json` binding the board, panel and rendering receipt. A changed still or a recipe targeting another panel fails the board-backed route. The ordinary direct command remains available for already-supplied artwork and isolated diagnostics.
 
+For any defect found during construction, fitting or review, follow the
+[whole-model inspection](WorldHarness.md#whole-model-inspection). Keep the
+finding open until the same check covers the entire affected set on the
+reopened revision.
+
 ## Automatic geometry reconstruction
 
 After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
