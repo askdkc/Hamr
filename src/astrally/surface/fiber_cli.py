@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import read_json, sha256
 
 from . import fiber_panel, fiber_scattering, fibers
@@ -55,10 +55,9 @@ def worker(root, name, *, timeout=240):
         "4",
         "--python-exit-code",
         "31",
-        "-P",
-        str(script),
-        "--",
-        str(root.resolve()),
+        *blender_worker(
+            script, str(root.resolve()), render=name == "inspect_blender", device="metal"
+        ),
     ]
     with (root / "blender.log").open("xb") as log:
         result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)

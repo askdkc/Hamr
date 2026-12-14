@@ -600,7 +600,7 @@ def verify(folder):
 
 
 def preview_scene(args):
-    from astrally.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import blender_worker, resolve_blender
 
     info = verify(args.run)
     check(0 <= args.frame < len(info["frames"]), "frame outside contact study")
@@ -629,10 +629,10 @@ def preview_scene(args):
         "31",
         "-t",
         "2",
-        "-P",
-        str(worker),
-        "--",
-        str(args.out.resolve()),
+        *blender_worker(
+            worker,
+            str(args.out.resolve()),
+        ),
     ]
     with (args.out / "build.log").open("xb") as log:
         result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=120)

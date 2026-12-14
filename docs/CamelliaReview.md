@@ -5,7 +5,7 @@ Use the versioned [portrait preset](../examples/camellia-v2.yaml) in this checko
 ```sh
 .venv/bin/astrally build examples/camellia-v2.yaml --base portrait -f blend -o output/camellia-check
 blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 \
-  output/camellia-check/tsubaki.blend -P tools/portrait_orbit.py -- output/camellia-check/orbit 444 5
+  output/camellia-check/tsubaki.blend -E CYCLES -P tools/portrait_orbit.py -- --cycles-device METAL output/camellia-check/orbit 444 5
 ```
 
 Use a fresh folder for each render. The orbit tool reads the saved portrait and makes temporary review changes in the background session. It refuses to overwrite an existing frame. For local fixes, append specific view names after the sample count, for example `az090 az135 roots`. Render the complete set after accepting the change.

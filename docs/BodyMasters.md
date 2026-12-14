@@ -36,7 +36,7 @@ astrally master verify examples/body-masters/gym-fitness-ladies.json --library .
 ```
 
 To rebuild the editable source from the exact bundle identified in the descriptor,
-run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/gym_fitness_master.py -- human.blend new-master.blend`.
+run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/gym_fitness_master.py -- --cycles-device METAL human.blend new-master.blend`.
 Register the new file with its own hash and revision.
 
 ## Freeze a source

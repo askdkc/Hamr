@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from astrally.blender_bridge.runner import run_blender_script
-from astrally.movie.project import sha256
+from astrally.movie.project import read_json, sha256
 
 from .inspect import assess, masks, next_edit
 from .records import history, save, seal, state, stop
@@ -27,6 +27,8 @@ def blender(mode: str, src: Path, folder: Path) -> None:
         options.append(str(src.resolve()))
     result = run_blender_script(
         HERE / "capture.py",
+        render=True,
+        cycles_device=read_json(folder.parent / "brief.json")["render"]["device"].lower(),
         script_args=[mode, str(src.resolve()), str(folder.resolve())],
         blender_args=options,
         timeout=1800,

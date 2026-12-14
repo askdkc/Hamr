@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import read_json, sha256
 
 
@@ -67,11 +67,7 @@ def compare(native: Path, scene_dir: Path, out: Path, samples: int) -> dict:
         str(scene),
         "--python-exit-code",
         "13",
-        "-P",
-        str(entry),
-        "--",
-        str(req),
-        str(out),
+        *blender_worker(entry, str(req), str(out), render=True, device="metal"),
     ]
     with (out / "cycles.log").open("xb") as log:
         proc = subprocess.run(cmd, stderr=subprocess.STDOUT, stdout=log, timeout=300, check=False)

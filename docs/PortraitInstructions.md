@@ -43,7 +43,7 @@ astrally validate examples/portrait-reference.yaml
 astrally --json build examples/portrait-reference.yaml --dry-run
 out=$(mktemp -d "$PWD/output/portrait-check-XXXXXX")
 astrally build examples/portrait-reference.yaml --base portrait -f blend --keep-temp -o "$out"
-blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 "$out/keqing.blend" -P tools/portrait_orbit.py -- "$out/review" 384 5 az000 az045 az090 az180 eyes
+blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 "$out/keqing.blend" -E CYCLES -P tools/portrait_orbit.py -- --cycles-device METAL "$out/review" 384 5 az000 az045 az090 az180 eyes
 ```
 
 The CLI selects the portrait base for general-v1 if omitted. Explicit other bases and exports are rejected. The dry run prints authoring data with defaults. The build expands engine settings into `.hamr_<name>_spec.json` with `--keep-temp` and includes the resolved JSON as a text block in the scene. Use the authoring YAML or Spec.to_yaml() for further builds. Raw engine payloads include internal keys.

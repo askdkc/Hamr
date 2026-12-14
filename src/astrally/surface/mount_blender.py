@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -12,12 +11,9 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from astrally.scripts.file_digest import file_sha256  # noqa: E402
 from astrally.surface.groom_blender import add_curves, apply_scalp, hair_material  # noqa: E402
 from astrally.surface.groom_ir import lod, read_packet  # noqa: E402
-
-
-def sha(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
 def positions(x):
@@ -54,7 +50,7 @@ def apply_contact(contact, scale):
 
 def run(control):
     job = json.loads(control.read_bytes())
-    if sha(job["scene"]) != job["scene_sha256"]:
+    if file_sha256(job["scene"]) != job["scene_sha256"]:
         raise ValueError("the source scene changed")
     bpy.ops.wm.open_mainfile(filepath=job["scene"], load_ui=False, use_scripts=False)
     scene = bpy.context.scene
@@ -65,7 +61,7 @@ def run(control):
     frame_report = apply_contact(contact, scale) if contact else None
     source = contact["packet"] if contact else job["packet"]
     pin = contact["packet_sha256"] if contact else job["packet_sha256"]
-    if sha(source) != pin:
+    if file_sha256(source) != pin:
         raise ValueError("groom packet changed")
     packet = read_packet(Path(source))
     selected = lod(packet, job["lod"])

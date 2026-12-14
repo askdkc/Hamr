@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 from pydantic import ValidationError
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.costume.schema import check
 from astrally.movie.project import fingerprint, read_json, sha256
 from astrally.production.records import save
@@ -78,10 +78,10 @@ def runner(src, work, asset, fit=None):
         "2",
         "--python-exit-code",
         "1",
-        "-P",
-        str(worker),
-        "--",
-        str(work / "input.json"),
+        *blender_worker(
+            worker,
+            str(work / "input.json"),
+        ),
     ]
     with (work / "blender.log").open("x") as log:
         proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=240, cwd=work)

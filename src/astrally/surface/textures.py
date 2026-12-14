@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import read_json, sha256
 
 from . import catalog, materials
@@ -118,10 +118,7 @@ def apply(scene, obj, slot, matid, maps, out, uv, span, *, render=False, samples
         "2",
         "--python-exit-code",
         "1",
-        "--python",
-        str(worker),
-        "--",
-        str(job),
+        *blender_worker(worker, str(job), render=render, device="metal"),
     ]
     with (out / "blender.log").open("x") as log:
         proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=150)

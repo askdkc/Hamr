@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.direct.astrmesh import write_pose
 from astrally.direct.shot import Recipe
 from astrally.movie.project import sha256
@@ -128,10 +128,10 @@ def save(out, left, right, blinks, blend=False):
             "2",
             "--python-exit-code",
             "1",
-            "--python",
-            str(Path(__file__).with_name("blender.py")),
-            "--",
-            str(out),
+            *blender_worker(
+                Path(__file__).with_name("blender.py"),
+                str(out),
+            ),
         ]
         with (out / "build.log").open("x") as log:
             result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=120)

@@ -12,7 +12,8 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
+from astrally.scripts.cycles_device import configure as configure_cycles  # noqa: E402
+from astrally.scripts.file_digest import file_sha256  # noqa: E402
 from astrally.surface.fibers import parameter  # noqa: E402
 from astrally.surface.groom_ir import lod, read_packet  # noqa: E402
 
@@ -121,11 +122,7 @@ def main():
     dest = Path(sys.argv[-1])
     options = json.loads((dest / "worker.json").read_bytes())
     path = Path(options["packet"])
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    if digest.hexdigest() != options["sha256"]:
+    if file_sha256(path) != options["sha256"]:
         raise ValueError("changed groom packet")
     data = read_packet(path)
     chosen = lod(data, options["lodge"])
@@ -134,7 +131,7 @@ def main():
     hue = options["model"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
+    configure_cycles(scene)
     scene.cycles_curves.shape = "THICK"
     scene.view_settings.view_transform = "Standard"
     scene.world = bpy.data.worlds.new("Studio room tone")

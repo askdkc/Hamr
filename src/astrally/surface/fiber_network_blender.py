@@ -206,6 +206,10 @@ def probe(root, out):
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    out = Path(sys.argv[-1]).resolve()
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from cycles_device import script_args
+
+    source, dest = script_args()
+    out = Path(dest).resolve()
     out.mkdir(exist_ok=False)
-    probe(Path(sys.argv[-2]).resolve(), out)
+    probe(Path(source).resolve(), out)

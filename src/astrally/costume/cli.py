@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from astrally.blender_bridge.runner import BLENDER_IMPORT, resolve_blender
+from astrally.blender_bridge.runner import BLENDER_IMPORT, blender_worker, resolve_blender
 from astrally.movie.project import fingerprint, read_json, sha256
 from astrally.production import records
 
@@ -88,12 +88,13 @@ def run(args):
             "1",
             "--python-expr",
             BLENDER_IMPORT,
-            "--python",
-            str(Path(__file__).with_name("sample.py")),
-            "--",
-            str(folder / "request.json"),
-            str(scene),
-            str(folder),
+            *blender_worker(
+                Path(__file__).with_name("sample.py"),
+                str(folder / "request.json"),
+                str(scene),
+                str(folder),
+                render=True,
+            ),
         ]
         with (folder / "blender.log").open("x") as log:
             result = subprocess.run(

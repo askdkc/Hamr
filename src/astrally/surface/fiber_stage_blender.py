@@ -27,13 +27,13 @@ from fiber_network_blender import Graph, silk_response
 from garment_mesher_blender import metal
 from groom_motion_blender import animated_offsets, transfer_group
 
+from astrally.scripts.cycles_device import configure as configure_cycles  # noqa: E402
+from astrally.scripts.cycles_device import script_args  # noqa: E402
+from astrally.scripts.file_digest import file_sha256 as digest  # noqa: E402
+
 
 def save(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def check_artwork(root):
@@ -219,7 +219,7 @@ def build(root, source, out):
     data = dict(np.load(source / "stage.npz", allow_pickle=False))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
+    configure_cycles(scene)
     scene.cycles_curves.shape = "THICK"
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
@@ -413,7 +413,7 @@ def render(root, source, out, final):
 
 
 if __name__ == "__main__":
-    mode, root, source, out = sys.argv[-4:]
+    mode, root, source, out = script_args()
     root, source, out = map(lambda x: Path(x).resolve(), (root, source, out))
     check_artwork(root)
     out.mkdir(exist_ok=False)

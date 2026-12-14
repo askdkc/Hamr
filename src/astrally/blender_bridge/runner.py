@@ -37,6 +37,66 @@ if "astrally" not in sys.modules:
 """
 
 
+def cycles_backend(device: str = "auto", env: dict[str, str] | None = None) -> str | None:
+    """Choose the command-line override before Blender loads the Cycles add-on."""
+    if device == "auto":
+        device = (env or {}).get(
+            "ASTRALLY_CYCLES_DEVICE", os.getenv("ASTRALLY_CYCLES_DEVICE", "auto")
+        )
+    if device == "auto":
+        return "METAL" if sys.platform == "darwin" else None
+    if device not in ("metal", "cpu"):
+        raise ValueError(f"Unknown Cycles device {device!r}")
+    return device.upper()
+
+
+def blender_worker(
+    script: str | Path,
+    *args: str,
+    render: bool = False,
+    device: str = "auto",
+    env: dict[str, str] | None = None,
+) -> list[str]:
+    """Build the final Blender arguments, after any .blend file and before launch."""
+    backend = cycles_backend(device, env)
+    if any(arg == "--cycles-device" or arg.startswith("--cycles-device=") for arg in args):
+        raise ValueError("Set the Cycles device on the worker, not in its script arguments")
+    flags = ["-E", "CYCLES"] if render else []
+    if backend is None:
+        return [*flags, "-P", str(script), "--", *args]
+    # Cycles consumes its override during add-on initialization. Hide only that pair
+    # from Python workers, including third-party scripts that unpack sys.argv.
+    prepare = "import sys; i = sys.argv.index('--') + 1; del sys.argv[i:i+2]"
+    if render:
+        # Require the same backend in bpy. Never report a CPU fallback as Metal.
+        prepare += f"; import os; os.environ['ASTRALLY_CYCLES_DEVICE'] = '{backend.lower()}'"
+    return [
+        *flags,
+        "--python-expr",
+        prepare,
+        "-P",
+        str(script),
+        "--",
+        "--cycles-device",
+        backend,
+        *args,
+    ]
+
+
+def verify_metal_traces(log: Path, renders: int) -> None:
+    """Check Cycles --debug-cycles output before accepting a GPU-only job."""
+    count = 0
+    with log.open(errors="replace") as stream:
+        for line in stream:
+            if "Path tracing on:" not in line:
+                continue
+            if "[METAL_" not in line or "[CPU" in line:
+                raise ValueError(f"Expected Metal-only path tracing in {log}: {line.strip()}")
+            count += 1
+    if count < renders:
+        raise ValueError(f"Expected {renders} Cycles Metal traces in {log}, found {count}")
+
+
 def resolve_blender(blender_path: str | Path | None = None) -> str:
     """Prefer explicit overrides, then PATH, then standard macOS app locations."""
     from astrally.blender_bridge.first_use import ask_before_blender
@@ -92,6 +152,9 @@ def run_blender_script(
     timeout: int = 600,
     env: dict[str, str] | None = None,
     blender_path: str | Path | None = None,
+    *,
+    render: bool = False,
+    cycles_device: str = "auto",
 ) -> BlenderResult:
     """
     Run a Python script inside headless Blender.
@@ -102,6 +165,8 @@ def run_blender_script(
         blender_args: Additional Blender arguments (e.g., --addons).
         timeout: Maximum seconds to wait. Default 600 (10 minutes).
         env: Extra environment variables.
+        render: Select Cycles after loading the scene for a render job.
+        cycles_device: Explicit project choice, or auto for the platform default.
 
     Returns:
         BlenderResult with exit code, output, and timing.
@@ -118,13 +183,10 @@ def run_blender_script(
         "--python-expr",
         BLENDER_IMPORT,
         *(blender_args or []),
-        "--python",
-        str(script_path),
+        *blender_worker(
+            script_path, *(script_args or []), render=render, device=cycles_device, env=env
+        ),
     ]
-
-    if script_args:
-        cmd.append("--")
-        cmd.extend(script_args)
 
     # Environment
     run_env = os.environ.copy()

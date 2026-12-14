@@ -442,6 +442,7 @@ def cast(cam, scene, u, v):
 def render(sc, root, views, sizes, own, structural):
     r = sc.render
     configure_cycles(sc)
+    r.use_persistent_data = True
     r.threads_mode = "FIXED"
     r.threads = 2
     sc.cycles.samples = 4

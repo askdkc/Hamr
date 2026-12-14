@@ -157,6 +157,7 @@ def inspect(lock: Path, recipe: Path, scene: Path, out: Path, previous: Path | N
     result = run_blender_script(
         worker,
         blender_args=["--factory-startup", "--disable-autoexec", str(scene)],
+        render=True,
         script_args=[str(out.resolve())],
         timeout=1800,
     )

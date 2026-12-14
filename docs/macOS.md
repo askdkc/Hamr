@@ -65,7 +65,7 @@ astrally build examples/tsubaki.yaml --base portrait -o "$dir"
 astrally build examples/tsubaki.yaml --base portrait -o "$dir" -f glb
 astrally build examples/tsubaki.yaml --base portrait -o "$dir" -f vrm
 blender -b --factory-startup "$dir/tsubaki.blend" --debug-cycles --python-exit-code 1 \
-  -P tools/portrait_views.py -- "$dir" 1280 48 metal expressions --cycles-device METAL
+  -E CYCLES -P tools/portrait_views.py -- --cycles-device METAL "$dir" 1280 48 metal expressions
 python tools/benchmark_portrait.py output/tsubaki-benchmark --size 1280 --samples 48
 ```
 
@@ -84,7 +84,7 @@ dir=output/tsubaki-groom
 astrally build examples/tsubaki-groom.yaml --base portrait -o "$dir"
 blender -b --factory-startup "$dir/tsubaki.blend" --debug-cycles --python-exit-code 1 \
   --python-expr "import sys,bpy; sys.path.insert(0,'src'); from astrally.scripts.cycles_device import configure; configure(bpy.context.scene,'metal')" \
-  -o '//portrait-####' -F PNG -f 1 -- --cycles-device METAL
+  -E CYCLES -o '//portrait-####' -F PNG -f 1 -- --cycles-device METAL
 ```
 
 Check the Cycles log for `METAL_` on both the `Path tracing on` and `Denoising on` lines. The build selects the GPU for that Blender process. The render command selects it again when reopening the file. Neither command edits user preferences. Use the review command above with this directory for lower-sample square previews.

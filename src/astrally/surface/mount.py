@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import fingerprint, read_json, sha256
 
 from . import groom_ir, scalp
@@ -113,10 +113,10 @@ def assemble(
         "2",
         "--python-exit-code",
         "1",
-        "--python",
-        str(worker),
-        "--",
-        str(control),
+        *blender_worker(
+            worker,
+            str(control),
+        ),
     ]
     with (out / "blender.log").open("x") as log:
         status = subprocess.run(

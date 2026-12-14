@@ -199,7 +199,7 @@ def body_study(asset_path, body, bone, calibration, out, strands=768):
     import subprocess
     from dataclasses import asdict
 
-    from astrally.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import blender_worker, resolve_blender
 
     asset = read_json(asset_path)
     source = asset_path.parent / "master.blend"
@@ -241,11 +241,11 @@ def body_study(asset_path, body, bone, calibration, out, strands=768):
             str(source.resolve()),
             "--python-exit-code",
             "1",
-            "-P",
-            str(worker),
-            "--",
-            mode,
-            str(out.resolve()),
+            *blender_worker(
+                worker,
+                mode,
+                str(out.resolve()),
+            ),
         ]
         path = out / (mode + ".log")
         with path.open("xb") as log:

@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.costume.schema import check
 from astrally.movie.project import fingerprint, read_json, sha256
 from astrally.production.records import save
@@ -41,10 +41,10 @@ def run(scene, doc, work, build):
         "2",
         "--python-exit-code",
         "1",
-        "-P",
-        str(Path(__file__).with_name("worker.py")),
-        "--",
-        str(work / "request.json"),
+        *blender_worker(
+            Path(__file__).with_name("worker.py"),
+            str(work / "request.json"),
+        ),
     ]
     with (work / "worker.log").open("x") as log:
         r = subprocess.run(cmd, cwd=work, timeout=200, stdout=log, stderr=subprocess.STDOUT)

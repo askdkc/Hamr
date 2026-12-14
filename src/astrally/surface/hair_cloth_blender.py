@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from astrally.scripts.cycles_device import configure as configure_cycles  # noqa: E402
 from astrally.surface.groom_blender import add_curves, hair_material, point_at  # noqa: E402
 from astrally.surface.groom_ir import read_packet  # noqa: E402
 
@@ -44,7 +45,7 @@ def main():
     extent = 1.45 * float(max(high - low))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
-    s.render.engine = "CYCLES"
+    configure_cycles(s)
     s.cycles_curves.shape = "THICK"
     s.view_settings.view_transform = "Standard"
     s.world = bpy.data.worlds.new("Proof background")

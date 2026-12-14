@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.costume.schema import Anchor, Brief, Construction, Frame, Label, Part, View, load
 from astrally.movie.project import Name, Record, read_json, sha256
 
@@ -472,10 +472,10 @@ def style(brief: Path, scene: Path, out: Path, blender: str | None = None) -> di
             "2",
             "--python-exit-code",
             "1",
-            "--python",
-            str(Path(__file__).with_name("garments_blender.py")),
-            "--",
-            str(request),
+            *blender_worker(
+                Path(__file__).with_name("garments_blender.py"),
+                str(request),
+            ),
         ]
         with (work / "blender.log").open("x") as log:
             proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=240)

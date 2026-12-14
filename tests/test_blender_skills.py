@@ -83,13 +83,18 @@ def test_command_forwarding_and_rejected_check(tmp_path: Path) -> None:
         "Shirt",
         BLENDER_PATH=str(fake),
         LOG=str(log),
+        ASTRALLY_CYCLES_DEVICE="auto",
     )
     assert result.returncode == 3, (result.stdout, result.stderr)
     assert json.loads(result.stdout) == {"ok": True, "pass": False}
     args = log.read_text().splitlines()
     assert "model r01.blend" in args
     assert Path(args[args.index("-P") + 1]).name == "qa_check.py"
-    assert args[-4:] == ["--", "--objects", "Body", "Shirt"]
+    rest = args[args.index("--") + 1 :]
+    if sys.platform == "darwin":
+        assert rest[:2] == ["--cycles-device", "METAL"]
+        rest = rest[2:]
+    assert rest == ["--objects", "Body", "Shirt"]
 
 
 @pytest.mark.blender

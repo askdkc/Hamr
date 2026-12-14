@@ -32,7 +32,7 @@ def run(args: argparse.Namespace) -> int:
             command.append("--empty")
         if args.require_pass:
             command.append("--require-pass")
-        command += ["--tool", args.tool, *args.options]
+        command += ["--astrally", "--tool", args.tool, *args.options]
         executable = resolve_blender(env.get("BLENDER_PATH") or env.get("BLENDER_EXE"))
         if env.get("BLENDER_PATH") or env.get("BLENDER_EXE"):
             override = shutil.which(executable)

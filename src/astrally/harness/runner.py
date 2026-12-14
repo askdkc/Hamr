@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender, verify_metal_traces
 from astrally.movie import media
 from astrally.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
 from astrally.production import board
@@ -188,6 +188,7 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
     mat_keys, model_keys = {}, {}
     optics = code(
         HERE / "blender_world.py",
+        HERE.parent / "scripts" / "cycles_device.py",
         HERE / "motion.py",
         Path(materials.__file__).with_name("materials_blender.py"),
     )
@@ -484,14 +485,16 @@ def _worker(renderer, temp, world, scene, build, jobs, assets, log):
             "--debug-cycles",
             "--python-exit-code",
             "1",
-            "--python",
-            str(HERE / "blender_world.py"),
-            "--",
-            str(req),
+            *blender_worker(HERE / "blender_world.py", str(req), render=bool(jobs), device="metal"),
         ]
         proc = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT, timeout=1800)
     if proc.returncode:
         raise ValueError(log.read_text(errors="replace")[-4000:])
+    if jobs:
+        renders = sum(
+            len(job["frames"]) if "frames" in job else job["end"] - job["start"] for job, _ in jobs
+        )
+        verify_metal_traces(log, renders)
 
 
 def execute(spec, workspace, technical, approval, *, verify=False):

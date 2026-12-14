@@ -1,6 +1,5 @@
 """Trusted Blender worker for the surface texture-set consumer."""
 
-import hashlib
 import json
 import math
 import sys
@@ -8,12 +7,12 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+from file_digest import file_sha256  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from materials_blender import Graph, attach, make_material  # noqa: E402
-
-
-def pin(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def texture_branch(mat, job):
@@ -26,7 +25,7 @@ def texture_branch(mat, job):
     uv.uv_map = job["recipe"]["uv_map"]
     maps = {}
     for kind, ref in job["textures"]["maps"].items():
-        if pin(ref["path"]) != ref["sha256"]:
+        if file_sha256(ref["path"]) != ref["sha256"]:
             raise ValueError(f"stale {kind} texture")
         image = bpy.data.images.load(ref["path"], check_existing=False)
         image.name = f"Astrally UV {kind} [{ref['sha256'][:12]}]"
@@ -149,7 +148,7 @@ def uv_check(obj, slot, name):
 def run(jobfile):
     job = json.loads(jobfile.read_bytes())
     root = jobfile.parent
-    if pin(job["scene"]) != job["scene_sha256"]:
+    if file_sha256(job["scene"]) != job["scene_sha256"]:
         raise ValueError("source scene changed")
     bpy.ops.wm.open_mainfile(filepath=job["scene"], load_ui=False, use_scripts=False)
     obj = bpy.data.objects.get(job["object"])
@@ -168,17 +167,7 @@ def run(jobfile):
     if job["render"]:
         if scene.camera is None:
             raise ValueError("an authored active camera is required")
-        scene.render.engine = "CYCLES"
-        preferences = bpy.context.preferences.addons["cycles"].preferences
-        preferences.compute_device_type = "METAL"
-        preferences.refresh_devices()
-        for d in preferences.devices:
-            d.use = d.type == "METAL"
-            if d.use:
-                devices.append(d.name)
-        if not devices:
-            raise RuntimeError("Metal unavailable; no CPU fallback")
-        scene.cycles.device = "GPU"
+        devices = require_metal(scene)
         scene.cycles.samples = job["samples"]
         scene.cycles.use_adaptive_sampling = False
         scene.cycles.use_denoising = False

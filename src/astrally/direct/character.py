@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field, model_validator
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender, verify_metal_traces
 from astrally.movie.project import Record, Sha, read_json, sha256
 
 from .backends import BASE, save
@@ -83,14 +83,9 @@ def images(base, engine, rows, generate=False):
         "backend evidence",
     )
     if engine == "cycles":
-        log = (dest / "blender.log").read_text()
-        check(
-            proof["backend"] == "METAL"
-            and log.count("Path tracing on:")
-            == sum("[METAL_" in line for line in log.splitlines() if "Path tracing on:" in line)
-            and log.count("Path tracing on:") >= len(rows),
-            "missing Cycles Metal trace",
-        )
+        check(proof["backend"] == "METAL", "Cycles Metal required")
+        renders = sum(1 + row["shot"]["ids"] for row in rows)
+        verify_metal_traces(dest / "blender.log", renders)
     pictures = []
     for i, (rec, row) in enumerate(zip(proof["frames"], rows, strict=True)):
         check(
@@ -188,10 +183,12 @@ def run(a):
                 *(["--debug-cycles"] if step == "cycles" else []),
                 "--python-exit-code",
                 "1",
-                "-P",
-                str(BASE / ("character_" + step + ".py")),
-                "--",
-                str(base),
+                *blender_worker(
+                    BASE / ("character_" + step + ".py"),
+                    str(base),
+                    render=step == "cycles",
+                    device="metal",
+                ),
             ],
             target / "blender.log",
         )

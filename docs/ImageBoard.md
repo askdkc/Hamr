@@ -501,7 +501,7 @@ astrally board mechanism board.lock.json mechanism.json rig-r02.blend work/check
   previous rest (or difference mask), first failing pose (otherwise middle)
   and end pose. The strip marks mechanical issues across all joints in red.
   Check the full-size PNGs for occlusion, scale, clipping and surface quality.
-  Captures use four-sample Cycles (Metal when available) with transparent film, no motion blur,
+  Captures use four-sample Cycles (explicit Metal by default on macOS) with transparent film, no motion blur,
   sequencer or compositing. Only the rest pose is scored against the art.
 - Read `report.json` for input hashes, end travel, failed frames, first
   failure and per-panel differences. With `--previous`, the board, plan and

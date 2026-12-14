@@ -9,13 +9,12 @@ from time import perf_counter
 import bpy
 from mathutils import Vector
 
+# Standalone Blender scripts need only the bundled Python modules.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/astrally/scripts"))
+from cycles_device import configure, script_args  # noqa: E402
+
 
 def configure_review(scene, device="auto"):
-    # These scripts also run in a stock Blender Python without the dependencies
-    # imported by astrally.__init__.
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/astrally/scripts"))
-    from cycles_device import configure
-
     selected = configure(scene, device)
     scene.render.compositor_device = "GPU" if selected == "metal" else "CPU"
     return selected
@@ -40,7 +39,7 @@ def wireframe(scene):
 
 
 def main():
-    args = sys.argv[sys.argv.index("--") + 1 :]
+    args = script_args()
     folder = Path(args[0]).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene

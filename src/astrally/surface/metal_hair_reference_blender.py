@@ -9,6 +9,9 @@ from time import monotonic
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+
 
 def main():
     request_file, directory = (Path(p) for p in sys.argv[-2:])
@@ -29,16 +32,7 @@ def main():
     ):
         raise ValueError("comparison camera disagrees with the groom framing")
 
-    devices = bpy.context.preferences.addons["cycles"].preferences
-    devices.compute_device_type = "METAL"
-    devices.refresh_devices()
-    enabled = []
-    for device in devices.devices:
-        device.use = device.type == "METAL"
-        if device.use:
-            enabled.append(device.name)
-    if not enabled:
-        raise RuntimeError("Cycles Metal GPU is unavailable; no CPU render is permitted")
+    enabled = require_metal(scene)
 
     hair = [obj for obj in scene.objects if obj.type == "CURVES" and not obj.hide_render]
     if len(hair) != 1 or hair[0].get("groom_sha256") != request["packet_sha256"]:
@@ -95,8 +89,6 @@ def main():
     scene.world.use_nodes = True
     bg = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
     bg.inputs["Strength"].default_value = 0.0
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "GPU"
     scene.cycles.samples = request["cycles_samples"]
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False

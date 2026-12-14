@@ -10,6 +10,9 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from file_digest import file_sha256  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).parent))
 from garment_mesher_blender import light, metal, simple
 
@@ -74,7 +77,7 @@ def main(request):
     q = json.loads(request.read_text())
     root = request.parent
     source = Path(q["scene"])
-    if hashlib.file_digest(source.open("rb"), "sha256").hexdigest() != q["sha256"]:
+    if file_sha256(source) != q["sha256"]:
         raise ValueError("body source hash changed")
     s = bpy.context.scene
     s.frame_set(q["frames"][0])
@@ -171,6 +174,7 @@ def main(request):
         s.collection.objects.link(camera)
         s.camera = camera
         devices = metal(s)
+        s.render.use_persistent_data = True
         s.cycles.samples = 24
         s.cycles.use_denoising = False
         s.render.resolution_x, s.render.resolution_y = 640, 480
@@ -224,7 +228,7 @@ def main(request):
                 "reopened": True,
                 "metal_devices": devices,
                 "renders": outputs,
-                "scene_sha256": hashlib.file_digest(saved.open("rb"), "sha256").hexdigest(),
+                "scene_sha256": file_sha256(saved),
                 "reference_art_fidelity_verified": False,
             },
             indent=2,

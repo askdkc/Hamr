@@ -150,6 +150,11 @@ class BuildPipeline:
                 proc = run_blender_script(
                     BUILD_SCRIPT,
                     script_args=args,
+                    cycles_device=(
+                        (payload["hair"].get("groom") or {}).get("device", "auto")
+                        if base_mesh == "portrait"
+                        else "auto"
+                    ),
                     blender_path=self.blender_path,
                     blender_args=flags + self.blender_args,
                     timeout=self.blender_timeout,

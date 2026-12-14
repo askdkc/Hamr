@@ -269,6 +269,7 @@ def _identity():
                 "contracts.py",
                 "direction.py",
                 "blender_world.py",
+                "../scripts/cycles_device.py",
                 "runner.py",
                 "repair.py",
                 "comparison.py",

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
-from typing import Annotated
+from typing import Annotated, Literal
 
 import numpy as np
 from PIL import Image, ImageChops
@@ -62,6 +62,7 @@ class Layout(Record):
     scene: Text
     scene_sha256: Sha
     blender: Text
+    cycles_device: Literal["metal", "cpu"] | None = None
     frames: list[Plate] = Field(min_length=1)
 
 

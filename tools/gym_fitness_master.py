@@ -12,6 +12,9 @@ from pathlib import Path
 import bpy
 from mathutils import Quaternion, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/astrally/scripts"))
+from cycles_device import configure, script_args  # noqa: E402
+
 SOURCE = "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137"
 
 
@@ -355,7 +358,7 @@ def finish(obj):
 def studio(scene):
     scene.world = bpy.data.worlds.new("Slate")
     scene.world.color = (0.095, 0.124, 0.155)
-    scene.render.engine = "CYCLES"
+    configure(scene)
     scene.cycles.samples = 32
     scene.cycles.use_denoising = True
     scene.render.resolution_x = 720
@@ -420,4 +423,4 @@ def build(src, dest):
 
 
 if __name__ == "__main__":
-    build(*[Path(v).resolve() for v in sys.argv[sys.argv.index("--") + 1 :]])
+    build(*[Path(v).resolve() for v in script_args()])

@@ -28,9 +28,9 @@ obj.data.vertices[0].co.z += 0.1
 save("shape")
 EOF
 B=${BLENDER:-blender}
-AUDIT_FIXTURE="$run" "$B" --background --factory-startup --disable-autoexec --python-exit-code 2 --python "$run/fixture.py" > "$run/build.log" 2>"$run/build.err" || { cat "$run/build.log" "$run/build.err"; exit 1; }
+AUDIT_FIXTURE="$run" "$B" --background --factory-startup --disable-autoexec --python-exit-code 2 --python "$run/fixture.py" -- --cycles-device METAL > "$run/build.log" 2>"$run/build.err" || { cat "$run/build.log" "$run/build.err"; exit 1; }
 for variant in base material camera lens shape; do
- "$B" --background "$run/$variant.blend" --disable-autoexec --python-exit-code 2 --python "$audit" -- capture --frames 1,2,24 --anchor Protected > "$run/$variant.log" 2>"$run/$variant.err" || { cat "$run/$variant.log" "$run/$variant.err"; exit 1; }
+ "$B" --background "$run/$variant.blend" --disable-autoexec --python-exit-code 2 --python "$audit" -- --cycles-device METAL capture --frames 1,2,24 --anchor Protected > "$run/$variant.log" 2>"$run/$variant.err" || { cat "$run/$variant.log" "$run/$variant.err"; exit 1; }
 done
 python3 "$audit" compare "$run/base.log" "$run/material.log"
 expect() {
@@ -46,7 +46,7 @@ done
 printf 'incomplete\n' > "$run/empty.log"
 expect 2 python3 "$audit" compare "$run/base.log" "$run/empty.log"
 rc=0
-"$B" --background "$run/base.blend" --disable-autoexec --python-exit-code 2 --python "$audit" -- capture --frames 1,2 --anchor Absent >"$run/missing.log" 2>&1 || rc=$?
+"$B" --background "$run/base.blend" --disable-autoexec --python-exit-code 2 --python "$audit" -- --cycles-device METAL capture --frames 1,2 --anchor Absent >"$run/missing.log" 2>&1 || rc=$?
 test "$rc" -eq 2
 grep -F 'Missing protected mesh' "$run/missing.log"
 echo SIX_CHECKS_PASSED

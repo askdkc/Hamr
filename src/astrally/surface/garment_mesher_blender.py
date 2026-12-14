@@ -1,6 +1,5 @@
 """Assembly worker for editable costume mesh packets. Optional rendering is Metal only."""
 
-import hashlib
 import json
 import math
 import sys
@@ -8,6 +7,10 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal as metal  # noqa: E402
+from file_digest import file_sha256  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).parent))
 from materials_blender import make_material
@@ -112,22 +115,6 @@ def place(camera, h, yaw):
     )
 
 
-def metal(scene):
-    scene.render.engine = "CYCLES"
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.compute_device_type = "METAL"
-    prefs.refresh_devices()
-    devices = []
-    for d in prefs.devices:
-        d.use = d.type == "METAL"
-        if d.use:
-            devices.append(d.name)
-    if not devices:
-        raise RuntimeError("No Cycles Metal device; CPU is forbidden")
-    scene.cycles.device = "GPU"
-    return devices
-
-
 def main(path):
     root = path.parent
     ir = json.loads((root / "garment.json").read_bytes())
@@ -185,6 +172,7 @@ def main(path):
     saved = root / "costume.blend"
     devices = metal(s) if request["render"] else []
     if request["render"]:
+        s.render.use_persistent_data = True
         s.cycles.samples = 24
         s.cycles.use_denoising = False
     bpy.ops.wm.save_as_mainfile(filepath=str(saved), compress=True)
@@ -200,7 +188,7 @@ def main(path):
                 {
                     "file": file.name,
                     "yaw": angle,
-                    "sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+                    "sha256": file_sha256(file),
                 }
             )
     bpy.ops.wm.open_mainfile(filepath=str(saved), load_ui=False, use_scripts=False)

@@ -9,6 +9,9 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+
 root = Path(sys.argv[-1])
 target = root / "blender"
 job = json.loads((root / "job.json").read_text())["recipe"]
@@ -33,20 +36,12 @@ if any(job["yaw"]) and camera.data.type != "ORTHO":
     raise ValueError("Nonzero yaw requires an orthographic camera")
 if scene.render.use_border:
     raise ValueError("Cropped scenes are unsupported")
-prefs = bpy.context.preferences.addons["cycles"].preferences
-prefs.compute_device_type = "METAL"
-prefs.refresh_devices()
-for device in prefs.devices:
-    device.use = device.type == "METAL"
-names = [d.name for d in prefs.devices if d.use]
-if not names:
-    raise RuntimeError("Cycles has no Metal device")
-scene.render.engine = "CYCLES"
-scene.cycles.device = "GPU"
+names = require_metal(scene)
+if len(job["yaw"]) > 1:
+    scene.render.use_persistent_data = True
 scene.cycles.samples = src["samples"]
 scene.cycles.use_adaptive_sampling = False
 scene.cycles.use_denoising = src["denoise"]
-scene.cycles.denoising_use_gpu = True
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.image_settings.color_depth = "8"

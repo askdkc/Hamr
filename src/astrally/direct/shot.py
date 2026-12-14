@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 import numpy as np
 from pydantic import Field, model_validator
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender, verify_metal_traces
 from astrally.movie import media
 from astrally.movie.project import Record, Sha, Text, fingerprint, read_json, sha256
 
@@ -288,10 +288,7 @@ def _blender(recipe: Recipe, path: Path, out: Path) -> None:
             "--python-exit-code",
             "1",
             str(path),
-            "-P",
-            str(BASE / "shot_blender.py"),
-            "--",
-            str(out),
+            *blender_worker(BASE / "shot_blender.py", str(out), render=True, device="metal"),
         ],
         target / "blender.log",
     )
@@ -302,7 +299,7 @@ def _provenance(recipe: Recipe) -> Data:
     names += (
         ["ink.metal", "character.mm", "host_cache.py"]
         if recipe.backend == "metal"
-        else ["shot_blender.py"]
+        else ["shot_blender.py", "../scripts/cycles_device.py"]
     )
     return {p.name: sha256(p) for p in [*(BASE / n for n in names), Path(media.__file__)]}
 
@@ -336,15 +333,8 @@ def _device(recipe: Recipe, out: Path) -> str:
         character.images(out, "metal", packets)
         check(info["samples"] == 4 and info["registry"], "missing Metal evidence")
     else:
-        log = (base / "blender.log").read_text()
-        traces = [line for line in log.splitlines() if "Path tracing on:" in line]
-        check(
-            info["engine"] == "cycles"
-            and info["backend"] == "METAL"
-            and len(traces) >= len(rows)
-            and all("[METAL_" in line and "[CPU_" not in line for line in traces),
-            "Cycles Metal not confirmed",
-        )
+        check(info["engine"] == "cycles" and info["backend"] == "METAL", "Cycles Metal required")
+        verify_metal_traces(base / "blender.log", len(rows))
         art = recipe.source
         assert isinstance(art, Blend)
         if art.motion:

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender, verify_metal_traces
 from astrally.movie.project import fingerprint, sha256
 
 from . import master
@@ -145,15 +145,19 @@ def _worker(request, work, blender_path):
         "4",
         "--python-exit-code",
         "1",
-        "--python",
-        str(Path(__file__).with_name("materials_blender.py")),
-        "--",
-        str(work / "request.json"),
+        *blender_worker(
+            Path(__file__).with_name("materials_blender.py"),
+            str(work / "request.json"),
+            render=request["render"],
+            device=request["backend"],
+        ),
     ]
     with (work / "blender.log").open("xb") as log:
         p = subprocess.run(command, timeout=240, stdout=log, stderr=subprocess.STDOUT)
     if p.returncode != 0:
         raise RuntimeError((work / "blender.log").read_text(errors="replace")[-3500:])
+    if request["render"] and request["backend"] == "metal":
+        verify_metal_traces(work / "blender.log", 1)
 
 
 def build_materials(

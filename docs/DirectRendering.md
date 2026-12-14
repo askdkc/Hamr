@@ -356,7 +356,7 @@ bloom, converts to sRGB and writes to a shared RGBA8 texture for PPM readback.
 The executable takes no scene-supplied shader through the public CLI.
 
 [cycles.py](../src/astrally/direct/cycles.py) builds independent mesh geometry,
-material nodes, animated water normals, reed shape keys and Cycles (Metal when available)
+material nodes, animated water normals, reed shape keys and Cycles (explicit Metal by default on macOS)
 lighting. The compositor uses denoising and glare. The sky has a warm
 dawn gradient, and a separate restrained specular light limits the sun path.
 In very cool scenes that tint can conflict with the requested palette.

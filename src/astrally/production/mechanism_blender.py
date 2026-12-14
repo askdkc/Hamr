@@ -127,6 +127,7 @@ def check_framing(scene, graph, plan, key, projection, camera):
 def capture(scene, plan, sizes, stress, out):
     render = scene.render
     configure_cycles(scene)
+    render.use_persistent_data = True
     scene.cycles.samples = 4
     scene.cycles.use_denoising = False
     scene.cycles.use_animated_seed = False

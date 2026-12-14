@@ -50,7 +50,7 @@ The 34 structural and photographic predicates include silhouette and part overla
 
 The hinge opens from 0° to 96° with quintic easing. The clearance check measures the lowest evaluated lid shell vertex against the body rim plane. It does not certify every decorative contact or continuous collision. The velvet sweep is an authored surface with folds and a flat footprint. There is no fabric dynamics solver. The PBR materials approximate finish under AgX. The beauty stills provide visual evidence for color and fine detail. The drawing supplies no measured color target.
 
-`finish` reopens the chosen file, renders 24 fps using Cycles Metal when available (four threads on CPU) and verifies the decoded frame clock, per-frame mean RGB error against PNGs, travel, largest jump and endpoint holds. `verify` decodes again and checks the retained key frames. H.264 compression can create unique hashes during a static hold. Frame counts alone do not establish actual motion.
+`finish` reopens the chosen file, renders 24 fps using Cycles Metal by default on macOS (four threads for explicit CPU runs) and verifies the decoded frame clock, per-frame mean RGB error against PNGs, travel, largest jump and endpoint holds. `verify` decodes again and checks the retained key frames. H.264 compression can create unique hashes during a static hold. Frame counts alone do not establish actual motion.
 
 ## Review and scope
 

@@ -68,6 +68,7 @@ def _cycles(params: Path, out: Path) -> None:
 
     proc = run_blender_script(
         BASE / "cycles.py",
+        render=True,
         script_args=[str(params), str(out)],
         blender_args=["--factory-startup", "--disable-autoexec", "-t", "4"],
         timeout=3600,

@@ -22,6 +22,7 @@ def _blender(script: str, args: list[Path], scene: Path | None = None) -> None:
         options.append(str(scene))
     result = run_blender_script(
         Path(__file__).with_name(script),
+        render=scene is not None,
         script_args=[str(p.resolve()) for p in args],
         blender_args=options,
         timeout=1200,

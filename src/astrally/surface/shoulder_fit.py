@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import read_json, sha256
 
 
@@ -62,10 +62,12 @@ def run(args):
                 "4",
                 "--python-exit-code",
                 "1",
-                "--python",
-                str(Path(__file__).with_name("shoulder_fit_blender.py")),
-                "--",
-                str(request),
+                *blender_worker(
+                    Path(__file__).with_name("shoulder_fit_blender.py"),
+                    str(request),
+                    render=args.render,
+                    device="metal",
+                ),
             ]
             with logfile.open("w") as log:
                 if subprocess.run(

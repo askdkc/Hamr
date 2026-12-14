@@ -66,12 +66,15 @@ OpenAIの [SVG & 3D Design](plugin://svg-3d-design@openai-curated-remote) を開
 
 ```sh
 blender -b --factory-startup --disable-autoexec shot-copy.blend --python-exit-code 1 \
-  -P src/astrally/direct/hybrid_blender.py -- takes/world01 --proxy lead=LeadProxy
+  -E CYCLES -P src/astrally/direct/hybrid_blender.py -- --cycles-device METAL takes/world01 --proxy lead=LeadProxy
 astrally direct inbetween keys/lead takes/lead01 --character lead --fps 24 --on 2 --batch
 ```
 
 Macで `blender` がPATHにない場合は `/Applications/Blender.app/Contents/MacOS/Blender` を使う。
-描画前にシミュレーションをベイクし、レンダー機器、サンプル数、色変換を設定する。
+描画前にシミュレーションをベイクし、サンプル数と色変換を設定する。
+背景の書き出しではMetalを明示し、複数フレームでCyclesのデータを再利用する。
+選択結果は `layout.json` の `cycles_device` に残る。GPUが見えない場合はエラーで停止する。
+CPUで比較する場合は `--cycles-device CPU` に変更し、別の出力先を指定する。
 書き出しは元のblendを変更しない。カメラから直接見えないプロキシの投影を `layout.json` に記録する。
 各コマにマルチパスOpenEXR（Combined、Depth、Normal、Vector）、試写用RGB PNG、深度のfloat32 NPYを保存する。
 Vectorは作画ガイド用に別途確認する。不可視モデルの動きは原点の投影差でも追える。

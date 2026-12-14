@@ -7,12 +7,38 @@ Neither probe verifies an entire production.
 
 ## Device selection
 
-The shared Cycles selector defaults to Metal when available. Set
-`ASTRALLY_CYCLES_DEVICE=cpu` for CPU comparisons or `metal` to require the GPU
-on auto-selected jobs. Explicit project choices and Metal-only renderers keep
-their own policies. New Nocturne briefs use auto selection. Legacy CPU briefs
-keep their original setting. Start a fresh comparison if the renderer source
-pin changes. Check the recorded device when comparing revisions.
+On macOS, Astrally passes `-- --cycles-device METAL` to background Blender
+by default. A single-frame render from the shell uses the same override.
+
+```sh
+blender -b scene.blend -E CYCLES -f 1 -- --cycles-device METAL
+```
+
+Astrally's render workers use `-E CYCLES -P worker.py` after the input scene.
+The worker controls the frame range and output paths. Adding `-f 1` would
+render an extra frame. Cycles reads the device override at startup, then
+Astrally removes those two arguments from the worker's Python argument list.
+Builds and inspections keep their scene engine. Explicit EEVEE and Workbench
+tools keep their selected engines.
+
+A Mac render requesting Metal stops if no usable GPU is visible. For a CPU
+comparison, set `ASTRALLY_CYCLES_DEVICE=cpu` on jobs that allow device selection.
+Explicit project settings, including legacy CPU briefs, take precedence.
+Metal-only workers always request Metal. Other platforms keep their existing
+defaults. Start a fresh comparison if the renderer source pin changes.
+
+For hybrid background plates, the worker selects the device again after loading
+the scene. It records `cycles_device` in `layout.json`. Older layouts still load.
+Multi-frame jobs keep Cycles data between renders, which can increase memory use.
+The device setting leaves resolution, sampling, bounce limits and the denoising
+on/off switch unchanged. Blender preferences are local to the worker process.
+
+For a render check, pass `--debug-cycles` before `-P` and inspect each
+`Path tracing on:` line for `[METAL_`. Check `Denoising on:` separately when
+denoising is enabled. World, authored Blender shots, character comparisons and
+Metal material swatches check the path tracing log before accepting the output.
+To run the two-frame background test on an Apple GPU from the checkout, use
+`RUN_BLENDER=1 RUN_WORLD_METAL=1 .venv/bin/python -m pytest tests/test_cycles_device.py`.
 
 The new native compute paths need Apple silicon, Metal access and the system
 Clang compiler. The first use builds a local host in `~/.cache/astrally/metal`
@@ -225,7 +251,7 @@ renderer remains CPU-only. The direct lake renderer has its own Metal path.
 
 | Execution | Tools |
 | --- | --- |
-| Cycles GPU selection with CPU fallback | render_batch, bake_maps, groom (card atlas) |
+| Cycles with explicit Metal selection on macOS | render_batch, bake_maps, groom (card atlas) |
 | Blender graphics or sequencer, no explicit Metal compute selection | review_shots, vse_edit |
 | Scene, node and render setup | camera_frame, composite, gn_builder, turntable, build_pbr_material, toon_setup, decal, smart_material, scene_mood, lightning, precipitation, surface_weather |
 | Geometry, rigging and simulation setup | bind_mesh, rigify_build, garment, scatter, terrain, shapekeys, make_lods, splat, apply_stack, auto_retopo, texel_density, uv_pack, sculpt_ops, sim_setup |
@@ -239,6 +265,79 @@ can affect later GPU rendering without running a Metal kernel itself.
 Blender 5.3.1 detected the 12-core GPU. Native compute and the MPS impulse
 probe passed. A one-frame Cycles lake render completed and its camera and
 output checks passed. The movie render and saved guide-cache tests passed.
+
+### Cycles background plates
+
+On the same Blender version and GPU, a CPU-authored test scene used the
+factory cube rotating 0.12 radians per frame over a plane at Z = −1, the
+factory camera and light, 640×360 pixels, 64 fixed samples, seed 42 and
+denoising. The hybrid worker exported frames 1–4 at 24 fps. Each run reopened
+the same file in a new Blender process with `--factory-startup --debug-cycles`.
+The baseline used the original worker on CPU. The revised worker selected
+Metal and retained render data across frames. Both path tracing and denoising
+ran on the expected device for every frame.
+
+| Measurement | Original CPU | Revised Metal | Speedup |
+| --- | ---: | ---: | ---: |
+| Four frames including startup, EXR, PNG and depth writes | 11.26 s | 3.96 s | 2.85× |
+| Cycles render time per frame after frame 1 | 2.363 s | 0.444 s | 5.32× |
+
+The first row uses the median of three runs per backend after one initial
+run each (9.22 s CPU and 6.97 s Metal). The second uses the median of the
+nine later frames per backend from the timed runs. The largest absolute
+difference in 8-bit RGB was 2, with a mean of 0.072. Maximum absolute depth
+error was below 0.00001 scene units. With CPU explicitly selected, the revised
+worker reproduced the baseline RGB and depth arrays exactly. These timings
+apply to this scene and include the change in data reuse.
+
+### Explicit Metal and CPU profiles
+
+Run the benchmark from a checkout with a fresh output directory. Pass
+`--scene /path/to/shot.blend` for a saved, single-layer background scene
+with denoising enabled. The default fixture recreates the rotating cube above.
+
+```sh
+.venv/bin/python tools/benchmark_cycles.py output/cycles-profile --runs 3
+```
+
+Each device gets one profiled warm-up and separate timed launches.
+`results.json` records wall times, Cycles timings and RGB and depth differences.
+The profile logs include Python call statistics. The benchmark checks the
+path-tracing and denoising device for every frame.
+
+For the follow-up measurement, each launch loaded the same saved scene as the
+earlier benchmark, with `-E CYCLES` and explicit `--cycles-device CPU` or
+`--cycles-device METAL`. Every run rendered all four frames from scratch.
+For Metal, six pairs alternated the old and new export order. The updated CPU
+worker ran three times. The table shows medians, excluding warm-ups and profiles.
+
+| Four frames, seconds | CPU | Metal before | Metal after |
+| --- | ---: | ---: | ---: |
+| Entire Blender process | 10.413 | 3.709 | 3.478 |
+| Cycles render time | 9.457 | 2.554 | 2.527 |
+| Path tracing | 5.150 | 1.295 | 1.320 |
+| Denoising | 4.296 | 1.002 | 0.972 |
+
+The two Metal runs used identical render settings, including all 64 samples,
+denoising and hardware ray tracing. Median elapsed time fell by 6.2%.
+Timings overlap and the change in tracing time is within run-to-run variation.
+Path tracing and denoising are included in Cycles time. The first frame alone
+used 0.702 s of denoising on the updated Metal path. At 500× the measured CPU
+speed, the entire four-frame budget would be 0.021 s.
+
+Blender Python runs on the CPU and calls the native Cycles renderer. In a
+separate profile, the 14 file hashes fell from 112 ms to 7 ms with streaming
+CommonCrypto SHA-256 on macOS. The worker extracts float depth from the
+multilayer EXR with Blender's OpenImageIO bindings, avoiding a separate depth
+EXR write and reload. When necessary it changes PXR24 compression to lossless
+ZIP to keep the full float depth. No additional package installation is needed.
+
+Across 24 before/after Metal frame pairs, depth arrays matched exactly. All
+six EXR parts remained present. Mean absolute 8-bit RGB difference was 0.012,
+with a maximum of 1, also observed between repeated runs of the old worker.
+CPU versus Metal showed a maximum difference of 2 and a mean of 0.072.
+
+### Native compute measurements
 
 Run `.venv/bin/python tools/benchmark_metal.py` from the checkout after
 `astrally upscale setup`. To omit the model dependency, pass

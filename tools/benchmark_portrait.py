@@ -118,6 +118,8 @@ def main():
         resolve_blender(),
         "-b",
         "--factory-startup",
+        "-E",
+        "CYCLES",
         "--debug-cycles",
         "--python-exit-code",
         "1",

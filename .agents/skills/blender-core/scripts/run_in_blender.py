@@ -225,6 +225,7 @@ def argument_parser():
     scene.add_argument("--blend", metavar="FILE")
     scene.add_argument("--empty", action="store_true", help="start without the factory cube, camera or light")
     parser.add_argument("--user-prefs", action="store_true")
+    parser.add_argument("--astrally", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--require-pass", action="store_true", help="exit 3 unless the final check returns pass=true")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true", help="list installed headless tools without launching Blender")
@@ -271,11 +272,27 @@ def main():
     cmd += ["--python-exit-code", "1"]
     if args.empty:
         cmd += ["--python-expr", "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)"]
-    if args.expr is not None:
-        cmd += ["--python-expr", args.expr]
+    rest = convert_rest_paths(rest, exe)
+    if args.astrally and args.tool:
+        from astrally.blender_bridge.runner import blender_worker, cycles_backend
+
+        options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+        options.add_argument("--engine")
+        options.add_argument("--device")
+        selected, _ = options.parse_known_args(rest)
+        device = "cpu" if selected.device == "CPU" else "auto"
+        if selected.device == "GPU" and sys.platform == "darwin":
+            device = "metal"
+        if (args.tool in ("render_batch", "bake_maps") and selected.device is None
+                and cycles_backend() == "CPU"):
+            rest.extend(["--device", "CPU"])
+        render = args.tool == "render_batch" and selected.engine in (None, "CYCLES")
+        cmd += blender_worker(to_windows_path(unmangle(args.script), exe), *rest,
+                              render=render, device=device)
+    elif args.expr is not None:
+        cmd += ["--python-expr", args.expr, "--", *rest]
     else:
-        cmd += ["-P", to_windows_path(unmangle(args.script), exe)]
-    cmd += ["--"] + convert_rest_paths(rest, exe)
+        cmd += ["-P", to_windows_path(unmangle(args.script), exe), "--", *rest]
     try:
         # Keep a bounded diagnostic tail and forward each completed record immediately.
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,

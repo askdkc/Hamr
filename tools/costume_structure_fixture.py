@@ -352,6 +352,7 @@ if __name__ == "__main__":
                 "-P",
                 str(Path(__file__).resolve()),
                 "--",
+                *(["--cycles-device", "METAL"] if sys.platform == "darwin" else []),
                 str(target),
             ],
             timeout=60,

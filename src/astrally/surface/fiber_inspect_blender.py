@@ -24,6 +24,7 @@ def run(root):
         raise ValueError("expected an Astrally fibre panel or groom scene")
     scene.frame_set(1)
     devices = metal(scene)
+    scene.render.use_persistent_data = True
     scene.view_settings.view_transform = "AgX"
     production_settings(scene, job["samples"])
     scene.render.resolution_x = scene.render.resolution_y = job["pixels"]

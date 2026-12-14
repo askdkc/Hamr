@@ -391,7 +391,7 @@ def guide_offsets(packet, digest, control):
 
 
 def blender(args):
-    from astrally.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import blender_worker, resolve_blender
     from astrally.movie.project import sha256
 
     from . import fibers, scalp
@@ -436,10 +436,10 @@ def blender(args):
         "31",
         "-t",
         "2",
-        "-P",
-        str(worker),
-        "--",
-        str(args.out.resolve()),
+        *blender_worker(
+            worker,
+            str(args.out.resolve()),
+        ),
     ]
     with (args.out / "build.log").open("xb") as log:
         result = subprocess.run(
@@ -475,7 +475,7 @@ def blender(args):
 
 
 def export_styles(args):
-    from astrally.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import blender_worker, resolve_blender
     from astrally.movie.project import sha256
 
     blend = args.blend.resolve(strict=True)
@@ -496,12 +496,12 @@ def export_styles(args):
             "-t",
             "2",
             str(blend),
-            "-P",
-            str(worker),
-            "--",
-            str(target),
-            args.object_name,
-            args.axes,
+            *blender_worker(
+                worker,
+                str(target),
+                args.object_name,
+                args.axes,
+            ),
         ]
         result = subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120

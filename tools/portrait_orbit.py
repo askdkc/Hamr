@@ -12,7 +12,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from portrait_views import configure_review, wireframe  # noqa: E402
+from portrait_views import configure_review, script_args, wireframe  # noqa: E402
 
 
 def neutral(scene, actor):
@@ -47,7 +47,7 @@ def neutral(scene, actor):
 
 
 def main():
-    args = sys.argv[sys.argv.index("--") + 1 :]
+    args = script_args()
     dest = Path(args[0]).resolve()
     size = int(args[1]) if len(args) > 1 else 384
     samples = int(args[2]) if len(args) > 2 else 5

@@ -27,7 +27,7 @@ description: Apply cosplay makeup techniques to Astrally’s procedural Blender 
 ```sh
 dir=output/makeup-review/01
 astrally build examples/tsubaki.yaml --base portrait -o "$dir"
-blender -b "$dir/tsubaki.blend" --python-exit-code 1 -P tools/portrait_views.py -- "$dir" 1280 48 metal expressions --cycles-device METAL
+blender -b "$dir/tsubaki.blend" --python-exit-code 1 -E CYCLES -P tools/portrait_views.py -- --cycles-device METAL "$dir" 1280 48 metal expressions
 ```
 
 同じ照明・解像度・サンプル数の正面、斜め、横顔、顔アップとワイヤーを実際に開いて比較する。変えた要素が通常の表示サイズでも効いているかを説明する。GLB や VRM も納品する場合は `baseColorFactor` と `COLOR_0` の両方を確認する。Blender 固有の輪郭シェーダーは他のビューアで同一に見えるとは限らない。

@@ -7,6 +7,9 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+
 
 class Graph:
     def __init__(self, tree):
@@ -420,18 +423,9 @@ def run(request_path):
         scene = arrange(records, materials, config)
     devices = []
     if config["render"] and config["backend"] == "metal":
-        prefs = bpy.context.preferences.addons["cycles"].preferences
-        prefs.compute_device_type = "METAL"
-        prefs.refresh_devices()
-        for dev in prefs.devices:
-            dev.use = dev.type == "METAL"
-            if dev.use:
-                devices.append(dev.name)
-        if not devices:
-            raise RuntimeError("No Cycles Metal device; no silent CPU fallback")
-        scene.cycles.device = "GPU"
+        devices = require_metal(scene)
     if not config["source"]:
-        if config["backend"] == "metal":
+        if not config["render"] and config["backend"] == "metal":
             scene.cycles.device = "GPU"
         scene.render.filepath = "//swatches.png"
     blend_path = root / "materials.blend"

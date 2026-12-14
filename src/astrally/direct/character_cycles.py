@@ -10,6 +10,9 @@ import bpy as b
 import numpy as np
 from mathutils import Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+
 
 def material():
     m = b.data.materials.new("Common linear display")
@@ -50,17 +53,8 @@ def main(base):
     dest = base / "cycles"
     job = json.loads((base / "geometry.json").read_text())
     b.ops.wm.read_factory_settings(use_empty=True)
-    p = b.context.preferences.addons["cycles"].preferences
-    p.compute_device_type = "METAL"
-    p.refresh_devices()
-    for x in p.devices:
-        x.use = x.type == "METAL"
-    devices = [x.name for x in p.devices if x.use and x.type == "METAL"]
-    if not devices:
-        raise ValueError("No Metal device for Cycles")
     s = b.context.scene
-    s.render.engine = "CYCLES"
-    s.cycles.device = "GPU"
+    devices = require_metal(s)
     s.cycles.use_denoising = False
     s.cycles.max_bounces = 0
     s.cycles.use_adaptive_sampling = False
@@ -186,7 +180,7 @@ def main(base):
             dict(
                 engine="cycles",
                 device=devices,
-                backend=p.compute_device_type,
+                backend=b.context.preferences.addons["cycles"].preferences.compute_device_type,
                 frames=result,
                 version=b.app.version_string,
             )

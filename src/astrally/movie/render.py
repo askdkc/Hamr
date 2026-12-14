@@ -73,6 +73,7 @@ def render(
     with TemporaryDirectory(dir=destination.parent) as work:
         result = run_blender_script(
             SCENE_SCRIPT,
+            render=True,
             script_args=[
                 str(Path(work).resolve()),
                 camera,

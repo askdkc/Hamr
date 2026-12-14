@@ -8,6 +8,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from cycles_device import require_metal  # noqa: E402
+
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "surface")]
 from materials_blender import make_material  # noqa: E402
 from motion import camera_sample, displacement, envelope  # noqa: E402
@@ -457,16 +460,7 @@ def render(world, scene, jobs):
     s = bpy.context.scene
     if s.get("astrally_world") != world["world_key"] or s.cycles.device != "GPU":
         raise RuntimeError("reopened world is not bound to the requested Metal scene")
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.compute_device_type = "METAL"
-    prefs.refresh_devices()
-    devices = []
-    for device in prefs.devices:
-        device.use = device.type == "METAL"
-        if device.use:
-            devices.append(device.name)
-    if not devices:
-        raise RuntimeError("no Cycles Metal device; CPU fallback forbidden")
+    devices = require_metal(s)
     for job, out in jobs:
         out = Path(out)
         samples = []

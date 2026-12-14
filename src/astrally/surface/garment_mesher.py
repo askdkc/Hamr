@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from pydantic import Field, model_validator
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import blender_worker, resolve_blender
 from astrally.movie.project import Record, fingerprint, read_json, sha256
 
 from .catalog import get
@@ -1039,10 +1039,12 @@ def _invoke(work: Path, request: dict, blender: str | None):
         "4",
         "--python-exit-code",
         "1",
-        "--python",
-        str(Path(__file__).with_name("garment_mesher_blender.py")),
-        "--",
-        str(path),
+        *blender_worker(
+            Path(__file__).with_name("garment_mesher_blender.py"),
+            str(path),
+            render=request["render"],
+            device="metal",
+        ),
     ]
     with (work / "blender.log").open("x") as log:
         proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=420)
