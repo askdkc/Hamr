@@ -26,8 +26,9 @@ if (
 ):
     raise ValueError("Multiview, sequences and compositor graphs are not supported")
 camera = scene.camera
-if camera is None or camera.constraints or camera.parent or camera.animation_data:
-    raise ValueError("Expected an unparented static camera")
+motion = src.get("motion")
+if camera is None or camera.constraints or camera.parent or (camera.animation_data and not motion):
+    raise ValueError("Expected an unparented camera, with a motion report for animated shots")
 if any(job["yaw"]) and camera.data.type != "ORTHO":
     raise ValueError("Nonzero yaw requires an orthographic camera")
 if scene.render.use_border:
@@ -70,8 +71,20 @@ for index, angle in enumerate(job["yaw"]):
     scene.frame_set(frame)
     if scene.camera != camera:
         raise ValueError("Camera switching is unsupported")
-    turn = Matrix.Rotation(-math.radians(angle), 4, up)
-    camera.matrix_world = pivot @ turn @ pivot.inverted() @ initial
+    evidence = {}
+    if motion:
+        graph = bpy.context.evaluated_depsgraph_get()
+        cam = camera.evaluated_get(graph)
+        projection = cam.calc_matrix_camera(graph, x=job["width"], y=job["height"])
+        evidence["registration"] = dict(
+            lens_mm=cam.data.lens,
+            focus_m=cam.data.dof.focus_distance * scene.unit_settings.scale_length,
+            world=[list(r) for r in cam.matrix_world],
+            projection=[list(r) for r in projection],
+        )
+    else:
+        turn = Matrix.Rotation(-math.radians(angle), 4, up)
+        camera.matrix_world = pivot @ turn @ pivot.inverted() @ initial
     scene.render.filepath = str(target / f"{index:03d}.png")
     if bpy.ops.render.render(write_still=True) != {"FINISHED"}:
         raise RuntimeError("Blender failed")
@@ -82,6 +95,7 @@ for index, angle in enumerate(job["yaw"]):
             yaw=angle,
             status="completed",
             seconds=time.monotonic() - start,
+            **evidence,
         )
     )
 proof = dict(

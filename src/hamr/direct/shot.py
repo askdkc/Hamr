@@ -63,6 +63,7 @@ class Ink(Record):
 class Blend(Record):
     kind: Literal["blend"]
     scene: Asset
+    motion: Asset | None = None
     first_frame: int = Field(default=1, ge=1, le=100000)
     samples: int = Field(default=8, ge=1, le=64)
     denoise: bool = False
@@ -79,11 +80,13 @@ class Recipe(Record):
     height: Size
     fps: int = Field(ge=1, le=60)
     pivot: Vec
-    yaw: list[Angle] = Field(min_length=1, max_length=48)
+    yaw: list[Angle] = Field(min_length=1, max_length=3600)
 
     @model_validator(mode="after")
     def limits(self):
         n = len(self.yaw)
+        if not (isinstance(self.source, Blend) and self.source.motion):
+            check(n <= 48, "orbit shots support at most 48 frames")
         check(n * self.width * self.height <= 48_000_000, "48 megapixel shot limit")
         if isinstance(self.source, Ink):
             check(self.backend == "metal", "astrmesh/1 requires explicit metal backend")
@@ -97,11 +100,75 @@ class Recipe(Record):
                 "metal cannot consume a .blend, use an authored .astrmesh",
             )
             check(self.source.scene.file.endswith(".blend"), "expected .blend")
+            if self.source.motion:
+                check(not any(self.yaw), "saved camera motion cannot be combined with yaw")
         return self
+
+    def motion_evidence(self, root: Path) -> dict:
+        """Bind the saved camera and all measured controls to this exact shot."""
+        src = self.source
+        assert isinstance(src, Blend) and src.motion
+        path = src.motion.resolve(root)
+        report = read_json(path)
+        check(
+            report.get("version") == "astrally.motion-report/1"
+            and report.get("passed") is True
+            and report.get("failures") == []
+            and report.get("scene_sha256") == src.scene.sha256,
+            "failed or stale motion report",
+        )
+        files = report.get("files")
+        check(isinstance(files, dict), "invalid motion evidence")
+
+        def evidence(file):
+            return Asset(file=file, sha256=files.get(file)).resolve(path.parent)
+
+        job = read_json(evidence("motion.json"))
+        camera = read_json(evidence("camera.json"))
+        plan = job.get("plan")
+        check(
+            isinstance(plan, dict)
+            and isinstance(camera.get("frames"), list)
+            and all(
+                isinstance(r, dict)
+                and {"frame", "world", "projection", "values"} <= r.keys()
+                and isinstance(r["values"], dict)
+                and {"lens_mm", "focus_m"} <= r["values"].keys()
+                for r in camera["frames"]
+            ),
+            "invalid motion measurements",
+        )
+        if plan.get("original_video"):
+            Asset.model_validate(plan["original_video"]).resolve(root)
+        check(
+            plan.get("camera") == camera.get("camera")
+            and plan.get("shot") == report.get("shot")
+            and plan.get("board_sha256") == report.get("board_sha256")
+            and [plan.get(k) for k in ("width", "height", "fps", "frames", "first_frame")]
+            == [self.width, self.height, self.fps, len(self.yaw), src.first_frame],
+            "motion shot settings differ",
+        )
+        check(
+            [r["frame"] for r in camera["frames"]]
+            == list(range(src.first_frame, src.first_frame + len(self.yaw))),
+            "missing measured frames",
+        )
+        if plan.get("mechanism"):
+            rig = read_json(evidence("mechanism/report.json"))
+            measurements = evidence("mechanism/measurements.json")
+            check(
+                rig.get("scene_sha256") == src.scene.sha256
+                and rig.get("mechanics_passed") is True
+                and rig.get("measurements_sha256") == sha256(measurements),
+                "stale joint inspection",
+            )
+        return {**report, "plan": plan}
 
     def inputs(self, root: Path) -> list[Path]:
         self.reference.resolve(root)
         if isinstance(self.source, Blend):
+            if self.source.motion:
+                self.motion_evidence(root)
             return [self.source.scene.resolve(root)]
         return [p.resolve(root) for p in self.source.poses]
 
@@ -248,6 +315,24 @@ def _device(recipe: Recipe, out: Path) -> str:
         )
         art = recipe.source
         assert isinstance(art, Blend)
+        if art.motion:
+            root = Path(read_json(out / "job.json")["input"]).parent
+            recipe.motion_evidence(root)
+            expected = read_json(art.motion.resolve(root).parent / "camera.json")
+            check(
+                info["camera"] == expected["camera"]
+                and [r.get("registration") for r in rows]
+                == [
+                    dict(
+                        world=row["world"],
+                        projection=row["projection"],
+                        lens_mm=row["values"]["lens_mm"],
+                        focus_m=row["values"]["focus_m"],
+                    )
+                    for row in expected["frames"]
+                ],
+                "rendered camera differs from reopened motion",
+            )
         check(
             [x["yaw"] for x in rows] == recipe.yaw
             and all(
@@ -302,17 +387,53 @@ def _encode(recipe: Recipe, out: Path) -> None:
     )
 
 
-def _report(recipe: Recipe, out: Path) -> Data:
+def _compare_motion(recipe: Recipe, out: Path, *, capture: bool) -> list[Path]:
+    """Compare the entire decoded shot at its absolute edit offset, pin the evidence."""
+    from fractions import Fraction
+
+    from hamr.harness.comparison import THRESHOLD, compare
+
+    if not isinstance(recipe.source, Blend) or not recipe.source.motion:
+        return []
+    root = Path(read_json(out / "job.json")["input"]).parent
+    plan = recipe.motion_evidence(root)["plan"]
+    if not plan.get("original_video"):
+        return []
+    source = Asset.model_validate(plan["original_video"])
+    original = source.resolve(root)
+    movie = out / "movie.mp4"
+    folder = out / "original"
+    if capture:
+        compare(original, movie, folder, "motion", Fraction(plan["edit_start"], recipe.fps))
+    reports = list(folder.glob("comparison-*/report.json"))
+    check(len(reports) == 1, "missing or ambiguous original comparison")
+    report = read_json(reports[0])
+    check(
+        report.get("passed") is True
+        and report.get("original_sha256") == source.sha256
+        and report.get("preview_sha256") == sha256(movie)
+        and len(report.get("scores", [])) == len(recipe.yaw)
+        and min(report["scores"]) >= THRESHOLD,
+        "failed or stale original comparison",
+    )
+    return [
+        reports[0],
+        *(reports[0].parent / n for n in ("original.png", "screenshot.png", "difference.png")),
+    ]
+
+
+def _report(recipe: Recipe, out: Path, *, capture: bool = False) -> Data:
     pictures = _frames(recipe, out)
     proof = out / recipe.backend / "proof.json"
     movie = out / "movie.mp4"
     files = [out / "job.json", proof, *pictures, movie]
+    files.extend(_compare_motion(recipe, out, capture=capture))
     if recipe.backend == "metal":
         files += [out / "geometry.json", out / "lock.json", out / "metal/receipt.json"]
     else:
         files += [out / "blender/blender.log"]
     check(all(p.is_file() and not p.is_symlink() for p in files), "missing or linked output")
-    check(sorted((out / recipe.backend).glob("*.png")) == pictures, "unexpected sequence")
+    check(set((out / recipe.backend).glob("*.png")) == set(pictures), "unexpected sequence")
     decoded = media.inspect_clip(
         movie, frames=len(pictures), fps=recipe.fps, width=recipe.width, height=recipe.height
     )
@@ -359,7 +480,7 @@ def render(path: Path, out: Path, backend: str | None) -> Data:
         _blender(recipe, inputs[0], out)
     _device(recipe, out)
     _encode(recipe, out)
-    receipt = _report(recipe, out)
+    receipt = _report(recipe, out, capture=True)
     check(
         initial_digest == sha256(path)
         and identity == receipt["source"]

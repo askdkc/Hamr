@@ -4,7 +4,7 @@ Use `astrally direct render` to turn local, independently authored 3D data into 
 
 ## Prepare the source
 
-For native Metal, supply one opaque triangle asset or an ordered list with one asset per output frame. For Blender, supply a trusted, self-contained scene with a static active camera. Use an orthographic camera for nonzero yaw. Pack images first and remove external dependencies. Linked libraries, missing image packing, camera parents, constraints, animated camera objects, border renders, multi-view, sequencer strips and compositor graphs are unsupported. Auto-execution is disabled. Only use scenes of known origin. This worker cannot audit all possible cache, driver and plug-in dependencies.
+For native Metal, supply one opaque triangle asset or an ordered list with one asset per output frame. For Blender, supply a trusted, self-contained scene with a static active camera for an orbit. For an animated camera use the [board motion workflow](MovieWorkflow.md#blender-motion) with its pinned `source.motion` report and zero additional yaw. This path supports up to 3600 frames within the same 48 megapixel budget. Use an orthographic camera for nonzero yaw. Pack images first and remove external dependencies. Linked libraries, missing image packing, camera parents, constraints, animated camera objects without a motion report, border renders, multi-view, sequencer strips and compositor graphs are unsupported. Auto-execution is disabled. Only use scenes of known origin. This worker cannot audit all possible cache, driver and plug-in dependencies.
 
 The recipe pins a reference file which is hashed for comparison. It never becomes a shader input. Put the recipe next to its assets, use relative paths with no parent segments, and take a SHA-256 of each input after editing. Use `astrally direct render-schema` to inspect the complete JSON contract. For example, this script creates a native recipe in a folder containing the artwork and a finished mesh.
 
@@ -53,7 +53,7 @@ An independent C++ writer can emit the following tightly packed little-endian da
 | Corner normals | T × 3 × 4 float32, unit XYZ with fourth component 1 |
 | Corner colors | T × 3 × 4 float32, sRGB in [0,1] with alpha 1 |
 
-For the Python writer omit the fourth normal and color components. Roles 0, 11, 12 and 14–17 shade matte surfaces. 1 and 2 shade skin, 8 and 9 shade hair, 13 shades polished trim. 3–7, 10 and 18 are graphic color layers. The packet supports 2.5 million vertices and 1.5 million triangles per pose. Expanded input across the sequence is limited to 1 GiB. Each dimension must be even and 64–2048 pixels. Use 1–48 frames with up to 48 million pixels total, at 1–60 fps. Longer work requires separate shots.
+For the Python writer omit the fourth normal and color components. Roles 0, 11, 12 and 14–17 shade matte surfaces. 1 and 2 shade skin, 8 and 9 shade hair, 13 shades polished trim. 3–7, 10 and 18 are graphic color layers. The packet supports 2.5 million vertices and 1.5 million triangles per pose. Expanded input across the sequence is limited to 1 GiB. Each dimension must be even and 64–2048 pixels. Use 1–48 frames for orbits or 2–3600 for measured Blender motion. Both use up to 48 million pixels total at 1–60 fps.
 
 ## Review and delivery
 

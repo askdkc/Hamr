@@ -62,6 +62,103 @@ astrally agent run --task "$(cat camera-brief.md)" -- PROGRAM ARG
   カット内の番号です。例えば後半のカットで144フレーム目に音を入れる場合は `144 - 96 = 48` です。
   承認済みの音源は維持し、自動作曲する場合は編集プロジェクトの作成前にマスターを用意します。
 
+## Blender motion
+
+[カメラ依頼書](CameraRequest.md)の1カットを、承認済みのボードと手元の静止リグに対応付けます。
+Astraは指定時刻と絵を見て、下の JSON に数値とオブジェクト名を記入します。
+実写の再現では別途[特徴点の追跡とカメラ解析](../.agents/skills/blender-video-editing/SKILL.md#solve-a-camera-in-a-live-window)を済ませ、結果をキーに反映します。
+`board motion` は入力されたキーから制御値を計算します。絵の自動解釈や手描き動画の作画は行いません。
+
+### 入力を固定する
+
+アートワークの確認、ボードの承認、形状とリグの検証を済ませます。キャストがいる場合は、
+静止リグの全視点を撮影して `astrally board fit board.lock.json rest.blend` に通しておきます。
+外部リンクのない、画像をパックした信頼できる作業用コピーを使います。
+Blenderの単位と軸を確認し、移動撮影用の透視カメラと部品照合用の固定カメラを分けます。
+動かすカメラと部品には既存のアニメーションや制約を付けず、別の版に残します。
+コンパイラは `c++` で C++20 を使える環境が必要です。
+
+```sh
+astrally board handoff board.lock.json reveal
+astrally board schema --for motion
+astrally board schema --for mechanism
+shasum -a 256 rest.blend mechanism.json
+```
+
+例は全編のフレーム96から始まる24 fpsのカットです。ボードの `digest` と各ファイルの
+SHA-256で仮の値を置き換えます。機構のある例では[可動部の検査計画](ImageBoard.md#run-a-mechanism-inspection)
+の `arm` と `extension` を使い、検査範囲を11〜35（両端を含む）に合わせます。
+
+```json
+{
+  "version": "astrally.motion/1",
+  "board_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "scene_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "shot": "reveal", "edit_start": 96, "first_frame": 11,
+  "fps": 24, "frames": 25, "width": 960, "height": 540,
+  "camera": "Travel",
+  "anchors": {"foreground": "Rim", "subject": "Arm", "background": "Window"},
+  "subject_frames": [0, 12, 24],
+  "mechanism": {"file": "mechanism.json", "sha256": "2222222222222222222222222222222222222222222222222222222222222222"},
+  "channels": ["x", "rz", "lens_mm", "focus_m", "joint.arm", "joint.extension"],
+  "keys": [
+    {"frame": 0,  "values": [-0.2, 0, 35, 1.0, 0, 0]},
+    {"frame": 12, "values": [0, 3, 42, 1.4, -40, 6], "cue": "アームにピントを送る"},
+    {"frame": 24, "values": [0.2, 0, 50, 1.6, -60, 12]}
+  ]
+}
+```
+
+- カメラ単独なら `mechanism` と `joint.*`、対応する列を省きます。部品は計画で指定した親メッシュの直接の子にします。
+  角度は度、スライドはmmで、初期値は0です。計画の終端、軸、可動範囲と各フレームの指定値を検査します。
+- `x,y,z` はBlenderのワールド座標、`rx,ry,rz` はXYZオイラー角（度）です。回転角は意図した方向に連続させます。
+  `lens_mm` は焦点距離、`focus_m` は合焦距離です。ピントを数値で制御するときはフォーカス対象を解除します。
+- `keys` の先頭は0、最後は `frames - 1` です。`values` と任意の `velocity` はチャンネル順に並べます。
+  速度は1フレーム当たりの変化量で、既定値は0です。三次エルミート補間を使います。
+  `"hold": true` は次のキーの直前まで全列を維持します。`cue` はBlenderのタイムラインマーカーになります。
+  例のカット内12は、全編108、Blender 23、48 kHzで216000サンプルの位置です。
+- `anchors` には手前、主役、奥の目印となる3個のオブジェクトを指定します。原点を追跡するので、
+  特定の縁を追うにはそこにEmptyを置きます。`subject_frames` で指定したカット内フレームで主役の原点が画角外に出ると失敗します。
+  原点の投影だけでは遮蔽や見切れを判定できません。[動きの確認](WorldHarness.md#camera-motion-and-depth)を別途行います。
+- 元映像を再現するときは、`original_video` にボードからの相対パス `file` と `sha256` を指定します。
+  [各工程の照合](WorldHarness.md#step-comparison)を継続し、worldの固定値と合わせます。レンダリング後は
+  `edit_start / fps` から全フレームを比較し、どれかが0.95未満なら検証記録を残して停止します。修正は別の版で行います。
+
+### 目の資料とまばたき
+
+トレースを使う場合は `astrally eye-catalog verify-traces ROOT TRACE_ID` で元画像のハッシュ、寸法、切り出し範囲を確認します。
+IDを省くと全件を確認します。`ROOT` は記録された `output/` を含むローカルディレクトリです。画像は配布されません。
+`eyes` に例えば次の1項目を指定し、`channels` に `blink.lid`、各キーに開眼0〜閉眼1の値を追加します。
+
+```json
+{"lid": {"actor": "lead", "trace": "GI-KEQING-R", "side": "right", "mesh": "Face", "shape": "Blink.R"}}
+```
+
+`actor` はボードのキャストIDです。本人から見た左右を使い、独立したメッシュの既存の相対シェイプキーに結びます。
+`board motion` に `--evidence-root ROOT` を付けます。元絵の情報とキャストの目のパネルIDを記録します。
+トレースから閉眼形状を推測しません。動作中の輪郭、まつ毛、瞳の隠れ方を別途検査します。
+
+### 保存版からレンダリングする
+
+```sh
+astrally board motion board.lock.json motion.json rest.blend work/r01 --recipe shot-r01.json
+astrally board render board.lock.json reveal shot-r01.json work/render-r01
+astrally board verify board.lock.json reveal work/render-r01
+```
+
+1. `motion` は新しい出力先に `motion.json` と編集可能な `motion.blend` を保存し、別プロセスで開き直します。
+   `camera.json` には全編でのフレーム番号と48 kHzのサンプル位置、カメラ行列、実測値、各目印の深さと左上原点の正規化座標が入ります。
+   `report.json` の失敗箇所はBlenderのフレーム番号、`outside_frame` は全編の番号です。
+   機構がある場合は `mechanism/` の比較画像と計測結果を確認します。次の版に `--previous work/r01` を付けると同一条件の機構を比較できます。
+2. 技術検査を通過したときだけ、指定したレシピをボードの隣に作成します。キャストがいる場合はここで新しい版の全視点を再撮影し、
+   `astrally board fit board.lock.json shot-r01.json` を通してからレンダリングします。静止リグの判定は引き継げません。
+3. `render` はCycles Metalで保存された軌跡を使います。`verify` はレンダリング時のカメラ、画角、ピントと保存版を照合し、
+   出力のハッシュと再生時刻を検証します。動画は無音の `movie.mp4` です。音は[編集工程](#author-a-project)で合わせます。
+   作品の承認や手描きの作画枚数は別に確認します。
+
+`--recipe` を使う場合は出力先をボードの下に置きます。2〜3600フレーム、各辺64〜2048の偶数、総画素数4800万以内です。
+長いカットは時間を維持してプレビューの解像度を下げます。レシピを省くと各辺最大4096で保存・再検査まで実行できます。
+
 ## Start production
 
 After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)

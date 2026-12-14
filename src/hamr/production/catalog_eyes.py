@@ -399,6 +399,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     ops.add_parser("list", help="List authored IDs and separate raster-trace IDs")
     show = ops.add_parser("show-trace", help="Show source pixels, lashes and provenance")
     show.add_argument("trace_id")
+    verify = ops.add_parser("verify-traces", help="Check local source images, hashes and crops")
+    verify.add_argument("root", type=Path, help="Directory containing the evidence output tree")
+    verify.add_argument("ids", nargs="*", help="Trace IDs (default: all)")
     make = ops.add_parser("build", help="Build one template or the complete Metal contact sheet")
     make.add_argument("out", type=Path)
     make.add_argument("--id", help="e.g. A01 or G09; omit for a 26-template contact sheet")
@@ -418,6 +421,14 @@ def main(args: argparse.Namespace) -> int:
         if args.catalog_op == "list":
             for item in entries() + [trace_template(row) for row in trace_records()]:
                 print(item["id"], item["character"], item["family"], sep="\t")
+        elif args.catalog_op == "verify-traces":
+            from .eye_traces import verify_sources
+
+            print(
+                json.dumps(
+                    verify_sources(args.root, args.ids or None), ensure_ascii=False, indent=2
+                )
+            )
         elif args.catalog_op == "show-trace":
             raw = next((row for row in trace_records() if row["id"] == args.trace_id), None)
             if raw is None:

@@ -23,7 +23,8 @@
         "anatomical_side": "right",
         "input_filename": "keqing-card.jpg",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Lower tail meets hair; don't infer isolated lower lashes. The nasal end is adjacent to a lock of hair."
+        "notes": "Lower tail meets hair; don't infer isolated lower lashes. The nasal end is adjacent to a lock of hair.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/keqing-card.jpg"
       },
       "upper": [
         [
@@ -194,7 +195,8 @@
         "anatomical_side": "left",
         "input_filename": "keqing-card.jpg",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Lower ink softens toward nasal side. Outer hair overlaps the corner."
+        "notes": "Lower ink softens toward nasal side. Outer hair overlaps the corner.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/keqing-card.jpg"
       },
       "upper": [
         [
@@ -355,7 +357,8 @@
         "anatomical_side": "right",
         "input_filename": "nahida.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "One visible continuous lower-temporal fan; individual root counts within that fan are not resolved."
+        "notes": "One visible continuous lower-temporal fan; individual root counts within that fan are not resolved.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/nahida.png"
       },
       "upper": [
         [
@@ -565,7 +568,8 @@
         "anatomical_side": "left",
         "input_filename": "nahida.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Do not mirror the lower fan from the opposite eye; the outer corner borders hair."
+        "notes": "Do not mirror the lower fan from the opposite eye; the outer corner borders hair.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/nahida.png"
       },
       "upper": [
         [
@@ -748,9 +752,10 @@
           271
         ],
         "anatomical_side": "right",
-        "input_filename": "character1_face.png",
+        "input_filename": "output/official-eye-evidence/apothecary/character1_face.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; manually sampled pixel landmarks",
-        "notes": "Official duotone key portrait. Hair and lash merge at outer corner; estimated convergence ±3 px. Two detached lower pigment marks are visible around (97,251), (103,254), identity unresolved; they are not represented as lash triangles. Eye palette sampled from this monochromatic artwork only; not canonical portrait colors."
+        "notes": "Official duotone key portrait. Hair and lash merge at outer corner; estimated convergence ±3 px. Two detached lower pigment marks are visible around (97,251), (103,254), identity unresolved; they are not represented as lash triangles. Eye palette sampled from this monochromatic artwork only; not canonical portrait colors.",
+        "local_evidence_path": "output/official-eye-evidence/apothecary/character1_face.png"
       },
       "upper": [
         [
@@ -921,9 +926,10 @@
           256
         ],
         "anatomical_side": "left",
-        "input_filename": "character4_face.png",
+        "input_filename": "output/official-eye-evidence/apothecary/character4_face.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; manually sampled pixel landmarks",
-        "notes": "Official duotone key portrait. Hair approaches the upper lateral shadow, but the lower lateral convergence is visible at x~283. Thin tips at x~214 are visible medial-side not outer. Lower detached pigment marks around (265,246) and (268,245), identity unresolved. Eye palette sampled from this monochromatic artwork only; not canonical portrait colors."
+        "notes": "Official duotone key portrait. Hair approaches the upper lateral shadow, but the lower lateral convergence is visible at x~283. Thin tips at x~214 are visible medial-side not outer. Lower detached pigment marks around (265,246) and (268,245), identity unresolved. Eye palette sampled from this monochromatic artwork only; not canonical portrait colors.",
+        "local_evidence_path": "output/official-eye-evidence/apothecary/character4_face.png"
       },
       "upper": [
         [
@@ -1105,7 +1111,8 @@
         "anatomical_side": "left",
         "input_filename": "rei.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Human rather than Saiga-0 armor. Medial lower margin is a faint sclera-to-skin transition, not a continuous ink stroke. Hair crossing at far tip omitted; upper and lower outer tufts resolved. Projected iris ovoid estimated."
+        "notes": "Human rather than Saiga-0 armor. Medial lower margin is a faint sclera-to-skin transition, not a continuous ink stroke. Hair crossing at far tip omitted; upper and lower outer tufts resolved. Projected iris ovoid estimated.",
+        "local_evidence_path": "output/official-eye-evidence/shangri/rei.png"
       },
       "upper": [
         [
@@ -1300,7 +1307,8 @@
         "anatomical_side": "right",
         "input_filename": "emul2.png",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Human-form illustration. Steep temple edge; superior tufts distinguishable, lower isolated lashes unresolved. The faint medial sclera margin and upper iris occlusion are not additional eyeliner. Projected iris estimate."
+        "notes": "Human-form illustration. Steep temple edge; superior tufts distinguishable, lower isolated lashes unresolved. The faint medial sclera margin and upper iris occlusion are not additional eyeliner. Projected iris estimate.",
+        "local_evidence_path": "output/official-eye-evidence/shangri/emul2.png"
       },
       "upper": [
         [
@@ -1499,9 +1507,10 @@
           342
         ],
         "anatomical_side": "right",
-        "input_filename": "chara02.webp",
+        "input_filename": "heavy/chara02.webp",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Official tilted portrait, viewer-left eye. Iris and upper temporal ink overlap; lower ink weak/discontinuous, individual lower lashes unresolved. Far eye has hair occlusion and is not mirrored."
+        "notes": "Official tilted portrait, viewer-left eye. Iris and upper temporal ink overlap; lower ink weak/discontinuous, individual lower lashes unresolved. Far eye has hair occlusion and is not mirrored.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/heavy/chara02.webp"
       },
       "upper": [
         [
@@ -1657,9 +1666,10 @@
           443
         ],
         "anatomical_side": "right",
-        "input_filename": "scene01.webp",
+        "input_filename": "heavy/scene01.webp",
         "coordinate_note": "trace coordinates are crop-relative x-right, y-down; approximate manual pixel landmarks",
-        "notes": "Chapter 12 combat expression with a large canthal slope and constricted pupil, not a neutral face. Viewer-left eye. Lower dark slivers are inseparable from contours/hair; opposite eye partly obscured and excluded."
+        "notes": "Chapter 12 combat expression with a large canthal slope and constricted pupil, not a neutral face. Viewer-left eye. Lower dark slivers are inseparable from contours/hair; opposite eye partly obscured and excluded.",
+        "local_evidence_path": "output/genshin-eye-references-v1/inputs/heavy/scene01.webp"
       },
       "upper": [
         [

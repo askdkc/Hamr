@@ -16,6 +16,10 @@ as a blank form. Apply only the user's chosen mode and deliverables. Keep each
 artwork ID with its timed action, camera move, reveal, sound and landing.
 Pin the original before matching footage. For an original move, use approved
 art and timed direction without requiring a video.
+After approvals, use [board motion](../../../docs/MovieWorkflow.md#blender-motion)
+for explicit shot keys on a saved rest rig. Keep the shot's edit offset,
+original video pin, cues and depth anchors. Review the reopened measurements
+and the complete decoded cut. Sampled controls do not count as drawings.
 
 ## Decide what must survive
 

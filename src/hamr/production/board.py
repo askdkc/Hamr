@@ -11,7 +11,7 @@ from typing import Literal
 from PIL import Image
 from pydantic import Field
 
-from hamr.direct.shot import Asset, Recipe
+from hamr.direct.shot import Asset, Blend, Recipe
 from hamr.docs.production import agent_context
 from hamr.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
 
@@ -185,6 +185,10 @@ def _target(lock: Path, shot: str) -> dict:
 
 def check_recipe(recipe: Recipe, recipe_dir: Path, lock: Path, shot: str) -> dict:
     target = _target(lock, shot)
+    if isinstance(recipe.source, Blend) and recipe.source.motion:
+        proof = recipe.motion_evidence(recipe_dir)
+        if proof["board_sha256"] != target["board_sha256"] or proof["shot"] != shot:
+            raise ValueError("motion does not belong to this board shot")
     if recipe.reference.resolve(recipe_dir) != Path(target["reference_path"]):
         raise ValueError("shot reference must be the selected locked board panel")
     if recipe.reference.sha256 != target["shot"]["image"]["sha256"]:
@@ -258,6 +262,24 @@ def register(sub: argparse._SubParsersAction) -> None:
     check.add_argument("input", type=Path, help="Locked version 3 board")
     check.add_argument("assembly", type=Path, help="Reconstruction model.json")
     check.add_argument("out", type=Path, help="New comparison directory")
+    motion = ops.add_parser("motion", help="Bake and reopen an editable Blender camera and rig")
+    motion.set_defaults(func=main)
+    motion.add_argument("input", type=Path, help="Locked v3 board")
+    motion.add_argument("plan", type=Path, help="Motion plan with keyed controls")
+    motion.add_argument("scene", type=Path, help="Trusted, packed rest .blend")
+    motion.add_argument("out", type=Path, help="Fresh take directory")
+    motion.add_argument("--previous", type=Path, help="Previous motion take for joint comparison")
+    motion.add_argument("--evidence-root", type=Path, help="Local root for eye trace evidence")
+    motion.add_argument("--recipe", type=Path, help="Write a new render recipe beside the board")
+    mechanism = ops.add_parser(
+        "mechanism", help="Inspect editable Blender parts, joint travel and registered details"
+    )
+    mechanism.set_defaults(func=main)
+    mechanism.add_argument("input", type=Path, help="Locked version 3 board")
+    mechanism.add_argument("plan", type=Path, help="Joint targets and detail cameras")
+    mechanism.add_argument("scene", type=Path, help="Trusted self-contained .blend revision")
+    mechanism.add_argument("out", type=Path, help="New inspection directory")
+    mechanism.add_argument("--previous", type=Path, help="Compare against a prior inspection")
     fit = ops.add_parser("fit", help="Compare every cast panel with a registered CG capture")
     fit.set_defaults(func=main)
     fit.add_argument("input", type=Path, help="Locked cast board")
@@ -272,7 +294,11 @@ def register(sub: argparse._SubParsersAction) -> None:
     for name in ("schema", "lock", "handoff", "render", "verify"):
         op = ops.add_parser(name)
         op.set_defaults(func=main)
-        if name != "schema":
+        if name == "schema":
+            op.add_argument(
+                "--for", dest="contract", choices=["board", "motion", "mechanism"], default="board"
+            )
+        else:
             op.add_argument("input", type=Path)
         if name in ("handoff", "render", "verify"):
             op.add_argument("shot")
@@ -286,7 +312,12 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.board_op
         if op == "schema":
-            result = TurnaroundBoard.model_json_schema()
+            from .mechanism import Plan
+            from .motion import Motion
+
+            result = {"board": TurnaroundBoard, "mechanism": Plan, "motion": Motion}[
+                args.contract
+            ].model_json_schema()
         else:
             path = args.input.resolve(strict=True)
             if op == "lock":
@@ -304,6 +335,18 @@ def main(args: argparse.Namespace) -> int:
                 )
                 print(json.dumps(result, ensure_ascii=False, indent=2))
                 return 0 if result["passed"] else 1
+            elif op == "motion":
+                from .motion import bake
+
+                result = bake(path, args)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["passed"] else 1
+            elif op == "mechanism":
+                from .mechanism import inspect
+
+                result = inspect(path, args.plan, args.scene, args.out.absolute(), args.previous)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["mechanics_passed"] else 1
             elif op == "fit":
                 from .fit import measure
 

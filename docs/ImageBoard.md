@@ -227,6 +227,121 @@ or evidence. Repair the shared geometry and repeat all directions.
 The five other studies still count for initial fit. Continue through exact
 RGBA fit and independent review before production.
 
+## Editable mechanisms and close-ups
+
+Use this for articulated props and rigid assemblies on characters. Start from
+the strongest supplied image. Keep it independently pinned. A single image
+can show a seam or the end of a pin, but the depth, back, axis and travel
+may still be unknown. Record those as design decisions until measured.
+
+### From the image to separate parts
+
+1. Before locking the v3 board, inventory visible parts and their attachments.
+   Add a `detail` panel for each area that must survive a close-up. Include a
+   reverse view where one part hides another. In `direction` identify observed
+   and inferred features. In `preserve` name the edge, gap, attachment and
+   material transition to keep. The full cast sheets are still required.
+2. At artwork GO and handoff, establish scale from a known dimension or
+   document the chosen scale. Run the shared reconstruction and surface
+   passes. Use the fitted volume to constrain the envelope. Break down the
+   design from support to moving member, bearing, cover and fasteners. Save
+   named, separately editable meshes. Model the thickness, returns and space
+   behind a cover. Inspect with the cover hidden, then restore it and check
+   the assembled silhouette. Keep pigment and reflections separate.
+3. Register static Blender cameras to the detail artwork at the rest pose.
+   Use the same camera and image dimensions through repairs. Recheck all
+   required views and character fit on each revision. After model and rig
+   approval, exercise the actual rig from rest to its intended limit. Choose
+   targets before testing. An angle seen in perspective alone cannot establish
+   a physical dimension.
+4. Inspect the saved revision below. Start with the first failed frame. Fix
+   the pivot, guide, attachment or mesh responsible. For a visual discrepancy,
+   inspect CG alone, the overlay and the reverse angle before adjusting shape or
+   finish. Save a new revision, rerun all views and the entire sweep, and keep
+   the previous evidence. Never trade a passing view for a better average.
+   Original-video comparisons, character checks and independent reviews still
+   apply. This inspection cannot approve a shot.
+
+For a rest rig, [bake the shot controls](MovieWorkflow.md#blender-motion) to a new Blender scene and run this inspection automatically. To check existing keys, use the inspection below.
+
+### Run a mechanism inspection
+
+Use a trusted, self-contained Blender scene with packed images, square pixels
+and applied object scales. Each inspected component must have its own local
+mesh. Use the scene's unit scale (meters per Blender unit). Set up a single
+stroke in the saved scene using keyframes or constraints. The command never
+edits the saved rig or generates motion. Embedded scripts are disabled.
+
+In `mechanism.json`, replace the example digest with `digest` from
+`board.lock.json`. Keys of `cameras` are locked detail panel IDs. Values are
+Blender camera names. Use static, unparented perspective or orthographic
+cameras without constraints. Additional camera entries can show reverse
+views. Each joint names its main detail panel and two mesh objects. These
+are measurement frames, so Blender parenting through a rig is fine. The
+moving member's bounding box must intersect the main camera frustum at
+each capture. Check for partial cropping and occlusion by eye.
+
+```json
+{
+  "version": "astrally.mechanism/1",
+  "board_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "first_frame": 1,
+  "last_frame": 25,
+  "cameras": {"linkage": "Detail.Linkage", "return": "Detail.Reverse"},
+  "joints": {
+    "arm": {
+      "kind": "hinge", "panel": "linkage",
+      "parent": "Bracket", "child": "Arm",
+      "axis": [0, 0, 1], "pivot_mm": [10, 0, 0], "degrees": -60
+    },
+    "extension": {
+      "kind": "slider", "panel": "linkage",
+      "parent": "Sleeve", "child": "Rod",
+      "axis": [1, 0, 0], "millimeters": 12
+    }
+  },
+  "guards": ["Cover"],
+  "tolerance_mm": 0.05,
+  "tolerance_deg": 0.1
+}
+```
+
+Use a unit axis in parent coordinates. A hinge rotates about the line through
+`pivot_mm` relative to the parent's origin, with right-hand signed travel
+strictly between −180° and 180°. Slider travel is signed along its axis.
+Travel is zero at the first frame and must reach the target at the last.
+Intermediate frames can ease or pause within that interval. Split larger
+turns and return strokes into separate plans. The optional tolerances default
+to the values shown. `guards` adds surrounding rigid parts for intersection
+tests. Every pair of named parts is checked.
+
+```sh
+astrally board mechanism board.lock.json mechanism.json rig-r01.blend work/check-01
+astrally board mechanism board.lock.json mechanism.json rig-r02.blend work/check-02 \
+  --previous work/check-01
+```
+
+- Open `<panel>/review/sheet.png`. Compare the artwork, rest CG, overlay,
+  previous rest (or difference mask), first failing pose (otherwise middle)
+  and end pose. The strip marks mechanical issues across all joints in red.
+  Check the full-size PNGs for occlusion, scale, clipping and surface quality.
+  Captures use four-sample CPU Cycles with transparent film, no motion blur,
+  sequencer or compositing. Only the rest pose is scored against the art.
+- Read `report.json` for input hashes, end travel, failed frames, first
+  failure and per-panel differences. With `--previous`, the board, plan and
+  camera matrices must match. A higher similarity score and fewer differing
+  pixels indicate improvement in their respective metrics.
+- `measurements.json` records every integer frame, including off-axis rotation,
+  pivot or guide drift, changes in evaluated local geometry and triangle
+  intersections. Checks use the viewport dependency graph. Match render and
+  viewport modifiers. Surface tests can flag intentional contact and miss
+  containment, coplanar faces and motion between frames. They cannot certify
+  clearances, undeclared parts, physically correct motion or what the camera
+  actually shows. Inspect these separately.
+- Exit 0 means the declared mechanical checks passed. Exit 1 preserves failed
+  mechanical evidence. Exit 2 means invalid input or incomplete inspection.
+  Artistic approval always remains open. Use a fresh directory for each run.
+
 ## Character reconstruction loop
 
 After GO and handoff, fix the approved artwork as the bottom layer. In the

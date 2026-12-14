@@ -83,3 +83,36 @@ def template(raw):
             lower_lash_state=raw["lower_lash_state"],
         ),
     )
+
+
+def verify_sources(root, ids=None):
+    """Verify local references against catalog pins without packaging the images."""
+    from PIL import Image
+
+    from hamr.direct.shot import Asset
+
+    catalog = {row["id"]: row for row in records()}
+    requested = set(catalog if ids is None else ids)
+    missing = requested - catalog.keys()
+    if missing:
+        raise ValueError(f"unknown image trace: {sorted(missing)}")
+    result = {}
+    for key in sorted(requested):
+        row = catalog[key]
+        src = row["source"]
+        image = Asset(file=src["local_evidence_path"], sha256=src["sha256"])
+        path = image.resolve(root)
+        with Image.open(path) as art:
+            w, h = art.size
+            x, y, right, bottom = src["crop_px"]
+            if [w, h] != src["dimensions"] or not (0 <= x < right <= w and 0 <= y < bottom <= h):
+                raise ValueError(f"{key}: invalid eye dimensions or crop")
+            art.verify()
+        template(row)
+        result[key] = dict(
+            character=row["character"],
+            side=src["anatomical_side"],
+            crop_px=src["crop_px"],
+            image=image.model_dump(),
+        )
+    return result
