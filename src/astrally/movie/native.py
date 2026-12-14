@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .media import inspect_clip
+from .media import LOSSLESS_VIDEO, inspect_clip
 
 _BINARY = Path(__file__).resolve().parents[3] / "native/hamr-shot/build/hamr-shot"
 _SEQUENCE = "frame-%06d.ppm"
@@ -111,10 +111,8 @@ def render(
         encode = ["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-n"]
         encode += ["-protocol_whitelist", "file", "-f", "image2", "-framerate", str(fps)]
         encode += ["-start_number", str(start), "-start_number_range", "1", "-i", _SEQUENCE]
-        encode += ["-an", "-c:v", "libx264", "-qp", "0", "-g", "1", "-threads:v", "1"]
+        encode += ["-an", *LOSSLESS_VIDEO]
         encode += [
-            "-pix_fmt",
-            "yuv420p",
             "-fps_mode",
             "passthrough",
             "-enc_time_base:v",

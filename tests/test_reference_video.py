@@ -7,6 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from astrally.reference_video import analyze, media
 from astrally.reference_video.timeline import Timeline, estimate
@@ -118,3 +119,53 @@ def test_extraction_failure_does_not_publish(
     with pytest.raises(OSError, match="disk full"):
         analyze(offset_video, tmp_path / "partial", cuts=[])
     assert list(tmp_path.iterdir()) == [offset_video]
+
+
+def test_rgb_stream_matches_png_at_repeated_and_skipped_indices(
+    tmp_path: Path, offset_video: Path
+) -> None:
+    source = media.local_input(offset_video)
+    indices = [1, 1, 3]
+    names = {i: f"stills/{i}.png" for i in indices}
+    media.extract(source, 0, tmp_path, names)
+    for index, frame in zip(indices, media.stream_rgb(source, 0, indices), strict=True):
+        with Image.open(tmp_path / names[index]) as png:
+            assert frame.size == png.size
+            assert frame.tobytes() == png.convert("RGB").tobytes()
+    with pytest.raises(ValueError, match="Missing RGB"):
+        list(media.stream_rgb(source, 0, [0, 4]))
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="requires FFmpeg")
+def test_sparse_selection_across_batches(tmp_path: Path) -> None:
+    path = tmp_path / "long.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=96x64:r=24",
+            "-frames:v",
+            "480",
+            "-c:v",
+            "libx264",
+            "-threads:v",
+            "2",
+            str(path),
+        ],
+        check=True,
+        timeout=30,
+    )
+    source = media.local_input(path)
+    indices = [*range(0, 480, 2), 479]
+    names = {i: f"stills/{i}.png" for i in indices}
+    media.extract(source, 0, tmp_path, names)
+    assert len(list((tmp_path / "stills").glob("*.png"))) == len(indices)
+    frames = media.stream_rgb(source, 0, range(480))
+    for index, frame in zip(range(480), frames, strict=True):
+        if index in names:
+            with Image.open(tmp_path / names[index]) as png:
+                assert frame.tobytes() == png.convert("RGB").tobytes()

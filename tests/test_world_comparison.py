@@ -49,6 +49,26 @@ def test_compare_step(tmp_path, monkeypatch):
         comparison.compare(original, shot, tmp_path, "boundary")
 
 
+def test_worst_frame_after_first_batch_matches_png_capture(tmp_path: Path) -> None:
+    colors = ["red", "green", "blue"] * 48
+    original = clip(tmp_path / "source", colors)
+    colors[121] = "white"
+    preview = clip(tmp_path / "step", colors)
+    with pytest.raises(comparison.MismatchError) as failure:
+        comparison.compare(original, preview, tmp_path, "long")
+    report = read_json(failure.value.path)
+    assert report["worst_frame"] == 121
+    assert report["original_frames"] == list(range(144))
+    assert len(report["scores"]) == 144
+    for path, name in [(original, "original.png"), (preview, "screenshot.png")]:
+        comparison.extract(comparison.local_input(path), 0, path.parent, {121: "stills/121.png"})
+        with (
+            Image.open(path.parent / "stills/121.png") as png,
+            Image.open(failure.value.path.parent / name) as saved,
+        ):
+            assert saved.tobytes() == png.convert("RGB").tobytes()
+
+
 def test_repair_then_resume(tmp_path, monkeypatch):
     source = Path(__file__).resolve().parents[1] / "examples" / "world"
     shutil.copytree(source, tmp_path, dirs_exist_ok=True)

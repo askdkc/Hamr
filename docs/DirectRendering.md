@@ -285,6 +285,27 @@ frames retain the rendering detail before 4:2:0 conversion. Keep those
 frames for work requiring RGB precision. A verified output remains a
 **candidate** until the decoded result has had an artistic review.
 
+### FFmpeg performance and Apple hardware previews
+
+Direct delivery encodes the lossless intra picture once and copies that
+track into the PCM master. Verification still decodes both files and checks
+every video frame, audio sample and timestamp. Movie assembly with arbitrary
+input shots still rebuilds the timeline and encodes a lossless intra master.
+
+The default playback encoder is multithreaded libx264. On a Mac with a
+working VideoToolbox H.264 encoder, select hardware for one invocation with
+
+```sh
+ASTRALLY_PREVIEW_ENCODER=h264_videotoolbox .venv/bin/astrally direct finish "$take"
+```
+
+The same setting applies to the MP4 from `direct render`, world studio
+screenings and prop previews. It leaves lossless masters and RGB sandbox
+previews unchanged. Hardware mode uses `-allow_sw 0 -q:v 80` and fails if
+the encoder cannot start. Omit the variable to use libx264. Quality values
+use different scales across encoders. Check playback and file size on your
+own shot before choosing a default.
+
 ## Edit the common scene
 
 The versioned `astrally.shore/1` JSON is the supported authoring interface.

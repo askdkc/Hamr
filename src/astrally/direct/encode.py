@@ -45,10 +45,18 @@ def _picture(paths: list[Path], work: Path, scene: Scene) -> None:
 def picture_sequence(folder: Path, out: Path, suffix: str, fps: int, start: int) -> None:
     """Encode an isolated, contiguous sequence without changing the edit clock."""
     pattern = str(folder).replace("%", "%%") + "/frame-%06d" + suffix
-    args = [*media._FFMPEG, "-protocol_whitelist", "file", "-f", "image2", "-threads", "1"]
+    args = [
+        *media._FFMPEG,
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        "image2",
+        "-threads",
+        media.DECODE_THREADS,
+    ]
     args += ["-framerate", str(fps), "-start_number", str(start), "-start_number_range", "1"]
-    args += ["-i", pattern, "-an", "-vf", "setsar=1", "-pix_fmt", "yuv420p", "-c:v", "libx264"]
-    args += ["-qp", "0", "-g", "1", "-threads:v", "1", "-fps_mode", "passthrough"]
+    args += ["-i", pattern, "-an", "-vf", "setsar=1", *media.LOSSLESS_VIDEO]
+    args += ["-fps_mode", "passthrough"]
     media._run([*args, "-enc_time_base:v", f"1:{fps}", str(out)])
 
 
@@ -131,8 +139,14 @@ def export(paths: list[Path], out: Path, scene: Scene) -> dict[str, Any]:
             water=scene.look.waves,
         )
         movie = work / "master.mov"
-        master = media.assemble(
-            [work / "picture.mov"],
+        # picture_sequence already encoded the entire lossless intra track.
+        # Copy only here, where both inputs were created in this private stage.
+        picture = work / "picture.mov"
+        mux = [*media._FFMPEG, *media._input(picture), *media._input(wav, "wav")]
+        mux += ["-map", "0:v:0", "-map", "1:a:0", "-map_metadata", "-1", "-map_chapters", "-1"]
+        media._run([*mux, "-c", "copy", "-f", "mov", str(movie)])
+        master = media.verify(
+            [picture],
             wav,
             movie,
             counts=[scene.frames],
@@ -141,7 +155,7 @@ def export(paths: list[Path], out: Path, scene: Scene) -> dict[str, Any]:
             height=scene.height,
         )
         args = [*media._FFMPEG, *media._input(movie), "-map", "0:v:0", "-map", "0:a:0"]
-        args += ["-c:v", "libx264", "-crf", "15", "-threads:v", "1", "-pix_fmt", "yuv420p"]
+        args += media.preview_video(15)
         args += ["-fps_mode", "passthrough", "-c:a", "aac", "-b:a", "192k"]
         # Each legal scene frame spans a whole number of ticks at the audio sample rate.
         args += ["-movie_timescale", str(_RATE), "-movflags", "+faststart"]

@@ -3,15 +3,18 @@
 import json
 import struct
 from bisect import bisect_right
+from collections.abc import Generator, Sequence
+from contextlib import closing
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
+from typing import Any
 
 import numpy as np
 from PIL import Image, ImageChops
 
 from astrally.movie.project import sha256
-from astrally.reference_video.media import extract, local_input, probe
+from astrally.reference_video.media import extract, local_input, probe, stream_rgb
 from astrally.scripts.compute import available, dispatch
 
 THRESHOLD = 0.95
@@ -83,11 +86,27 @@ def _ssim(mx, my, xx, yy, xy):
     return float(np.mean(level * detail))
 
 
-def _capture(path, indices, stream, folder):
-    folder.mkdir()
-    names = {i: f"{i}.png" for i in indices}
-    extract(local_input(path), stream, folder, names)
-    return {i: folder / name for i, name in names.items()}
+def _capture(
+    path: Path, indices: Sequence[int], video: dict[str, Any] | None, out: Path
+) -> Generator[Image.Image, None, None]:
+    if video is None:
+        with Image.open(path) as shot:
+            yield shot.convert("RGB")
+        return
+    source = local_input(path)
+    # For ordinary 8-bit video, PPM and PNG negotiate the same RGB24 conversion.
+    # Preserve PNG conversion for high bit depth, alpha and unusual formats.
+    if video.get("pix_fmt") in {"yuv420p", "yuv422p", "yuv444p", "gbrp", "rgb24"}:
+        yield from stream_rgb(source, video["index"], indices)
+        return
+    for start in range(0, len(indices), 120):
+        batch = indices[start : start + 120]
+        with TemporaryDirectory(dir=out) as tmp:
+            names = {i: f"{i}.png" for i in batch}
+            extract(source, video["index"], Path(tmp), names)
+            for i in batch:
+                with Image.open(Path(tmp) / names[i]) as frame:
+                    yield frame.convert("RGB")
 
 
 def compare(original: Path, preview: Path, root: Path, step: str, offset=Fraction(0)):
@@ -112,36 +131,26 @@ def compare(original: Path, preview: Path, root: Path, step: str, offset=Fractio
 
     root.mkdir(parents=True, exist_ok=True)
     out = Path(mkdtemp(prefix="comparison-", dir=root))
-    scores = []
+    scores: list[float] = []
     worst = 0
-    for start in range(0, len(times), 120):
-        frames = range(start, min(start + 120, len(times)))
-        with TemporaryDirectory(dir=out) as tmp:
-            refs = _capture(
-                original,
-                indices[frames.start : frames.stop],
-                source["video"]["index"],
-                Path(tmp) / "original",
-            )
-            shots = (
-                {0: preview}
-                if still
-                else _capture(preview, frames, candidate["video"]["index"], Path(tmp) / "preview")
-            )
-            for i in frames:
-                with Image.open(refs[indices[i]]) as ref, Image.open(shots[i]) as shot:
-                    a, b = ref.convert("RGB"), shot.convert("RGB")
-                if a.size != b.size:
-                    if abs(a.width * b.height - b.width * a.height) > max(*a.size, *b.size):
-                        raise ValueError("Original and screenshot aspect ratios differ")
-                    b = b.resize(a.size, Image.Resampling.LANCZOS)
-                score = similarity(a, b)
-                if not scores or score < scores[worst]:
-                    worst = i
-                    a.save(out / "original.png")
-                    b.save(out / "screenshot.png")
-                    ImageChops.difference(a, b).save(out / "difference.png")
-                scores.append(score)
+    refs = _capture(original, indices, source["video"], out)
+    shots = _capture(preview, range(len(times)), None if still else candidate["video"], out)
+    with closing(refs), closing(shots):
+        for i, (a, b) in enumerate(zip(refs, shots, strict=True)):
+            if a.size != b.size:
+                if abs(a.width * b.height - b.width * a.height) > max(*a.size, *b.size):
+                    raise ValueError("Original and screenshot aspect ratios differ")
+                b = b.resize(a.size, Image.Resampling.LANCZOS)
+            score = similarity(a, b)
+            if not scores or score < scores[worst]:
+                worst = i
+                weakest = a, b
+            scores.append(score)
+
+    a, b = weakest
+    a.save(out / "original.png")
+    b.save(out / "screenshot.png")
+    ImageChops.difference(a, b).save(out / "difference.png")
 
     if pins != [sha256(p) for p in (original, preview)]:
         raise ValueError("Comparison inputs changed during capture")

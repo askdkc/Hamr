@@ -186,7 +186,7 @@ def publish(result: Data, out: Path) -> Data:
         work = Path(temp).resolve()
         args = [*media._FFMPEG, *media._input(cut), "-map", "0:v:0", "-map", "0:a:0"]
         args += ["-map_metadata", "-1", "-map_chapters", "-1"]
-        args += ["-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-threads:v", "2"]
+        args += media.preview_video(14)
         args += ["-fps_mode", "passthrough", "-c:a", "aac", "-b:a", "192k"]
         args += ["-movie_timescale", str(_RATE), "-movflags", "+faststart"]
         media._run([*args, str(work / "preview.mp4")])

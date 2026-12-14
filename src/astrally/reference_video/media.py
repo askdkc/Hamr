@@ -6,9 +6,16 @@ import json
 import math
 import re
 import subprocess
+from collections.abc import Iterator, Sequence
 from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from tempfile import TemporaryFile
+from threading import Timer
+from typing import IO, Any
+
+from PIL import Image
+
+from astrally.movie.media import _input
 
 from .timeline import Timeline
 
@@ -27,7 +34,7 @@ def local_input(path: Path) -> list[str]:
     fmt = _FORMATS.get(path.suffix.lower())
     if fmt is None or not path.is_file() or not path.stat().st_size:
         raise ValueError("Expected a nonempty local .mp4, .mov, .m4v, .mkv or .webm file")
-    return ["-protocol_whitelist", "file", "-f", fmt, "-threads", "1", "-i", str(path.resolve())]
+    return _input(path, fmt)
 
 
 def _run(args: list[str], *, cwd: Path | None = None, log: bool = False) -> str:
@@ -139,6 +146,78 @@ def audio_levels(source: list[str], stream: int) -> dict[str, Any]:
     }
 
 
+_SCALE = "scale=w='min(iw,960)':h='min(ih,960)':force_original_aspect_ratio=decrease:reset_sar=1"
+
+
+def _select(indices: list[int]) -> str:
+    # FFmpeg limits expression depth. Keep sparse selections balanced and
+    # collapse complete intervals to one test, including long review clips.
+    if len(indices) == 1:
+        return f"eq(n,{indices[0]})"
+    if indices[-1] - indices[0] + 1 == len(indices):
+        return f"between(n,{indices[0]},{indices[-1]})"
+    mid = len(indices) // 2
+    return f"({_select(indices[:mid])}+{_select(indices[mid:])})"
+
+
+def _ppm(pipe: IO[bytes]) -> Image.Image:
+    """Read one FFmpeg P6 packet. The scaler also handles rotation and non-square pixels."""
+    if pipe.readline(16) != b"P6\n":
+        raise ValueError("Missing RGB comparison frame")
+    width, height = map(int, pipe.readline(32).split())
+    if not (0 < width <= 960 and 0 < height <= 960) or pipe.readline(16) != b"255\n":
+        raise ValueError("Invalid RGB comparison frame")
+    pixels = pipe.read(width * height * 3)
+    if len(pixels) != width * height * 3:
+        raise ValueError("Truncated RGB comparison frame")
+    return Image.frombytes("RGB", (width, height), pixels)
+
+
+def stream_rgb(source: list[str], stream: int, indices: Sequence[int]) -> Iterator[Image.Image]:
+    """Read ordered, possibly repeated display indices in one bounded-memory decode."""
+    first, last = indices[0], indices[-1]
+    graph = f"trim=start_frame={first}:end_frame={last + 1},{_SCALE}"
+    cmd = [*_FFMPEG, "-v", "error", *source, "-map", f"0:{stream}", "-vf", graph]
+    cmd += ["-fps_mode", "passthrough", "-threads:v", "1", "-pix_fmt", "rgb24"]
+    cmd += ["-c:v", "ppm", "-f", "image2pipe", "pipe:1"]
+    # Keep stderr separate so a decoder error cannot fill a second pipe.
+    with (
+        TemporaryFile() as errors,
+        subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errors) as process,
+    ):
+        pipe = process.stdout
+        assert pipe is not None
+        timer = Timer(600, process.kill)
+        timer.start()
+        try:
+            current = first
+            image = _ppm(pipe)
+            for position, index in enumerate(indices):
+                # Keep the timeout per review batch, even on long edits.
+                if position and position % 120 == 0:
+                    timer.cancel()
+                    timer = Timer(600, process.kill)
+                    timer.start()
+                if index < current:
+                    raise ValueError("Comparison indices must be ordered")
+                while current < index:
+                    image = _ppm(pipe)
+                    current += 1
+                yield image
+            if pipe.read(1):
+                raise ValueError("Unexpected extra RGB comparison frame")
+            status = process.wait()
+            if status or errors.tell():
+                errors.seek(max(0, errors.tell() - 800))
+                raise ValueError(
+                    f"ffmpeg failed ({status}): {errors.read().decode(errors='replace')}"
+                )
+        finally:
+            timer.cancel()
+            if process.poll() is None:
+                process.kill()
+
+
 def extract(source: list[str], stream: int, folder: Path, samples: dict[int, str]) -> None:
     """Decode exact frame indices. One source frame can serve several review roles."""
     (folder / "stills").mkdir()
@@ -146,11 +225,7 @@ def extract(source: list[str], stream: int, folder: Path, samples: dict[int, str
     # Bound the filter expression even on a long, rapidly edited reference.
     for offset in range(0, len(indices), 240):
         batch = indices[offset : offset + 240]
-        select = "+".join(f"eq(n,{index})" for index in batch)
-        graph = (
-            f"select='{select}',scale=w='min(iw,960)':h='min(ih,960)':"
-            "force_original_aspect_ratio=decrease:reset_sar=1"
-        )
+        graph = f"select='{_select(batch)}',{_SCALE}"
         _run(
             [
                 *_FFMPEG,
@@ -163,8 +238,10 @@ def extract(source: list[str], stream: int, folder: Path, samples: dict[int, str
                 graph,
                 "-fps_mode",
                 "passthrough",
+                "-frames:v",
+                str(len(batch)),
                 "-threads:v",
-                "1",
+                "4",
                 "sample-%04d.png",
             ],
             cwd=folder,

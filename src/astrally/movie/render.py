@@ -11,6 +11,8 @@ import yaml
 from astrally import BuildPipeline, HamrError, Spec
 from astrally.blender_bridge.runner import run_blender_script
 
+from .media import LOSSLESS_VIDEO
+
 CAMERAS = ("arc", "push", "pullback")
 ACTIONS = ("wave", "nod")
 SCENE_SCRIPT = Path(__file__).with_name("blender_scene.py")
@@ -107,16 +109,7 @@ def render(
                     "-i",
                     "frame-%06d.png",
                     "-an",
-                    "-c:v",
-                    "libx264",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-qp",
-                    "0",
-                    "-g",
-                    "1",
-                    "-threads",
-                    "1",
+                    *LOSSLESS_VIDEO,
                     "shot.mov",
                 ],
                 cwd=work,

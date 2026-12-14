@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 from fractions import Fraction
 from pathlib import Path
@@ -12,6 +13,34 @@ from typing import Any
 from .audio import wav_layout
 
 _FFMPEG = ["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-n"]
+
+
+# Fixed bounds keep frame-parallel codecs from creating a pool per host core.
+DECODE_THREADS = "6"
+LOSSLESS_VIDEO = [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-qp",
+    "0",
+    "-g",
+    "1",
+    "-threads:v",
+    "8",
+    "-pix_fmt",
+    "yuv420p",
+]
+
+
+def preview_video(crf: int) -> list[str]:
+    """Only the lossy playback copy may use Apple hardware rate control."""
+    encoder = os.environ.get("ASTRALLY_PREVIEW_ENCODER", "libx264")
+    if encoder == "h264_videotoolbox":
+        return ["-c:v", encoder, "-allow_sw", "0", "-q:v", "80", "-pix_fmt", "yuv420p"]
+    if encoder != "libx264":
+        raise ValueError("ASTRALLY_PREVIEW_ENCODER must be libx264 or h264_videotoolbox")
+    return ["-c:v", encoder, "-crf", str(crf), "-threads:v", "8", "-pix_fmt", "yuv420p"]
 
 
 def _run(args: list[str]) -> str:
@@ -26,11 +55,20 @@ def _run(args: list[str]) -> str:
     return process.stdout
 
 
-def _input(path: Path, fmt: str = "mov") -> list[str]:
+def _input(path: Path, fmt: str = "mov", *, threads: str = DECODE_THREADS) -> list[str]:
     if not path.is_file():
         raise ValueError(f"Missing local {fmt} file: {path}")
     # Constrain both protocol and demuxer. A playlist is never an input.
-    return ["-protocol_whitelist", "file", "-f", fmt, "-threads", "1", "-i", str(path.resolve())]
+    return [
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        fmt,
+        "-threads:v",
+        threads,
+        "-i",
+        str(path.resolve()),
+    ]
 
 
 def _probe(path: Path, *, audio: bool) -> dict[str, Any]:
@@ -146,14 +184,16 @@ def _master(master: Path, frames: int, fps: int) -> dict[str, Any]:
 
 
 def _encode(clips: list[Path], master: Path, destination: Path, fps: int) -> None:
-    inputs = [arg for path in clips for arg in _input(path)]
+    # Concat opens every decoder up front. Bound the total extra workers.
+    threads = str(max(1, int(DECODE_THREADS) // len(clips)))
+    inputs = [arg for path in clips for arg in _input(path, threads=threads)]
     pins = "".join(f"[{i}:v:0]" for i in range(len(clips)))
     # Rebuild PTS from validated frame indices after concat's microsecond time base.
     graph = f"{pins}concat=n={len(clips)}:v=1:a=0,settb=1/{fps},setpts=N[v]"
     cmd = [*_FFMPEG, *inputs, *_input(master, "wav"), "-filter_complex", graph]
     cmd += ["-map", "[v]", "-map", f"{len(clips)}:a:0"]
     cmd += ["-map_metadata", "-1", "-map_chapters", "-1"]
-    cmd += ["-c:v", "libx264", "-qp", "0", "-g", "1", "-threads:v", "1", "-pix_fmt", "yuv420p"]
+    cmd += LOSSLESS_VIDEO
     cmd += ["-enc_time_base:v", f"1:{fps}", "-fps_mode", "passthrough"]
     _run([*cmd, "-c:a", "copy", "-f", "mov", str(destination.absolute())])
 
