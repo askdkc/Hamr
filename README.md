@@ -8,6 +8,7 @@ downloads or a manual build. Install the tools for the work you plan to do.
 
 | What you want to do | What to add |
 | --- | --- |
+| Set up the Apple silicon production tools | [Blender, FFmpeg, MLX and both Metal forks](#setup-on-apple-silicon) |
 | Build an avatar or render a Blender scene | [Blender](#blender-scenes-and-avatars) |
 | Read reference video or export a movie | [FFmpeg and ffprobe](#video-and-audio) |
 | Render directly on an Apple GPU | [Apple Clang and the macOS SDK](#apple-silicon-and-metal) |
@@ -15,6 +16,76 @@ downloads or a manual build. Install the tools for the work you plan to do.
 | Generate intermediate frames or upscale stills | [RIFE or SR-LUT weights](#model-downloads) |
 | Use Metal-accelerated OpenCV operations | [OpenCV 5 fork and Astrally bridge](#metal-ready-opencv-on-apple-silicon) |
 | Preview skeletal motion, export a web preview or calibrate silk | [Workflow-specific tools and data](#other-optional-tools-and-builds) |
+
+## Setup on Apple silicon
+
+For Blender, video and both Metal forks, start in a native arm64 terminal
+on macOS 13+ with [Homebrew](https://brew.sh/) and Xcode 15.3+ installed.
+Open Xcode once and install its Metal Toolchain. The RIFE build needs
+Swift 5.10+, `metal` and `metallib`. For the CLI alone on macOS or Linux, [skip to the Python install](#install-the-cli).
+
+```sh
+git clone https://github.com/askdkc/astrally.git
+cd astrally
+./tools/setup-macos.sh
+source .venv/bin/activate
+```
+
+Already cloned Astrally? Run the last two commands from the checkout root.
+Use `./tools/setup-macos.sh --extras` to include skeletal animation, offline
+web previews and still-image upscaling. In a new terminal, just activate
+`.venv` again. Use `uv pip install` for further Python packages in this environment.
+
+| Component | What the setup script installs or builds |
+| --- | --- |
+| [Homebrew packages](Brewfile) | Git, uv, CMake, FFmpeg with ffprobe, and [Blender](https://www.blender.org/download/) 4.2+ if missing. Set `BLENDER_PATH` first for a custom installation. |
+| [Astrally](pyproject.toml) | Editable install with `mlx` and `motion` in `.venv`. New environments use Python 3.12. |
+| [askdkc/opencv](https://github.com/askdkc/opencv/tree/metal-accel) · `metal-accel` · [7de5a69](https://github.com/askdkc/opencv/commit/7de5a69b0bd27b8b76d42f7582691cb972973a05) | OpenCV 5 core with Metal flip and transpose, plus the Astrally bridge for orientation and contour matching. The Python `cv2` wheel handles preprocessing. |
+| [askdkc/rife-metal](https://github.com/askdkc/rife-metal) · `main` · [5b57f56](https://github.com/askdkc/rife-metal/commit/5b57f56b36377d048f13ea1b4ed724a90c03feac) | Swift CLI and Metal shaders for frame interpolation. The fork also supports batch and ProRes output. Both the CLI and MLX use the bundled RIFE v4.25 weights. |
+| `--extras` | [ozz-animation 0.17.0](https://github.com/guillaumeblanc/ozz-animation/tree/0.17.0) for the C++ pose sampler, Node.js and [Three.js 0.187.0](https://github.com/mrdoob/three.js) for previews, and [SR-LUT weights](#sr-lut-still-image-upscaling) for the CPU upscaler. |
+
+[The script](tools/setup-macos.sh) uses Xcode from `/Applications/Xcode.app`
+when available. Set `DEVELOPER_DIR` to select another Xcode. At the first
+Blender prompt, choose `i` for an existing bridge or `s` for local jobs.
+[Interactive MCP and add-ons](#blender-scenes-and-avatars) are optional.
+
+### Verify the installation
+
+```sh
+command -v rife-metal
+astrally --json check-env --metal
+astrally direct probe
+```
+
+Look for `.venv/bin/rife-metal`, a Cycles GPU in `metal_devices`, device names
+in `metal_compute` and `opencv_metal`, and `"mps": true`. Setup also generates
+one intermediate frame with each backend from the fork's test images.
+Inspect the binary and model paths in `build/rife-check.*/{metal,mlx}/report.json`.
+See [Metal measurements](docs/Metal.md) for results by workload.
+
+### Install dependencies separately
+
+To manage packages and source checkouts yourself, the following commands
+prepare the same two revisions for the script. Run them once from a fresh
+Astrally checkout with Homebrew Git on `PATH`. Skip the cask if Blender is
+already installed.
+
+```sh
+brew install git uv cmake ffmpeg
+brew install --cask blender
+git clone --depth 1 --revision=7de5a69b0bd27b8b76d42f7582691cb972973a05 \
+  https://github.com/askdkc/opencv.git build/opencv-src
+git clone --depth 1 --revision=5b57f56b36377d048f13ea1b4ed724a90c03feac \
+  https://github.com/askdkc/rife-metal.git build/rife-metal
+./tools/setup-macos.sh --skip-brew
+source .venv/bin/activate
+```
+
+`--skip-brew` still clones missing forks and builds both. Add `brew install node`
+before combining it with `--extras`. Reruns reuse clean, matching checkouts.
+If a checkout has edits or a different commit, move it aside before retrying.
+The OpenCV install prefix defaults to `~/.local/astrally/opencv-metal` and
+can be changed with `OPENCV_PREFIX`. Keep the library there for the cached bridge.
 
 ## Install the CLI
 
@@ -62,10 +133,13 @@ The example writes `output/quick_avatar.blend`. Blender supplies its own
 the [VRM add-on](https://vrm-addon-for-blender.info/en-us/) for VRM import
 or custom-base VRM export, and MB-Lab only for `--base mblab`.
 
-At the first interactive Blender prompt, choose `s` to run local jobs without
-MCP. For interactive scene control, [Blender MCP](docs/WorldHarness.md#blender-mcp-setup)
-is a third-party integration. With uv, run `uvx mcp-for-blender setup`,
-select your client, restart it and open Blender.
+Astrally bundles [blender-skills](.agents/skills/blender-core/UPSTREAM.md)
+and the [character workflow](.agents/skills/blender-character-workflow/UPSTREAM.md).
+For interactive control, choose one bridge per scene. Prefer
+[Rust Blender MCP](https://github.com/EL4CTEO/rust-blender-mcp#install)
+when available. For [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart),
+run `uvx mcp-for-blender setup`, select your client, restart it and open Blender.
+See [first-use options](docs/WorldHarness.md#blender-mcp-setup) for local jobs.
 
 ## Video and audio
 
@@ -116,19 +190,24 @@ OpenCV wheel is sufficient for preprocessing. The C++ bridge below is optional.
 
 ### RIFE frame interpolation
 
-For the default `astrally direct inbetween` backend, install
-[RIFE-Metal](https://github.com/cinemore/rife-metal) on macOS. The tested
-Homebrew version 0.1.8 includes `rife-v4.25.rmw`.
+The [Apple silicon setup](#setup-on-apple-silicon) installs the optimized
+[askdkc fork](https://github.com/askdkc/rife-metal) in `.venv/bin` alongside
+its shader bundle. Astrally passes `.venv/share/rife-metal/rife-v4.25.rmw`
+automatically. When invoking the compiled CLI directly, pass `--model` with
+that path.
+
+For a prebuilt upstream CLI, [cinemore/rife-metal](https://github.com/cinemore/rife-metal)
+offers a separate Homebrew package. Version 0.1.8 includes the weights.
 
 ```sh
 brew install cinemore/tap/rife-metal
 rife-metal --help
 ```
 
-The default backend runs `rife-metal` from `PATH`. Use `--rife-metal PATH`
+By default, `astrally direct inbetween` runs `rife-metal` from `PATH`. Use `--rife-metal PATH`
 to select another executable. The MLX backend runs inference in Python
 and needs only the [MLX extra](#motion-and-mlx) and the local weights.
-It finds the Homebrew model automatically or accepts
+It finds either installation's model automatically or accepts
 `--backend mlx --model /path/to/rife-v4.25.rmw` without the executable.
 Use the default `hq` tier with MLX. See the [keyframe guide](.agents/skills/japanimation-workflow/references/rife.md)
 for PNG naming, holds and cuts.
@@ -143,22 +222,24 @@ The [upscaler](docs/Upscale.md) stores both files in `~/.cache/astrally/upscale`
 
 ## Metal-ready OpenCV on Apple silicon
 
+Skip this manual build if you ran [the setup script](#setup-on-apple-silicon).
 For GPU-accelerated image orientation and contour matching, build the
 [`metal-accel` branch of askdkc/opencv](https://github.com/askdkc/opencv/tree/metal-accel)
-with Apple Clang, Git and CMake 3.18+ (`brew install cmake`). Install the
+with Apple Clang, Homebrew Git and CMake 3.18+ (`brew install git cmake`). Install the
 C++ library first, then build the Astrally bridge against the same prefix.
 If you already installed this fork with `-DWITH_METAL=ON`, run just the
 last command with your prefix.
 
 ```sh
-git clone --depth 1 --branch metal-accel https://github.com/askdkc/opencv.git build/opencv-src
+git clone --depth 1 --revision=7de5a69b0bd27b8b76d42f7582691cb972973a05 \
+  https://github.com/askdkc/opencv.git build/opencv-src
 cmake -S build/opencv-src -B build/opencv-build \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local/opencv-metal" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local/astrally/opencv-metal" \
   -DWITH_METAL=ON -DWITH_KLEIDICV=OFF -DBUILD_SHARED_LIBS=ON -DBUILD_LIST=core \
   -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF
 cmake --build build/opencv-build --parallel 4
 cmake --install build/opencv-build
-python -m astrally.production.opencv_accel --prefix "$HOME/.local/opencv-metal"
+python -m astrally.production.opencv_accel --prefix "$HOME/.local/astrally/opencv-metal"
 ```
 
 This builds only the OpenCV core module and skips the optional KleidiCV

@@ -57,7 +57,9 @@ uv pip install --python .venv/bin/python -e '.[mlx,motion]'
 
 Use an opaque, even-sized sequence for the second command. Carry the same cuts
 or pinned edit into both commands. The MLX interpolator reads the local
-`rife-v4.25.rmw` from the Homebrew rife-metal installation or `--model PATH`.
+`rife-v4.25.rmw` from the `rife-metal` installation on `PATH` or `--model PATH`.
+Run `source .venv/bin/activate` to select the fork installed by
+`tools/setup-macos.sh` when the Homebrew CLI is also present.
 It runs the five refinement scales in process, retains weights for the take
 and reuses encoded keys across timesteps. Only the full `hq` tier is supported.
 Holds and cuts bypass inference. Transparent keys use separate premultiplied
@@ -125,13 +127,16 @@ between engines reached 225 levels. The test covers translation only.
 ## Optional OpenCV Metal
 
 The local 5.2.0-dev build exposes Metal through the C++ accelerator API.
+`tools/setup-macos.sh` builds the adapter automatically. For an existing
+manual installation, set `OPENCV_PREFIX` to its root, such as `$HOME/.local/opencv-metal`.
 Run the following in the checkout to build the adapter once or rebuild it
 after replacing OpenCV. The command runs CMake with the specified prefix,
 verifies a transpose and flip on a Metal device and caches the library.
 
 ```sh
-~/.local/opencv-metal/bin/opencv_version --verbose
-.venv/bin/python -m astrally.production.opencv_accel --prefix "$HOME/.local/opencv-metal"
+prefix=${OPENCV_PREFIX:-"$HOME/.local/astrally/opencv-metal"}
+"$prefix/bin/opencv_version" --verbose
+.venv/bin/python -m astrally.production.opencv_accel --prefix "$prefix"
 .venv/bin/astrally --json check-env --metal
 .venv/bin/python tools/benchmark_metal.py opencv
 ```
