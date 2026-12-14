@@ -64,3 +64,4 @@ blender-video-editing
 blender-weather-fx
 blender-workflow-recipes
 japanimation-workflow
+astra-workflows

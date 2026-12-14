@@ -76,8 +76,9 @@ def show(args: argparse.Namespace) -> int:
 
 
 def register(commands: argparse._SubParsersAction) -> None:
-    from astrally.docs import japanimation
+    from astrally.docs import astra, japanimation
 
+    astra.register(commands)
     japanimation.register(commands)
     skills = commands.add_parser("skills", help="List production skills or read one by name")
     skills.add_argument("name", nargs="?")
