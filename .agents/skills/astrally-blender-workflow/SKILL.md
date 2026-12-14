@@ -7,10 +7,23 @@ description: Astrally の Blender 制作工程。MakeHuman の体型設計、Tri
 
 [原画の承認と照合](../../../AGENTS.md)を先に済ませる。下の工程は対象に合わせて選ぶ。
 例えば静止した小道具には形状検査と必要な表面処理を使う。キャラクターでは体型、表情、関節の変形を保護する。
-初回起動前に [Blender MCP の導入を案内](../../../docs/WorldHarness.md#blender-mcp-setup)し、回答を待つ。
-未保存の変更があるときは、接続したシーンとフレームを読み取りで確認する。保存済みの版を扱う場合は作業用コピーを用意する。
+[EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) は同梱済み。
+[blender-core](../blender-core/SKILL.md) から工程に合う専門スキルを選び、複数工程の引き継ぎには
+[blender-workflow-recipes](../blender-workflow-recipes/SKILL.md) を使う。
 
-[blender-core](../blender-core/SKILL.md) で次の工程に合うスキルを選ぶ。`astrally blender --list` は起動せずにツールを列挙する。
+## 作業対象と接続を確認する
+
+[初回設定](../../../docs/WorldHarness.md#blender-mcp-setup)の回答を引き継ぐ。設定も回答もない場合だけ初回起動前に確認する。
+
+- 対話操作には [rust-blender-mcp](https://github.com/EL4CTEO/rust-blender-mcp)（`rust_blender_mcp`）を優先する。
+  `session` の `action=list` で対象を特定し、複数ある場合は Blender の MCP パネルの PID と照合する。
+  `instance` に対象の PID を指定し、編集前に `scene` でファイル、シーン、フレーム、モード、対象名を読み取る。
+  編集後は `scene` と `look` で状態と見え方を再確認する。同一シーンに複数の接続経路から変更を加えない。
+- 未保存の作業がある場合は、そのシーンに接続できるまで編集を保留する。別の Blender を開いて代用しない。
+- 保存済みの版は作業用コピーで扱う。`astrally blender --list` でツールを確認し、
+  `astrally blender --blend COPY.blend --tool env_report -- --limit 20` で対象を確認する。
+  MCP を使わない場合も保存版の検査は実行できる。
+
 以下の6件は設計手法の出典。外部アドオンの有無、実行環境、素材の利用条件を確認する。導入は勝手に行わない。
 実際に使った実装とバージョンを記録する。代替手順を使った場合はその手順を明記する。
 

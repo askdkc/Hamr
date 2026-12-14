@@ -11,8 +11,11 @@ defect across the whole model and keep working if a visible flaw survives a
 passing score.
 
 Before the first Blender run, follow [Blender MCP setup](../../../docs/WorldHarness.md#blender-mcp-setup).
-Ask the user to install [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
-and wait for their choice. Honor a prior answer. Never install it automatically.
+Honor a prior choice. For live scenes prefer `rust_blender_mcp` and check the
+target with a read-only `scene` query before editing. If no setup or choice
+exists, offer [Rust Blender MCP](https://github.com/EL4CTEO/rust-blender-mcp)
+or [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
+and wait for the user's choice. Never install automatically.
 
 Use [Astrally’s Blender workflow](../astrally-blender-workflow/SKILL.md) for
 body proportions, mesh inspection, retopology, baking, skinning and secondary

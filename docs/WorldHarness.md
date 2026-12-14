@@ -30,15 +30,18 @@ review log outside the sealed world. The CLI does not attest to a blind review.
 
 ## Blender MCP setup
 
-Before the first Blender launch or MCP call, ask the user once in their language.
+Honor an existing setup or prior answer first. If neither exists, ask the
+user once in their language before the first Blender launch or MCP call.
 
-> Please install [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
-> for interactive scene control. If you use uv, run `uvx mcp-for-blender setup`,
-> choose your client, restart it and open Blender. Is it ready, or would you
-> like to continue with local Blender only?
+> For interactive control, please set up a third-party bridge such as
+> [Rust Blender MCP](https://github.com/EL4CTEO/rust-blender-mcp#install)
+> or [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart).
+> For the latter, run `uvx mcp-for-blender setup`, choose your client,
+> restart it and open Blender. Is a bridge ready, or would you like to
+> continue with local Blender only?
 
-Wait for the reply. Honor a working setup or an earlier answer. This third-party
-integration allows scene changes. Check the active scene with a read-only query
+Wait for the reply. Both integrations allow scene changes.
+Check the active scene with a read-only query
 before editing. If the user declines, keep using the local renderer and skip MCP
 operations. Record the choice in the production handoff.
 
@@ -48,7 +51,27 @@ saves `installed` or `skip` in `$XDG_CONFIG_HOME/astrally/blender-mcp` (default
 `~/.config/astrally/blender-mcp`). Remove that preference to ask again. It records
 the user's choice only. The CLI never installs or connects to MCP. JSON, quiet
 and noninteractive runs leave stdin and the preference alone. For agent-driven
-production, ask in chat even if the underlying CLI runs without a terminal.
+production, ask in chat if the choice is still open.
+
+### Live Blender sessions
+
+Prefer the configured `rust_blender_mcp` server for interactive work. Keep
+Python execution guarded. In Codex, `codex mcp get rust_blender_mcp` shows
+the registered executable. Use that exact path with `doctor` if multiple
+installations are on PATH. A successful diagnostic without an instance
+confirms installation only.
+
+1. Call `session` with `{"action":"list"}`. Match the PID in Blender's MCP
+   sidebar. For a new isolated job, `{"action":"launch","headless":true}`
+   starts a separate session. It cannot recover unsaved edits.
+2. Pass the PID as `instance` to `scene` and subsequent scene tools. Read
+   the file, scene, frame, mode and object names before changing anything.
+   If the intended session is missing, preserve it and use a working
+   connection to that same session or defer live edits.
+3. Use the specialist selected by `blender-core` to guide the operation.
+   Check the result with `scene` and `look`. Save a fresh working copy
+   before running the CLI checks below. Close only headless sessions
+   started for the job.
 
 ## Blender tools
 

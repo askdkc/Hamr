@@ -14,7 +14,7 @@ license: MIT
 
 任何阶段发现一处破损，都要执行[全模型检查](../../../docs/WorldHarness.md#whole-model-inspection)。先验证检查方法能在旧版本中发现原问题，再从完整工程独立列出检查对象，排查相同成因和表现。包括隐藏部件、镜像、共用数据、绑定、变体和受影响的镜头。修复根因和全部确认的问题，重新打开新版本，复查全范围和原先通过的区域。记录检查范围、证据、遗漏和未解决项。发现新问题时重复排查。仍有未查项、回退或破损时不得结束该步骤。
 
-首次启动 Blender 或调用 MCP 前，按[首次设置](../../../docs/WorldHarness.md#blender-mcp-setup)提示用户安装 [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)，等待用户选择。已有配置或已答复时不重复询问。不要自动安装。
+首次启动 Blender 或调用 MCP 前，按[首次设置](../../../docs/WorldHarness.md#blender-mcp-setup)沿用已有配置或答复。交互编辑优先使用 `rust_blender_mcp`，先用 `scene` 只读确认目标。尚未配置且未答复时，介绍 [Rust Blender MCP](https://github.com/EL4CTEO/rust-blender-mcp) 或 [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)，等待用户选择。不要自动安装。
 
 角色制作按 [Astrally Blender 工作流](../astrally-blender-workflow/SKILL.md) 选择体型、网格检查、重拓扑、烘焙、权重转移和次级动画的步骤。修改拓扑后，重新检查依赖项和所有原画视角。
 

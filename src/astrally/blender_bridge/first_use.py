@@ -27,9 +27,10 @@ def ask_before_blender() -> None:
         pass
 
     print(
-        "Before the first Blender run, please install Blender MCP for interactive control.\n"
-        "Third-party setup guide: https://github.com/ahujasid/mcp-for-blender#quickstart\n"
-        "With uv, run 'uvx mcp-for-blender setup' in another terminal.\n"
+        "For interactive control, use an existing bridge or set up a third-party bridge.\n"
+        "Rust Blender MCP: https://github.com/EL4CTEO/rust-blender-mcp#install\n"
+        "Blender MCP: https://github.com/ahujasid/mcp-for-blender#quickstart\n"
+        "For the latter, run 'uvx mcp-for-blender setup' in another terminal.\n"
         "Astrally can also run local Blender jobs without MCP.",
         file=sys.stderr,
     )

@@ -26,6 +26,9 @@ def test_catalog_and_workflow() -> None:
     context = agent_context()
     skills = context["skills"]
     workflow = skills["astrally-blender-workflow"]
+    assert "https://github.com/EL4CTEO/blender-skills" in workflow
+    assert "rust_blender_mcp" in workflow
+    assert "blender-workflow-recipes" in skills
     for project in (
         "mikedh/trimesh",
         "hjwdzh/QuadriFlow",

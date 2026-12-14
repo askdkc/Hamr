@@ -49,6 +49,7 @@ def test_ask_once_before_first_blender_use(session, answer, expected):
     assert choice.read_text().strip() == expected
     assert run("check-env", answer="unused") == "unused"
     assert launches == ["fake-blender"] * 2
+    assert sys.stderr.getvalue().count("https://github.com/EL4CTEO/rust-blender-mcp") == 1
     assert sys.stderr.getvalue().count("https://github.com/ahujasid/mcp-for-blender") == 1
 
 

@@ -43,6 +43,7 @@ def test_agent_receives_every_skill_and_production_prompts() -> None:
         context["skills"]["blender-character-workflow"],
     ):
         assert "https://github.com/ahujasid/mcp-for-blender#quickstart" in guide
+        assert "rust_blender_mcp" in guide
     assert context["skills"] == expected
     assert context["prompts"] == (ROOT / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8")
     assert context["camera_request"] == (ROOT / "docs/CameraRequest.md").read_text(encoding="utf-8")
