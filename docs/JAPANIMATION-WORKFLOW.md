@@ -18,6 +18,7 @@ Astraはカットごとに[場面別カタログ](../.agents/skills/japanimation
 astrally docs japanimation
 astrally docs japanimation --search "雨の夜に走って振り向く"
 astrally docs japanimation --plan glance run rain night
+astrally docs japanimation --plan slow
 astrally docs japanimation --plan continuity boil
 astrally docs japanimation --plan rife
 astrally docs japanimation --plan smooth
@@ -68,6 +69,19 @@ astrally --json docs japanimation --plan band hands beat
 
 ## 3　タイムシート、原画、動画、仕上げ
 
+### 動作の速さは当初案の1/4を目安にする
+
+同じ動きに約4倍の時間をかける。作画と再生のfpsは保ち、元の案と変更後の原画番号を
+[作業票](../.agents/skills/japanimation-workflow/references/cut.md)に並べる。修正のたびに尺を4倍にしない。
+尺や台詞、音の打点、原動画の比較時刻が決まっている場合はそれを守り、細かな身振りを減らして主動作に時間を使う。
+
+例えば24 fpsで、振り向きの始まりが12コマ目、終わりが24コマ目なら、始まりを保って終わりを60コマ目に置く。
+これで0.5秒の動きが2秒になる。目線を先に送り、首、肩、髪が順に追い付くよう中間原画を置く。
+元の連続する2コマの間には新たに3枚を描く。動き出しと収まりでは間隔を詰め、途中は弧に沿って広げる。
+同じ絵の引き延ばしやブラーで間を埋めない。人物だけを通常再生し、途中の引っかかりや最後の急な追い込みがあれば中割りを直す。
+
+### 毎コマの作画と仕上げ
+
 1. 24 fps以上で、演技を毎コマ描く。10秒なら24 fpsで240枚、60 fpsなら600枚。
    24枚の作画を60 fpsで書き出した場合も、作画枚数は元のまま報告する。
 2. 音と芝居を決め、各カットの入り、予備動作、動作の頂点、着地、余韻を原画にする。
@@ -97,6 +111,7 @@ astrally direct inbetween keys takes/rife48 --fps 24 --factor 2
 ```
 
 24 fps 版は1・2・4・5コマ目を補い、48 fps 版は同じ尺で14コマになる。
+`--factor 4` でも尺は変わらない。1/4速の試写には、先に原画を新しいタイムシートの番号に置き、同じfpsで補間する。
 元動画に合わせる場合は `--fps 24` を `--edit cut.json --project .` に替える。
 生成した連番を露光前に検査し、崩れた部分に中間原画を追加する。手描き枚数と補間枚数を分けて記録する。
 

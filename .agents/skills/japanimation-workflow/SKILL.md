@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Plan 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -9,6 +9,13 @@ Before production, read [the workflow and case record](../../../docs/JAPANIMATIO
 Use the existing [production instructions](../../../AGENTS.md), [direction](../../../SOUL.md)
 and [cinematic review](../astrally-cinematic-review/SKILL.md). Keep exceptions scoped to the
 authorized production. Keep the production credo internal.
+
+Aim for **1/4 speed** relative to the original acting plan. At the same fps, allow about
+four times as long for each move (12 frame intervals become 48). Apply this once.
+Draw through the extra time along the intended arcs, easing into and out of the move.
+Keep contacts and deliberate accents clear. Do not use held frames to fill a moving interval.
+For locked edits, audio cues or source matches, keep the fixed times and simplify optional
+gestures. Check the clean acting at normal playback speed before adding blur.
 
 1. Pin the intended drawings and edit frames. Inventory the cast, layers and required views.
    Inspect each image before starting the shot. Carry the approved composition into the edit.

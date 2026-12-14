@@ -43,7 +43,7 @@ def test_combined_cut_preserves_priority_and_deduplicates_evidence() -> None:
     assert response.returncode == 0, response.stderr
     result = json.loads(response.stdout)
     assert list(result["scenes"]) == ["glance", "run", "rain", "night"]
-    assert result["template"] and result["scenes"]["glance"]["再検査"]
+    assert "1/4速" in result["template"] and result["scenes"]["glance"]["再検査"]
     assert {"turn", "step", "rainfx", "palette"} <= result["techniques"].keys()
     assert result["techniques"]["delay"]["手順"]
     expected = {k for t in result["techniques"].values() for k in t["出典"].split()}
@@ -94,6 +94,8 @@ def test_broken_links_fail_before_output(tmp_path: Path) -> None:
         ("目が隠れる", "occlude", None),
         ("駆けて振り返る", "glance", "turn"),
         ("タップ割り", "boil", "tap"),
+        ("テンポが早すぎる", "slow", "sheet"),
+        ("１／４の速度でスムーズに間を埋める", "slow", "spacing"),
         ("各コマの変化がスムーズに見えない", "continuity", "spacing"),
         ("連番にモーションブラーを適用", "smooth", "shutter"),
         ("RIFE-Metalで原画の中割りと高FPS化", "rife", "spacing"),
