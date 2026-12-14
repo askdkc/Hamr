@@ -57,35 +57,49 @@ int main(int argc,char **argv) {
         depth.depthCompareFunction=MTLCompareFunctionLess;depth.depthWriteEnabled=YES;
         auto state=[gpu newDepthStencilStateWithDescriptor:depth];
         auto proof=[NSMutableArray array];
+        id<MTLBuffer> stream=nil;
+        unsigned vertices=0,triangles=0,uploads=0;
+        id<MTLTexture> tex=nil,msaa=nil,z4=nil,z1=nil;
         for(int i=0;i<(int)frames.count;i++) @autoreleasepool {
             double started=now();
             auto path=[base stringByAppendingFormat:@"/%03d.bin",i];
             NSData *d=[NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:&err];
-            need(d.length>80,@"short frame",err);
+            need(d.length>=80,@"short frame",err);
             uint32_t header[4];memcpy(header,d.bytes,16);
             unsigned w=header[0],h=header[1],n=header[2],t=header[3];
             need(w>=64 && w<=2048 && h>=64 && h<=2048 && n>0 && n<=2500000 && t>0 && t<=1500000,@"frame limits");
-            need(d.length==80+12*n+112*t,@"incorrect stream length");
             const auto ptr=(const uint8_t*)d.bytes;
             Camera cam={};memcpy(cam.rows,ptr+16,64);
-            const auto ix=(const uint32_t*)(ptr+80+12*n);
-            for(unsigned j=0;j<t;j++) need(ix[4*j]<n && ix[4*j+1]<n && ix[4*j+2]<n && ix[4*j+3]<224,@"index out of bounds");
-            auto stream=[gpu newBufferWithBytes:d.bytes length:d.length options:MTLResourceStorageModeShared];
-            need(stream!=nil,@"vertex allocation");
+            if ([frames[i][@"reuse_geometry"] boolValue]) {
+                need(d.length==80 && stream && n==vertices && t==triangles,@"invalid reused geometry");
+            } else {
+                need(d.length==80+12*n+112*t,@"incorrect stream length");
+                const auto ix=(const uint32_t*)(ptr+80+12*n);
+                for(unsigned j=0;j<t;j++) need(ix[4*j]<n && ix[4*j+1]<n && ix[4*j+2]<n && ix[4*j+3]<224,@"index out of bounds");
+                stream=[gpu newBufferWithBytes:d.bytes length:d.length options:MTLResourceStorageModeShared];
+                need(stream!=nil,@"vertex allocation");
+                vertices=n;triangles=t;uploads++;
+            }
             NSUInteger offsets[]={80,80+12*n,80+12*n+16*t,80+12*n+64*t};
             double loaded=now(),gpuMs=0,drawMs=0,seconds=0;
-            auto tex=texture(gpu,w,h,1,false);
+            // Readback completes before the next frame, including optional ID passes.
+            if (!tex || tex.width!=w || tex.height!=h) {
+                tex=texture(gpu,w,h,1,false);
+                msaa=texture(gpu,w,h,4,false);
+                z4=texture(gpu,w,h,4,true);
+                z1=nil;
+            }
             for(unsigned mask=0;mask<=(unsigned)[frames[i][@"shot"][@"ids"] boolValue];mask++){
                 cam.mask=mask;
-                int count=mask ? 1 : 4;
                 auto pass=[MTLRenderPassDescriptor renderPassDescriptor];
                 auto c=pass.colorAttachments[0];
-                c.texture=mask ? tex : texture(gpu,w,h,count,false);
+                c.texture=mask ? tex : msaa;
                 if(!mask)c.resolveTexture=tex;
                 c.loadAction=MTLLoadActionClear;
                 c.clearColor=mask ? MTLClearColorMake(0,0,0,1) : MTLClearColorMake(.043,.032,.088,1);
                 c.storeAction=mask ? MTLStoreActionStore : MTLStoreActionMultisampleResolve;
-                pass.depthAttachment.texture=texture(gpu,w,h,count,true);
+                if(mask && !z1) z1=texture(gpu,w,h,1,true);
+                pass.depthAttachment.texture=mask ? z1 : z4;
                 pass.depthAttachment.loadAction=MTLLoadActionClear;
                 pass.depthAttachment.storeAction=MTLStoreActionDontCare;
                 pass.depthAttachment.clearDepth=1;
@@ -113,7 +127,7 @@ int main(int argc,char **argv) {
             }
             [proof addObject:@{@"index":@(i),@"status":@"completed",@"gpu_ms":@(gpuMs),@"submit_to_finish_ms":@(drawMs),@"seconds":@(seconds),@"load_s":@(loaded-started),@"mask_s":@(now()-loaded-seconds),@"triangles":@(t)}];
         }
-        auto report=@{@"device":gpu.name,@"engine":@"metal",@"frames":proof,@"samples":@4,@"registry":@(gpu.registryID)};
+        auto report=@{@"device":gpu.name,@"engine":@"metal",@"frames":proof,@"samples":@4,@"registry":@(gpu.registryID),@"geometry_uploads":@(uploads)};
         auto json=[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:&err];
         need([json writeToFile:[dest stringByAppendingPathComponent:@"proof.json"] options:NSDataWritingWithoutOverwriting error:&err],@"write evidence",err);
         return 0;

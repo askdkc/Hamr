@@ -6,12 +6,12 @@ import json
 import math
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Any, Literal
 
 from astrally.movie.project import read_json, sha256
 
+from .host_cache import compiled_host
 from .quality import inspect_frames
 
 BASE = Path(__file__).resolve().parent
@@ -35,23 +35,7 @@ def save(path: Path, data: Data) -> None:
 
 def native(params: Path | None = None, out: Path | None = None) -> Data:
     """No Blender import, no native fallback, no external shader files from a scene."""
-    with TemporaryDirectory(prefix="astrally-direct-") as temp:
-        tool = Path(temp) / "shore"
-        build = [
-            "clang++",
-            "-std=c++20",
-            "-O2",
-            "-fobjc-arc",
-            "-framework",
-            "Foundation",
-            "-framework",
-            "Metal",
-            "-framework",
-            "MetalPerformanceShaders",
-            str(BASE / "host.mm"),
-            "-o",
-            str(tool),
-        ]
+    with compiled_host("host") as tool:
         run = (
             [str(tool), "--probe"]
             if params is None
@@ -65,12 +49,9 @@ def native(params: Path | None = None, out: Path | None = None) -> Data:
                 str(out),
             ]
         )
-        for command in [build, run]:
-            proc = subprocess.run(
-                command, timeout=1200, capture_output=True, text=True, check=False
-            )
-            if proc.returncode:
-                raise RuntimeError(proc.stderr[-2000:] or "direct host failed")
+        proc = subprocess.run(run, timeout=1200, capture_output=True, text=True, check=False)
+        if proc.returncode:
+            raise RuntimeError(proc.stderr[-2000:] or "direct host failed")
         result: Data = json.loads(proc.stdout)
     if (
         result.get("command_status") != "completed"

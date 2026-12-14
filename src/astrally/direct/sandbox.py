@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -183,13 +185,17 @@ def command(args: argparse.Namespace) -> Data:
             or not gpu["mps"]
         ):
             raise ValueError("incomplete Metal run")
-        for n in indices:
+
+        def encode_frame(n: int) -> tuple[str, str]:
             path = out / f"frame-{n:06}.png"
             raw = (work / f"{n}.rgba").read_bytes()
             if len(raw) != job.width * job.height * 4:
                 raise ValueError(f"invalid frame {n}")
             Image.frombytes("RGBA", size, raw).save(path)
-            frames[path.name] = sha256(path)
+            return path.name, sha256(path)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            frames.update(pool.map(encode_frame, indices))
     audio = []
     if edit and edit.score and job.count > 1:
         frames["score.wav"] = sha256(out / "score.wav")
@@ -231,6 +237,8 @@ def command(args: argparse.Namespace) -> Data:
                 "libx264rgb",
                 "-crf",
                 "0",
+                "-movie_timescale",
+                str(math.lcm(1000, job.fps)),
                 "preview.mp4",
             ],
         )

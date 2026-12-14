@@ -1,8 +1,8 @@
 """Local comparison of two explicit consumers of an evaluated, orthographic character."""
 
 import subprocess
-import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -14,6 +14,7 @@ from astrally.blender_bridge.runner import resolve_blender
 from astrally.movie.project import Record, Sha, read_json, sha256
 
 from .backends import BASE, save
+from .host_cache import compiled_host
 
 Size = Annotated[int, Field(ge=64, le=2048, multiple_of=2)]
 Label = Annotated[str, Field(min_length=1, max_length=100)]
@@ -90,7 +91,7 @@ def images(base, engine, rows, generate=False):
             and log.count("Path tracing on:") >= len(rows),
             "missing Cycles Metal trace",
         )
-    receipts = {}
+    pictures = []
     for i, (rec, row) in enumerate(zip(proof["frames"], rows, strict=True)):
         check(
             rec["index"] == i and rec["seconds"] > 0 and rec["status"] == "completed",
@@ -110,17 +111,22 @@ def images(base, engine, rows, generate=False):
         for suffix in ["", "-id"] if shot["ids"] else [""]:
             stem = f"{i:03}" + suffix
             p = dest / (stem + ".png")
-            if generate and engine == "metal":
-                raw = dest / (stem + ".rgba")
-                check(raw.stat().st_size == w * h * 4, "bad Metal readback")
-                Image.frombytes("RGBA", (w, h), raw.read_bytes()).convert("RGB").save(p)
-            with Image.open(p) as im:
-                check(
-                    im.size == (w, h)
-                    and im.convert("L").getextrema()[1] - im.convert("L").getextrema()[0] > 20,
-                    "empty or wrong frame",
-                )
-            receipts[p.name] = sha256(p)
+            pictures.append((p, w, h))
+
+    def inspect(item):
+        p, w, h = item
+        if generate and engine == "metal":
+            raw = p.with_suffix(".rgba")
+            check(raw.stat().st_size == w * h * 4, "bad Metal readback")
+            Image.frombytes("RGBA", (w, h), raw.read_bytes()).convert("RGB").save(p)
+        with Image.open(p) as im:
+            check(im.size == (w, h), "empty or wrong frame")
+            low, high = im.convert("L").getextrema()
+            check(high - low > 20, "empty or wrong frame")
+        return p.name, sha256(p)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        receipts = dict(pool.map(inspect, pictures))
     receipt = dict(
         images=receipts, lock=sha256(base / "lock.json"), proof=sha256(dest / "proof.json")
     )
@@ -135,25 +141,8 @@ def images(base, engine, rows, generate=False):
 
 
 def draw(base: Path, target: Path, shader: Path, start: float) -> float:
-    """Compile the bundled host and dispatch one bounded raster job."""
-    with tempfile.TemporaryDirectory(prefix="astrally-compare-") as temp:
-        exe = Path(temp) / "draw"
-        call(
-            [
-                "clang++",
-                "-std=c++20",
-                "-fobjc-arc",
-                "-O2",
-                "-framework",
-                "Foundation",
-                "-framework",
-                "Metal",
-                str(BASE / "character.mm"),
-                "-o",
-                str(exe),
-            ],
-            target / "compile.log",
-        )
+    """Dispatch one bounded raster job using only the bundled host."""
+    with compiled_host("character", target / "compile.log") as exe:
         prep = time.monotonic() - start
         call([str(exe), str(shader), str(base)], target / "host.log")
     return prep

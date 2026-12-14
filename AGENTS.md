@@ -183,6 +183,16 @@ Review bind pose, extreme bends and root motion at the edit times. Preserve
 the shot's source, review gates and comparison evidence. The example hinge
 only diagnoses the renderer.
 
+## Three.js previews and native production
+
+For authored `.astrmesh` shots, use [the shared recipe](docs/AuthoredShots.md#interactive-camera-preview)
+for Three.js camera and pose checks and C++/Metal production. Preview with
+`astrally direct preview metal.json review.html`. Apply chosen angles to the
+editable recipe, regenerate the preview, then use `direct render` and
+`direct check-render` on a fresh native take. Keep browser shading and speed
+measurements separate from production evidence. Preserve existing world,
+Blender and custom sandbox workflows and all required reviews.
+
 ## On-demand C++ and Metal scenes and effects
 
 After the required artwork and review gates, default to a small, project-local

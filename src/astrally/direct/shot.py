@@ -220,32 +220,48 @@ def camera(recipe: Recipe, angle: float) -> bytes:
     return transform.astype("<f4").tobytes()
 
 
-def _metal(recipe: Recipe, paths: list[Path], out: Path) -> None:
-    frames = []
-    target = out / "metal"
-    target.mkdir()
+def pose_paths(recipe: Recipe, paths: list[Path]) -> list[Path]:
     expanded = paths * len(recipe.yaw) if len(paths) == 1 else paths
     check(sum(p.stat().st_size for p in expanded) <= 1024**3, "1 GiB expanded geometry limit")
+    return expanded
+
+
+def _packets(recipe: Recipe, paths: list[Path], work: Path) -> list[Data]:
+    frames: list[Data] = []
+    previous = None
+    n = t = 0
+    for index, (path, angle) in enumerate(zip(pose_paths(recipe, paths), recipe.yaw, strict=True)):
+        reuse = path == previous
+        data = b""
+        if not reuse:
+            n, t, data = mesh(path)
+            previous = path
+        packet = work / f"{index:03}.bin"
+        with packet.open("xb") as f:
+            f.write(struct.pack("<4I", recipe.width, recipe.height, n, t))
+            f.write(camera(recipe, angle))
+            f.write(data)
+        frames.append(
+            dict(
+                shot=dict(width=recipe.width, height=recipe.height, ids=False),
+                triangles=t,
+                digest=sha256(packet),
+                yaw=angle,
+                reuse_geometry=reuse,
+            )
+        )
+    return frames
+
+
+def _metal(recipe: Recipe, paths: list[Path], out: Path) -> None:
+    target = out / "metal"
+    target.mkdir()
     # The installed comparison host consumes framed data. No Blender export or
     # arbitrary user shader is involved. Only transient input packets are discarded.
     with TemporaryDirectory(dir=out) as folder:
         work = Path(folder)
         (work / "metal").mkdir()
-        for index, (path, angle) in enumerate(zip(expanded, recipe.yaw, strict=True)):
-            n, t, data = mesh(path)
-            packet = work / f"{index:03}.bin"
-            with packet.open("xb") as f:
-                f.write(struct.pack("<4I", recipe.width, recipe.height, n, t))
-                f.write(camera(recipe, angle))
-                f.write(data)
-            frames.append(
-                dict(
-                    shot=dict(width=recipe.width, height=recipe.height, ids=False),
-                    triangles=t,
-                    digest=sha256(packet),
-                    yaw=angle,
-                )
-            )
+        frames = _packets(recipe, paths, work)
         save(work / "geometry.json", dict(frames=frames))
         save(work / "lock.json", dict(packet=sha256(work / "geometry.json")))
         character.draw(work, target, BASE / "ink.metal", time.monotonic())
@@ -283,7 +299,11 @@ def _blender(recipe: Recipe, path: Path, out: Path) -> None:
 
 def _provenance(recipe: Recipe) -> Data:
     names = ["shot.py", "cli.py", "character.py", "quality.py", "backends.py"]
-    names += ["ink.metal", "character.mm"] if recipe.backend == "metal" else ["shot_blender.py"]
+    names += (
+        ["ink.metal", "character.mm", "host_cache.py"]
+        if recipe.backend == "metal"
+        else ["shot_blender.py"]
+    )
     return {p.name: sha256(p) for p in [*(BASE / n for n in names), Path(media.__file__)]}
 
 
@@ -301,6 +321,18 @@ def _device(recipe: Recipe, out: Path) -> str:
         check(lock["packet"] == sha256(out / "geometry.json"), "changed packet index")
         packets = read_json(out / "geometry.json")["frames"]
         check([p["yaw"] for p in packets] == recipe.yaw, "incorrect orbit")
+        assert isinstance(recipe.source, Ink)
+        expected = (
+            [recipe.source.poses[0]] * len(packets)
+            if len(recipe.source.poses) == 1
+            else recipe.source.poses
+        )
+        reuse = [
+            i > 0 and Path(pose.file) == Path(expected[i - 1].file)
+            for i, pose in enumerate(expected)
+        ]
+        check([p["reuse_geometry"] for p in packets] == reuse, "incorrect pose reuse")
+        check(info["geometry_uploads"] == reuse.count(False), "geometry upload mismatch")
         character.images(out, "metal", packets)
         check(info["samples"] == 4 and info["registry"], "missing Metal evidence")
     else:
@@ -348,6 +380,8 @@ def _device(recipe: Recipe, out: Path) -> str:
 
 def _encode(recipe: Recipe, out: Path) -> None:
     pattern = str(out / recipe.backend).replace("%", "%%") + "/%03d.png"
+    # A millisecond movie clock can truncate a fractional final frame in the edit list.
+    timescale = 1000 if len(recipe.yaw) * 1000 % recipe.fps == 0 else math.lcm(1000, recipe.fps)
     media._run(
         [
             *media._FFMPEG,
@@ -380,6 +414,8 @@ def _encode(recipe: Recipe, out: Path) -> None:
             "2",
             "-fps_mode",
             "passthrough",
+            "-movie_timescale",
+            str(timescale),
             "-movflags",
             "+faststart",
             str(out / "movie.mp4"),

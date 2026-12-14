@@ -39,6 +39,48 @@ astrally direct compare-renders take-a take-b review-a
 
 Either recipe can run alone. An omitted backend defaults to Blender unless supplied by flag. A conflicting flag fails. The existing avatar, shot comparison and audio-first movie commands retain their previous defaults. Native rendering does not invoke Blender. It draws triangles with the packaged Metal shader, a depth buffer and 4× MSAA. Shader compilation, PNG readback and H.264 encoding are local host tasks. The Blender worker requires Cycles Metal and requests GPU denoising when enabled. No CPU render fallback is accepted.
 
+## Interactive camera preview
+
+Use the same explicit Metal recipe for interactive blocking and production. Install
+the optional Three.js runtime once in the working directory for preview exports.
+The exporter verifies the runtime and embeds it with the mesh in one offline page.
+
+```sh
+npm install --prefix build/preview --ignore-scripts --no-audit --no-fund three@0.187.0
+astrally direct preview metal.json review-01.html
+# After editing the yaw list or replacing a pose and updating its pin
+astrally direct preview metal.json review-02.html
+astrally direct render metal.json take-02 --backend metal
+astrally direct check-render take-02
+```
+
+To reuse an existing npm install, add `--three /path/to/node_modules/three`.
+Open the HTML locally in a WebGL 2 browser. Scrub from frame zero, play at
+the recipe rate, inspect wireframe or offset the yaw around the authored pivot.
+Reset view restores the saved angle on the selected frame. Temporary changes
+stay in the browser. Edit the recipe to retain them. Each export needs a new file.
+
+The page contains the actual mesh data, camera matrices, pivot, frame rate and
+recipe hash. Share it only where the underlying geometry may be shared. It omits
+the reference file and local paths. Unique mesh inputs are capped at 128 MiB
+for offline export. Browser playback may skip frames under load. Preview shading
+uses the matte response for every role. Review timing, materials and final pixels
+on the verified native take. Preview exports confer no fit or release approval.
+
+### Native iteration speed
+
+For a camera orbit, consecutive frames with the same pose share one validated
+GPU mesh. Check `metal/proof.json` for `geometry_uploads`. A pose change uploads
+new geometry. Each frame still draws with 4× MSAA. PNG encoding and checks
+use up to four workers. `timing.json` records total render time including
+encoding and verification. Compare identical recipes and check PNG and decoded
+movie hashes before reporting speedups. Time interactive redraws separately.
+
+The bundled character and shore hosts use a private build cache under
+`~/.cache/astrally/metal/direct` or `$ASTRALLY_METAL_HOME/direct`. A cache
+hit skips the host build. Each invocation loads the shader and renders new
+frames. Project-local C++ sandboxes retain their own source review and build.
+
 ## Author an opaque Metal mesh
 
 Use `astrally.direct.astrmesh.write_pose(path, positions, triangles, normals, colors)` with a new `Path` ending in `.astrmesh`. It returns the asset SHA-256. World coordinates run right, down and toward the viewer in the rest view. The vertical span is `height_units`. The orthographic depth range is centered on `center[2]` and spans `depth_units`. Yaw is in degrees about the supplied pivot. A positive yaw moves a point in front of the pivot rightward. The shader has a fixed upper-left key, a muted plum clear color and two-sided shading. Bake local color variation into corner RGB when authoring. There is no texture projection, transparency, skeletal evaluator, hair simulation, arbitrary shader loading, global illumination or native shadow mapping.

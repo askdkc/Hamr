@@ -166,6 +166,12 @@ It combines Fresnel reflection, crest foam, sun glints and MPS bloom.
 Foam trails use an earlier wave phase, so seeking needs no warm-up.
 This approximates whitecaps and does not simulate shoreline breaking or spray.
 
+## Interactive preview for authored meshes
+
+Use [Three.js camera preview](AuthoredShots.md#interactive-camera-preview)
+and the same pinned Metal recipe for an authored `.astrmesh` sequence.
+Custom C++ and Metal sandboxes run their own code and use native previews.
+
 ## Matched Metal and Cycles shots
 
 For independently authored characters and local objects, see [authored shots](AuthoredShots.md). Select `astrally direct render` with `--backend metal` for a native triangle sequence or `--backend blender` for a trusted scene.

@@ -105,6 +105,12 @@ SERVICES = (
         "Per-scene C++ and Metal preview with optional PNG plates",
     ),
     (
+        "threejs-preview",
+        "standalone",
+        "direct preview",
+        "Offline camera and pose checks for authored Metal recipes with astrmesh/1 assets",
+    ),
+    (
         "native-shots",
         "standalone",
         "direct render --backend metal",

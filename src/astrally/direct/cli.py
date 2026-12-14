@@ -66,6 +66,16 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
                 action="store_true",
                 help="Execute reviewed native code with your user permissions",
             )
+    preview = ops.add_parser("preview", help="Export an offline Three.js .astrmesh preview")
+    preview.set_defaults(func=main)
+    preview.add_argument("recipe", type=Path)
+    preview.add_argument("out", type=Path, help="New standalone .html file")
+    preview.add_argument(
+        "--three",
+        type=Path,
+        default=Path("build/preview/node_modules/three"),
+        help="Local three@0.187.0 package directory",
+    )
     produce = ops.add_parser("render", help="Render an authored shot as PNG frames and H.264")
     produce.set_defaults(func=main)
     produce.add_argument("recipe", type=Path)
@@ -131,6 +141,10 @@ def main(args: argparse.Namespace) -> int:
             from . import smooth
 
             result = smooth.command(args)
+        elif op == "preview":
+            from . import preview
+
+            result = preview.export(args.recipe.resolve(strict=True), args.out, args.three)
         elif op == "sandbox":
             from . import sandbox
 
