@@ -43,6 +43,8 @@ def production_files():
         Path("examples/fiber/parting.json"),
         Path("examples/fiber/study.py"),
         *(Path("docs") / f"{name}.md" for name in GUIDES),
+        skills / "blender-core/LICENSE",
+        skills / "blender-core/UPSTREAM.md",
         skills / "blender-character-workflow/LICENSE",
         skills / "blender-character-workflow/UPSTREAM.md",
         skills / "astrally-environment-production/scripts/audit_pair.py",
@@ -52,6 +54,10 @@ def production_files():
     for name in SKILLS:
         folder = skills / name
         files.append(folder / "SKILL.md")
+        if name.startswith("blender-"):
+            files.extend(sorted(folder.glob("scripts/*.py")))
+            files.extend(sorted(folder.glob("assets/addon_template/*.py")))
+            files.extend(sorted(folder.glob("assets/addon_template/blender_manifest.toml")))
         for pattern in ("agents/openai.yaml", "references/*.md", "schemas/*.schema.json"):
             files.extend(sorted(folder.glob(pattern)))
     for path in files:

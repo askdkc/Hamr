@@ -527,9 +527,11 @@ def main(*, prog: str = "astrally") -> int:
     subparsers.add_parser("version", help="Print version").set_defaults(func=cmd_version)
 
     from hamr.agent import register as register_agent
+    from hamr.blender_bridge.skills import register as register_blender
     from hamr.docs.production import register as register_production_docs
 
     register_agent(subparsers)
+    register_blender(subparsers)
 
     docs_parser = subparsers.add_parser("docs", help="Read production guides or generate docs")
     docs_sub = docs_parser.add_subparsers(dest="docs_command", help="Documentation commands")
@@ -573,7 +575,13 @@ def main(*, prog: str = "astrally") -> int:
         parser.print_help()
         return 1
 
-    return int(args.func(args))
+    from hamr.blender_bridge.first_use import interactive
+
+    token = interactive.set(not (args.json or args.quiet))
+    try:
+        return int(args.func(args))
+    finally:
+        interactive.reset(token)
 
 
 def legacy_main() -> int:

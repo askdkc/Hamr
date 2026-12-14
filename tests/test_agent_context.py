@@ -35,8 +35,14 @@ def test_agent_receives_every_skill_and_both_prompts() -> None:
     credo = "DON'T BE LAZY. QUALITY IS MY SPIRIT."
     assert context["soul"] == (ROOT / "SOUL.md").read_text(encoding="utf-8")
     assert credo in context["soul"]
-    assert credo in context["instructions"]
-    assert credo in context["skills"]["astrally-cg-production"]
+    assert json.dumps(context).count(credo) == 1
+    assert "Keep the production credo internal" in context["instructions"]
+    for guide in (
+        context["instructions"],
+        context["skills"]["astrally-cg-production"],
+        context["skills"]["blender-character-workflow"],
+    ):
+        assert "https://github.com/ahujasid/mcp-for-blender#quickstart" in guide
     assert context["skills"] == expected
     assert context["prompts"] == (ROOT / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8")
     assert context["instructions"] == (ROOT / "AGENTS.md").read_text(encoding="utf-8")

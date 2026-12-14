@@ -1,7 +1,5 @@
 # Astrally: one editable world
 
-**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
-
 Apply the [production credo](../SOUL.md#astrallys-production-credo) at every
 stage. A passing score still requires visual inspection. One defect triggers
 a [whole-model inspection](#whole-model-inspection).
@@ -29,6 +27,87 @@ For production films, apply the [mandatory cinematic review](../.agents/skills/a
 from planning through playback. After board GO, use a cheap timed preview and
 review representative stills before spending the full render budget. Keep the
 review log outside the sealed world. The CLI does not attest to a blind review.
+
+## Blender MCP setup
+
+Before the first Blender launch or MCP call, ask the user once in their language.
+
+> Please install [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
+> for interactive scene control. If you use uv, run `uvx mcp-for-blender setup`,
+> choose your client, restart it and open Blender. Is it ready, or would you
+> like to continue with local Blender only?
+
+Wait for the reply. Honor a working setup or an earlier answer. This third-party
+integration allows scene changes. Check the active scene with a read-only query
+before editing. If the user declines, keep using the local renderer and skip MCP
+operations. Record the choice in the production handoff.
+
+The interactive `astrally` and `hamr` commands ask when they first need Blender.
+Enter stops for setup and leaves the question open. Choosing installed or skip
+saves `installed` or `skip` in `$XDG_CONFIG_HOME/astrally/blender-mcp` (default
+`~/.config/astrally/blender-mcp`). Remove that preference to ask again. It records
+the user's choice only. The CLI never installs or connects to MCP. JSON, quiet
+and noninteractive runs leave stdin and the preference alone. For agent-driven
+production, ask in chat even if the underlying CLI runs without a terminal.
+
+## Blender tools
+
+The [Astrally Blender workflow](../.agents/skills/astrally-blender-workflow/SKILL.md)
+connects the artwork, mesh, rig and motion checks. Choose specialists through
+[blender-core](../.agents/skills/blender-core/SKILL.md). Astrally includes the
+[32 Blender Agent Skills and their MIT notice](../.agents/skills/blender-core/UPSTREAM.md).
+The six external projects cited in the workflow provide techniques. Their
+standalone programs, add-ons and dependencies are separate.
+
+Use these commands in a checkout or the installed package. Listing the tools
+and reading guides require no Blender process.
+
+```sh
+astrally docs skills astrally-blender-workflow
+astrally docs skills blender-core --path
+astrally blender --list
+```
+
+After the [first-use conversation](#blender-mcp-setup), use the named tools
+on trusted copies. Tool options follow `--`. Even a tool's `--help` can start
+Blender. A background run sees only the saved file. Use the new output path for
+the next step. Keep the original and every attempted revision.
+
+```sh
+astrally blender --blend model-r01.blend --tool env_report -- --limit 20
+astrally blender --blend model-r01.blend --tool qa_check --require-pass -- --objects Body Shirt
+astrally blender --blend model-r01.blend --tool rig_check -- --armature rig --meshes Body Shirt
+astrally blender --blend shot-r08.blend --tool camera_frame --require-pass -- --objects Body --camera Main --frames 1-96
+```
+
+These are examples. Substitute the actual object names, scene frames and
+delivery profile. Use `--require-pass` only for checks that report `pass`.
+Read the reported evidence and exit status. Inspect the rendered cut too.
+
+For camera checks, map each shot's edit interval to the Blender scene clock.
+For example, if edit frame 0 maps to Blender frame 1, edit frames [0,96) map
+to frames 1 through 96 inclusive. `camera_frame --safe` uses a bottom-left
+origin. An intended safe area expressed as top-left `[l,t,r,b]` becomes
+`[l,1-b,r,1-t]`. A review note's region only locates an observation. Choose
+the actual safe area from the approved composition.
+
+### Rehearse a topology change
+
+This small diagnostic uses Blender's factory cube. Run in a new directory.
+Its origin is at the center so the lower face sits below the ground plane.
+Use the actual scene ground and contact points for production work.
+
+```sh
+astrally blender --tool auto_retopo -- --objects Cube --method quadriflow --tris 1200 --save low.blend
+astrally blender --blend low.blend --tool uv_pack -- --objects Cube_low --method smart --res 512 --margin-px 4 --save uv.blend
+astrally blender --blend uv.blend --tool qa_check --require-pass -- --objects Cube_low --profile print
+astrally blender --blend uv.blend --tool bake_maps -- --low Cube_low --high Cube --maps normal roughness --res 256 --samples 4 --margin-px 4 --out //maps
+```
+
+Inspect edge flow, UV coverage, normal seams and the roughness map before
+switching to the actual asset. For garments, preserve intended openings and
+use the appropriate QA profile. After a topology change, rebind from the
+approved rest pose and check stress poses before rebuilding secondary motion.
 
 ## Whole-model inspection
 

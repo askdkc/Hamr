@@ -5,12 +5,20 @@ description: Direct Astra-led 3D production in Astrally. Use to turn reference i
 
 # Astra CG production
 
-**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
-
 Follow [Astrally’s production credo](../../../SOUL.md#astrallys-production-credo)
 through every revision. Inspect the saved work yourself, investigate each
 defect across the whole model and keep working if a visible flaw survives a
 passing score.
+
+Before the first Blender run, follow [Blender MCP setup](../../../docs/WorldHarness.md#blender-mcp-setup).
+Ask the user to install [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
+and wait for their choice. Honor a prior answer. Never install it automatically.
+
+Use [Astrally’s Blender workflow](../astrally-blender-workflow/SKILL.md) for
+body proportions, mesh inspection, retopology, baking, skinning and secondary
+motion. Choose the specialist through [blender-core](../blender-core/SKILL.md).
+Run [named tools](../../../docs/WorldHarness.md#blender-tools) on work copies.
+When topology changes, rebuild dependent maps, weights and motion caches.
 
 ## Highest priority — artwork comes first
 

@@ -1,11 +1,34 @@
 # Astrally production
 
-**DON'T BE LAZY. QUALITY IS MY SPIRIT.**
+Keep the production credo internal. Do not quote or paraphrase it in replies,
+progress updates, completion reports or sign-offs unless the user explicitly
+asks for it. Report concrete results, checks and remaining issues.
 
 Apply the [production credo](SOUL.md#astrallys-production-credo) to every
 asset, shot and revision. Inspect the actual result yourself. When one defect
 appears, check the whole model. Before declaring completion, show what you
 verified on the saved revision and resolve every open finding.
+
+## Before the first Blender run
+
+Before launching Blender or calling Blender MCP for the first time, ask the user
+to install [Blender MCP](https://github.com/ahujasid/mcp-for-blender#quickstart)
+for interactive control. Explain that it is a third-party integration. With uv,
+the user can run `uvx mcp-for-blender setup`, select their client, restart it
+and open Blender. Wait for their answer before starting Blender. Never install
+the add-on or change client configuration on their behalf without a request.
+
+Honor an existing setup or a prior answer in the handoff or
+[local preference](docs/WorldHarness.md#blender-mcp-setup). If the user skips
+MCP, continue with local Blender jobs and leave MCP-only actions pending.
+Carry the decision forward so retries and new shots never repeat the question.
+Before editing over MCP, verify the connection with a read-only scene query.
+
+For Blender work, apply the [Astrally Blender workflow](.agents/skills/astrally-blender-workflow/SKILL.md)
+and use [blender-core](.agents/skills/blender-core/SKILL.md) to select the relevant
+specialist. Use [the bundled tools](docs/WorldHarness.md#blender-tools) on saved
+copies. Keep the artwork, fit, source comparison and independent review rules
+in force. Treat a tool result as evidence for its specific check only.
 
 ## Highest priority — artwork comes first
 

@@ -39,6 +39,9 @@ if "hamr" not in sys.modules:
 
 def resolve_blender(blender_path: str | Path | None = None) -> str:
     """Prefer explicit overrides, then PATH, then standard macOS app locations."""
+    from hamr.blender_bridge.first_use import ask_before_blender
+
+    ask_before_blender()
     override = blender_path or os.environ.get("BLENDER_PATH")
     if override:
         path = Path(override).expanduser()
