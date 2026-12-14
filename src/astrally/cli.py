@@ -547,6 +547,7 @@ def main() -> int:
     from astrally.master.cli import register as register_master
 
     from astrally.production.board import register as register_board
+    from astrally.production.upscale import register as register_upscale
 
     from astrally.production.catalog_eyes import register as register_eye_catalog
 
@@ -559,6 +560,7 @@ def main() -> int:
     register_catalog(subparsers)
     register_surface(subparsers)
     register_board(subparsers)
+    register_upscale(subparsers)
     register_eye_catalog(subparsers)
     register_costume(subparsers)
     register_master(subparsers)

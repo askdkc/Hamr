@@ -4,6 +4,7 @@ astrally-cg-production
 astrally-cinematic-review
 astrally-environment-production
 astrally-image-board
+astrally-upscale
 astrally-physical-world
 astrally-reference-costume
 astrally-surface-production

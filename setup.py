@@ -32,6 +32,7 @@ GUIDES = [
     "ReferenceVideo",
     "SurfaceHairBSDF",
     "SurfaceProduction",
+    "Upscale",
     "WorldHarness",
 ]
 
