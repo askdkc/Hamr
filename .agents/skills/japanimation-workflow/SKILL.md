@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select scene templates for 手描き作画・原画・動画・撮影・CG合成, adapt techniques to a cut or diagnose acting, camera and compositing defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成 and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -18,6 +18,11 @@ authorized production. Keep the production credo internal.
 3. Draw each performance frame individually at 24 fps or higher. Preserve the exposure sheet,
    key drawings, breakdowns, in-betweens, cleanup and finished cels. Check the character layer
    without camera or effects. Correct spacing, facial acting, grip, contact and secondary motion.
+   Use the [continuity guide](references/continuity.md) to chart spacing before in-betweening
+   and compare each visible track with its intended arc, timing and contacts after cleanup.
+   For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
+   Preserve intentional accents. Review flagged intervals and boundaries at speed even when
+   the measurements meet the chosen limits.
 4. Register the camera and layers, then check the timed cut, independent stills and decoded
    playback in the order required by the project. Record actual evidence and unresolved defects.
    A proof cannot be promoted to final by resizing it or changing its frame rate.

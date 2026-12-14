@@ -47,6 +47,7 @@ def production_files():
         Path("examples/fiber/study.py"),
         *(Path("docs") / f"{name}.md" for name in GUIDES),
         skills / "japanimation-workflow/scripts/check_canvas.py",
+        skills / "japanimation-workflow/scripts/check_spacing.py",
         skills / "blender-core/LICENSE",
         skills / "blender-core/UPSTREAM.md",
         skills / "blender-character-workflow/LICENSE",

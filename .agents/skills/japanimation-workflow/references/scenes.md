@@ -212,6 +212,16 @@
 - 再検査　顔を隠しても体重移動が読めるか。肩を抜ける手は反対側からも見直す。
 - 技法　[force](techniques.md#force) [hands](techniques.md#hands) [matte](techniques.md#matte)
 
+### continuity
+
+**コマごとに絵は違うのに動きが飛ぶ**
+
+- 検索　コマ間 各コマ フレーム間 滑らか スムーズ なめらか カクカク カクつ ガタつ 動きが飛 ポーズが飛 微振動 形が揺 関節角 ジャーク
+- 作画　動き出し、最速、接触、収束を通しコマで指定。腰と作用点の軌道に各コマの印を打ち、間隔の急変を意図した箇所と照合する。
+- 撮影　固定カメラの人物、カメラを戻した合成、書き出し後を同じ時刻で比較。足元は床、顔の細部は頭部に合わせて別に見る。
+- 再検査　最初に跳ねる層を特定。前後の原画を保って中間原画と間隔を直し、意図した打点と復帰、隣のカットまで実速再生する。
+- 技法　[spacing](techniques.md#spacing) [register](techniques.md#register) [arc](techniques.md#arc) [smear](techniques.md#smear)
+
 ## スポーツ・音楽・群衆
 
 ### swing
@@ -696,11 +706,11 @@
 
 **清書した輪郭がちらつく**
 
-- 検索　線ブレ 線が沸く 線が泳ぐ 動画検査 中割り 線のちらつき タップ割り
+- 検索　線ブレ 線が沸く 線が泳ぐ 動画検査 中割り 線のちらつき 線がちらつ 輪郭がちらつ タップ割り
 - 作画　ラフ・修正・清書を同じ見当で重ね、固定点から線端までの幅をめくって追う。
 - 撮影　固定カメラの線画、彩色、縮小、書き出しの順に再生し、初めて揺れる工程を探す。
 - 再検査　形なら中割り、画素なら縮小処理を修正。残す筆の揺らぎまで均一化しない。
-- 技法　[tap](techniques.md#tap) [clean](techniques.md#clean) [brush](techniques.md#brush) [match](techniques.md#match)
+- 技法　[tap](techniques.md#tap) [clean](techniques.md#clean) [register](techniques.md#register) [brush](techniques.md#brush) [match](techniques.md#match)
 
 ### slip
 

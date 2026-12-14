@@ -18,6 +18,7 @@ Astraはカットごとに[場面別カタログ](../.agents/skills/japanimation
 astrally docs japanimation
 astrally docs japanimation --search "雨の夜に走って振り向く"
 astrally docs japanimation --plan glance run rain night
+astrally docs japanimation --plan continuity boil
 astrally --json docs japanimation --plan band hands beat
 ```
 
@@ -72,7 +73,7 @@ astrally --json docs japanimation --plan band hands beat
    口形、目線、ポーズ、カメラ位置と倍率、確認結果を残す。
 3. 動きの軌道が変わる位置に中間の要所を描く。前後の絵を透かし、重心、頭身、両目の間隔、
    肩から肘、手首、指、マイク、足裏を追って一枚ずつ中割りする。加速時は間隔を広げ、
-   停止前は詰める。髪、布、飾りは本体より遅れて動き、止まった後に収まるよう描く。
+   静かに止まる前は詰める。等速や衝突のタイミングを保つ。髪、布、飾りは本体より遅れて動き、止まった後に収まるよう描く。
 4. まばたきは開眼、伏し目、閉眼、開き始め、開眼まで別々に描く。まつ毛の束、目尻、
    まぶたの厚み、前髪の重なり、頬の陰影を残す。口は母音、歯、舌、顎を同時に確認する。
    肌色で目を覆って曲線を足す処理、口の図形の伸縮、静止画の変形、自動補間で作画を代用しない。
@@ -81,6 +82,14 @@ astrally --json docs japanimation --plan band hands beat
    カメラ移動、粒子、圧縮差、ファイルのハッシュ差だけで新しい人物作画と数えない。
 
 3D背景や小物の動きは[Blenderのカメラと可動部の制御](MovieWorkflow.md#blender-motion)でタイムシートに合わせられます。補間で生成した制御値は人物の作画枚数に含めません。
+
+### コマ間の動きと形を調べる
+
+[コマ間の検査手順と実行例](../.agents/skills/japanimation-workflow/references/continuity.md)に沿って、
+中割り前に部位ごとの間隔図と意図した急変を記す。ラフと清書を固定カメラで比較し、
+位置、関節角、顔や身体の比率、線の揺れ、接点を追う。測点のCSVがあれば `check_spacing.py` で
+移動量、加速度、ジャーク、基準との差を確かめる。上限は同じ動作と見当で根拠を記せる場合に使う。
+数値の大小と実速での見え方を照合し、急変の理由と再検査結果を作業票に残す。
 
 ### 撮影前に作画の抜けと重複を調べる
 

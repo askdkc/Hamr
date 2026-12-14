@@ -4,7 +4,7 @@
 探しやすいよう記事名は短く表記し、該当箇所は話題で示した。記録欄は本文の要約。個人の経験や作品固有の判断を含む。
 [場面](scenes.md)と技法の手順、検査方法はAstra向けに構成した応用案であり、取材先での実施や効果を保証しない。
 
-Firecrawlで公開本文を取得し、s10・s19・s23・s47〜s53 は通常のウェブ閲覧で補った。検索結果の抜粋、書誌、動画の自動字幕だけの項目は採用していない。
+Firecrawlで公開本文を取得し、s10・s19・s23・s47〜s53 は通常のウェブ閲覧で補った。s54〜s61 はローカルのFirecrawlで本文を確認。検索結果の抜粋、書誌、動画の自動字幕だけの項目は採用していない。
 番号はページ単位。『ゲド戦記』の各工程など、同一作品や同一連載の複数ページを含む。
 新しい事例を加える時は、既存番号を保ち、担当者・作品と該当箇所を確認する。事例が食い違えば画角や芝居、素材の制約を比較して使い分けを追記する。
 
@@ -396,3 +396,61 @@ Firecrawlで公開本文を取得し、s10・s19・s23・s47〜s53 は通常の�
 
 - 該当箇所　顔の寄りと部位ごとの修正
 - 記録　監督の演出を踏まえて修正方針を伝え、アップで目や口などの細部を調整した。
+
+## コマ間の変化と計測
+
+### s54
+
+**[P.A.WORKS 第2回 井上俊之 業界トップアニメーターに聞く](https://www.pa-works.jp/blog/20050301/)**
+
+- 該当箇所　歩きの体重移動と振り向きの軌道についての対話
+- 記録　井上は定型で歩きを覚えた経験を振り返り、顔を一度下げて振り向く軌道にも多様な選択があり得ると述べる。
+
+### s55
+
+**[CLIP STUDIO TIPS 日本アニメーションのデジタル作画講座（8）動画作業・中割り](https://tips.clip-studio.com/ja-jp/articles/1421)**
+
+- 該当箇所　複数枚の紙パラ、ライトテーブル上の移動・回転と位置のリセット
+- 記録　顔を合わせて見比べる操作と、動かした参照画像を元の位置に戻す操作を実演する。
+
+### s56
+
+**[CGWORLD『蜘蛛ですが、なにか？』3DCG制作工程](https://cgworld.jp/interview/202112-cgwcc-kumo.html)**
+
+- 該当箇所　内田崇仁による後期オープニングのカット23
+- 記録　キャラクターの配置が入れ替わるカットで視認性を確かめ、中割りのタメ・ツメとコマ打ちに注意した。
+
+### s57
+
+**[Kevin Koch, Animation Mentor, Slow In and Slow Out](https://www.animationmentor.com/blog/slow-in-and-slow-out-the-12-basic-principles-of-animation/)**
+
+- 該当箇所　同じ始点・終点の三つの間隔図、Spacing changes show acceleration and deceleration
+- 記録　同じ尺でも動き出しと止まり際の配分を変えられる。体格や芝居に応じて各部の緩急を描き分ける。
+
+### s58
+
+**[Dave Burgess, Animation Mentor, Timing](https://www.animationmentor.com/blog/timing-the-12-basic-principles-of-animation/)**
+
+- 該当箇所　Madagascar のタイミングを試す段落
+- 記録　主ポーズに割く時間、通過時のスミア、ジャンプの頂点の尺を変え、勢いと読みやすさへの影響を試した。
+
+### s59
+
+**[Balasubramanian ほか（2015）On the analysis of movement smoothness](https://link.springer.com/article/10.1186/s12984-015-0090-9)**
+
+- 該当箇所　運動課題への依存、イベントによる区間分割、DLJ・LDLJと計測雑音
+- 記録　人の運動計測で課題と区間の選び方が結果を左右し、微分を使う指標は雑音に敏感と報告。作画の合否値は示していない。
+
+### s60
+
+**[Mourot ほか（2022）UnderPressure](https://arxiv.org/html/2208.04598)**
+
+- 該当箇所　踵と爪先の接触ラベル、Foot contacts loss
+- 記録　モーションキャプチャと足底圧を用い、踵と爪先の接地を区別する。接触中も足首は支点の周囲を動き得る。
+
+### s61
+
+**[Bénard ほか（2013）Stylizing Animation By Example](https://graphics.stanford.edu/~kbreeden/pub/keyframe.pdf)**
+
+- 該当箇所　Temporal coherence term、式（6）（7）
+- 記録　絵画調の映像合成で遮蔽されていない対応点を動きに沿ってたどり、前後の色の変化を評価する。
