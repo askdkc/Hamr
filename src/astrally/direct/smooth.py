@@ -18,7 +18,7 @@ from .encode import picture_sequence
 from .shutter import expose
 
 
-def _edit(path: Path, project: Path, start: int, end: int) -> Data:
+def read_edit(path: Path, project: Path, start: int, end: int) -> Data:
     plan = read_json(path)
     camera_path = project / plan["camera"]
     camera = read_json(camera_path)
@@ -53,7 +53,7 @@ def command(args: argparse.Namespace) -> Data:
     if any(p.name != f"frame-{i:06d}.png" for i, p in enumerate(paths, start)):
         raise ValueError("Missing frames in sequence")
     end = start + len(paths)
-    edit = _edit(args.edit, args.project, start, end) if args.edit else {}
+    edit = read_edit(args.edit, args.project, start, end) if args.edit else {}
     fps = edit.get("fps", args.fps)
     if type(fps) is not int or not 24 <= fps <= 120:
         raise ValueError("Use a Japanimation drawing rate of 24–120 fps")
@@ -88,7 +88,7 @@ def command(args: argparse.Namespace) -> Data:
         else:
             movie = picture
             playback = media.inspect_clip(movie, frames=len(paths), **video)
-        if args.edit and _edit(args.edit, args.project, start, end) != edit:
+        if args.edit and read_edit(args.edit, args.project, start, end) != edit:
             raise ValueError("Edit changed during exposure")
         report.update(
             edit=edit,

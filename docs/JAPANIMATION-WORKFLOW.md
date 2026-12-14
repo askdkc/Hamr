@@ -19,6 +19,7 @@ astrally docs japanimation
 astrally docs japanimation --search "雨の夜に走って振り向く"
 astrally docs japanimation --plan glance run rain night
 astrally docs japanimation --plan continuity boil
+astrally docs japanimation --plan rife
 astrally docs japanimation --plan smooth
 astrally --json docs japanimation --plan band hands beat
 ```
@@ -83,6 +84,21 @@ astrally --json docs japanimation --plan band hands beat
    カメラ移動、粒子、圧縮差、ファイルのハッシュ差だけで新しい人物作画と数えない。
 
 3D背景や小物の動きは[Blenderのカメラと可動部の制御](MovieWorkflow.md#blender-motion)でタイムシートに合わせられます。補間で生成した制御値は人物の作画枚数に含めません。
+
+### RIFE-Metal で原画間の中割りを試す
+
+原画のタイミングを決めたら、[RIFE-Metal の手順](../.agents/skills/japanimation-workflow/references/rife.md)で
+作画レイヤーごとに中割り候補を作れる。原動画のない単独カットの例では、`keys/` に
+`frame-000000.png`、`frame-000003.png`、`frame-000006.png` を置く。
+
+```sh
+astrally direct inbetween keys takes/rife24 --fps 24
+astrally direct inbetween keys takes/rife48 --fps 24 --factor 2
+```
+
+24 fps 版は1・2・4・5コマ目を補い、48 fps 版は同じ尺で14コマになる。
+元動画に合わせる場合は `--fps 24` を `--edit cut.json --project .` に替える。
+生成した連番を露光前に検査し、崩れた部分に中間原画を追加する。手描き枚数と補間枚数を分けて記録する。
 
 ### コマ間の動きと形を調べる
 

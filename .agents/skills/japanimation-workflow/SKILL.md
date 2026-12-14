@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -20,6 +20,10 @@ authorized production. Keep the production credo internal.
    without camera or effects. Correct spacing, facial acting, grip, contact and secondary motion.
    Use the [continuity guide](references/continuity.md) to chart spacing before in-betweening
    and compare each visible track with its intended arc, timing and contacts after cleanup.
+   For automatic in-betweens or higher-fps trials, follow the [RIFE-Metal pass](references/rife.md).
+   Run `astrally direct inbetween KEYS NEW_TAKE --edit cut.json` on registered PNG keys
+   before exposure. For an original cut use `--fps 24` and mark cuts and holds.
+   Inspect the generated frames separately and keep them out of the hand-drawn count.
    For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
    Preserve intentional accents. Review flagged intervals and boundaries at speed even when
    the measurements meet the chosen limits.

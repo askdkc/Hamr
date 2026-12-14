@@ -96,6 +96,7 @@ def test_broken_links_fail_before_output(tmp_path: Path) -> None:
         ("タップ割り", "boil", "tap"),
         ("各コマの変化がスムーズに見えない", "continuity", "spacing"),
         ("連番にモーションブラーを適用", "smooth", "shutter"),
+        ("RIFE-Metalで原画の中割りと高FPS化", "rife", "spacing"),
         ("輪郭がちらついて微振動がある", "boil", "register"),
         ("金田パース", "perspective", "smear"),
         ("猫の四足歩行", "pet", "paws"),

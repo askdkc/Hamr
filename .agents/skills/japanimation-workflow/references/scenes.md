@@ -222,6 +222,16 @@
 - 再検査　最初に跳ねる層を特定。前後の原画を保って中間原画と間隔を直し、意図した打点と復帰、隣のカットまで実速再生する。
 - 技法　[spacing](techniques.md#spacing) [register](techniques.md#register) [arc](techniques.md#arc) [smear](techniques.md#smear)
 
+### rife
+
+**原画の間を補間して動きを試す**
+
+- 検索　RIFE-Metal 中割り 自動補間 フレーム補間 高FPS化 キーフレーム 原画間
+- 作画　動きの極、接触、方向転換を原画にし、止めの始点と次のカットの先頭に通し番号を付ける。
+- 撮影　露光前に astrally direct inbetween KEYS NEW_TAKE --edit cut.json で別テイクを作る。原動画のない単独カットは --fps 24 を使う。高FPSの試写には --factor 2 を追加する。
+- 再検査　原画と生成コマを区別し、線の二重化、透過部分、目口、足の接地を前後の原画と照合する。崩れた箇所に中間原画を追加して再生成する。
+- 技法　[arc](techniques.md#arc) [spacing](techniques.md#spacing) [register](techniques.md#register)
+
 ### smooth
 
 **連番をつないだ時に速い動きが細切れに見える**

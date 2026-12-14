@@ -25,18 +25,35 @@ def _shutter(parser: argparse.ArgumentParser, default: int) -> None:
     )
 
 
+def _sequence(parser: argparse.ArgumentParser, frames: str) -> None:
+    parser.set_defaults(func=main)
+    parser.add_argument("frames", type=Path, help=frames)
+    parser.add_argument("out", type=Path, help="New take directory")
+    clock = parser.add_mutually_exclusive_group(required=True)
+    clock.add_argument("--fps", type=int, help="Timeline rate for a standalone sequence")
+    clock.add_argument("--edit", type=Path, help="Japanimation cut.json with pinned camera and fps")
+    parser.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
+    parser.add_argument("--cut", type=int, action="append", default=[], help="Absolute shot start")
+
+
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
+    tween = ops.add_parser("inbetween", help="Fill Japanimation keyframe gaps with RIFE-Metal")
+    _sequence(tween, "Directory of sparse frame-NNNNNN.png artwork on the input timeline")
+    tween.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
+    tween.add_argument(
+        "--hold",
+        type=int,
+        action="append",
+        default=[],
+        help="Hold this input key until the next key (repeatable)",
+    )
+    tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
+    tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
+    tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")
     smooth = ops.add_parser("smooth", help="Expose Japanimation frames and verify a new MOV take")
-    smooth.set_defaults(func=main)
-    smooth.add_argument("frames", type=Path, help="Finished frame-NNNNNN.png composites")
-    smooth.add_argument("out", type=Path, help="New take directory")
-    clock = smooth.add_mutually_exclusive_group(required=True)
-    clock.add_argument("--fps", type=int, help="Drawing rate for a standalone sequence")
-    clock.add_argument("--edit", type=Path, help="Japanimation cut.json with pinned camera and fps")
-    smooth.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
-    smooth.add_argument("--cut", type=int, action="append", default=[], help="Absolute shot start")
+    _sequence(smooth, "Finished frame-NNNNNN.png composites")
     smooth.add_argument("--protect", type=Path, help="Grayscale masks, white protects ink")
     smooth.add_argument("--audio", type=Path, help="Exact-duration 16-bit PCM WAV for this range")
     _shutter(smooth, 90)
@@ -137,7 +154,11 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.operation
         result: dict[str, Any]
-        if op == "smooth":
+        if op == "inbetween":
+            from . import rife
+
+            result = rife.command(args)
+        elif op == "smooth":
             from . import smooth
 
             result = smooth.command(args)
