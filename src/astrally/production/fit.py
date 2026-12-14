@@ -17,7 +17,7 @@ from .overlay import _still
 INITIAL_TARGET = 0.90
 
 
-def _metal_score(art, cg, bounds, device):
+def _metal_score(art, cg, bounds, device, *, structure_only=False):
     left, top, right, bottom = bounds
     w = right - left
     columns = (w + 7) // 8
@@ -42,15 +42,18 @@ def _metal_score(art, cg, bounds, device):
         )
         if data is None:
             return None
-        alpha = data[count * 15 :]
-        overlap += int(alpha[::2].sum())
-        coverage += int(alpha[1::2].sum())
+        if not structure_only:
+            alpha = data[count * 15 :]
+            overlap += int(alpha[::2].sum())
+            coverage += int(alpha[1::2].sum())
         sums = data[: count * 15].reshape(-1, columns, 5, 3)
         for row in range(0, len(sums), 32):
             for col in range(0, columns, 128):
                 tile = sums[row : row + 32, col : col + 128].reshape(-1, 5, 3)
                 total += similarity_from_moments(tile) * len(tile)
         blocks += count
+    if structure_only:
+        return total / blocks
     return min(overlap / coverage, total / blocks)
 
 
@@ -75,7 +78,12 @@ def _initial_score(art: Image.Image, cg: Image.Image, *, device="auto") -> float
         if score is not None:
             return score
     overlap = ImageStat.Stat(ImageChops.darker(a, b)).sum[0] / ImageStat.Stat(union).sum[0]
-    # Crop the shared bounds once. Never align or rescale the two subjects separately.
+    return min(overlap, visible_similarity(art, cg, bounds))
+
+
+def visible_similarity(art, cg, bounds):
+    """SSIM of composited pixels on black, with a shared crop and bounded memory."""
+    left, top, right, bottom = bounds
     total = 0.0
     blocks = 0
     for y in range(top, bottom, 256):
@@ -90,10 +98,10 @@ def _initial_score(art: Image.Image, cg: Image.Image, *, device="auto") -> float
             count = ((pair[0].width + 7) // 8) * ((pair[0].height + 7) // 8)
             total += similarity(*pair, device="cpu") * count
             blocks += count
-    return min(overlap, total / blocks)
+    return total / blocks
 
 
-def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
+def _compare(root: Path, panel: Panel, capture: Path, out: Path | None, *, device="auto") -> dict:
     art = _still(panel.image.resolve(root))
     digest = sha256(capture)
     if digest == panel.image.sha256 or capture.is_symlink():
@@ -112,7 +120,7 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
     for channel in range(1, 4):
         mask = ImageChops.lighter(mask, delta.getchannel(channel))
     count = sum(mask.histogram()[1:])
-    score = _initial_score(art, cg)
+    score = _initial_score(art, cg, device=device)
     if out is not None:
         out.mkdir()
         mask.point(lambda x: 255 if x else 0).save(out / "difference.png")
@@ -126,7 +134,9 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
     }
 
 
-def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -> dict:
+def _report(
+    state: Lock, root: Path, source: Path, review: Path | None = None, *, device="auto"
+) -> dict:
     design = state.board
     if not isinstance(design, Board) or not design.cast:
         raise ValueError("character fit requires a version 2 or 3 board with a cast")
@@ -137,18 +147,30 @@ def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -
     for sheets in design.cast.values():
         for key in sheets.model_dump().values():
             results[key] = _compare(
-                root, panels[key], folder / f"{key}.png", review / key if review else None
+                root,
+                panels[key],
+                folder / f"{key}.png",
+                review / key if review else None,
+                device=device,
             )
     if sha256(source) != revision:
         raise ValueError("source changed during character fit")
     scores = {key: row["similarity"] for key, row in results.items()}
     ordered = sorted(scores, key=scores.get)
     below = [key for key in ordered if scores[key] < INITIAL_TARGET]
+    extra = {}
     if isinstance(design, TurnaroundBoard):
         for actor, sheets in design.cast.items():
             for direction in TURNAROUND:
                 results[getattr(sheets, direction)].update(actor=actor, direction=direction)
+        if design.quality:
+            from .quality import evaluate
+
+            extra["quality"] = evaluate(state, root, source, results, device=device)
+            if extra["quality"]["source_sha256"] != revision:
+                raise ValueError("source changed during character quality checks")
     return {
+        **extra,
         "initial_fit": dict(
             threshold=INITIAL_TARGET,
             minimum=scores[ordered[0]],
@@ -165,7 +187,7 @@ def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -
     }
 
 
-def measure(lock: Path, source: Path) -> dict:
+def measure(lock: Path, source: Path, *, device="auto") -> dict:
     state = checked(lock)
     folder = source.with_name(source.name + ".fit")
     review = folder / "review"
@@ -174,7 +196,7 @@ def measure(lock: Path, source: Path) -> dict:
     with TemporaryDirectory(dir=folder) as tmp:
         stage = Path(tmp) / "review"
         stage.mkdir()
-        result = _report(state, lock.parent, source, stage)
+        result = _report(state, lock.parent, source, stage, device=device)
         write_once(stage / "fit.json", result)
         stage.rename(review)
     return result
@@ -195,4 +217,8 @@ def require_fit(state: Lock, root: Path, source: Path) -> dict:
             row.pop("similarity")
     if not actual["exact"] or stored != actual:
         raise ValueError("character fit differs or is stale, repair and recapture all views")
+    if "quality" in actual and not actual["quality"]["passed"]:
+        raise ValueError(
+            "character quality failed or is incomplete, repair and recapture all views"
+        )
     return {"character_fit_sha256": fingerprint(actual)}

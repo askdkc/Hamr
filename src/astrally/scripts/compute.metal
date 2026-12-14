@@ -50,6 +50,25 @@ kernel void fit_moments(device const uchar *a, device const uchar *b, device uin
     block_moments<true>(a, b, out, size, id);
 }
 
+// The high bit implements the inclusive 128 cutoff on four 8-bit samples.
+// Each lane owns disjoint words. Return compact exact counts, no pixel readback.
+kernel void quality_masks(device const uchar *a, device const uchar *b,
+                          device ushort4 *out, constant uint2 &job,
+                          uint id [[thread_position_in_grid]]) {
+    uint4 totals = 0;
+    for (uint word = id; word < job.x / 4; word += job.y) {
+        uint x = reinterpret_cast<device const uint *>(a)[word] & 0x80808080u;
+        uint y = reinterpret_cast<device const uint *>(b)[word] & 0x80808080u;
+        totals += popcount(uint4(x, y, x & y, 0u));
+    }
+    uint tail = (job.x / 4) * 4 + id;
+    for (; tail < job.x; tail += job.y) {
+        uint x = a[tail] >> 7, y = b[tail] >> 7;
+        totals += uint4(x, y, x & y, 0u);
+    }
+    out[id] = ushort4(totals);
+}
+
 inline void order(thread int &x, thread int &y) {
     int high = max(x, y);
     y = min(x, y);

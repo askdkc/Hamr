@@ -71,6 +71,181 @@ For any defect found during construction, fitting or review, follow the
 finding open until the same check covers the entire affected set on the
 reopened revision.
 
+## Reference preflight
+
+Check the eight full-body drawings together before starting a mesh search.
+Use the approved cameras when available. To estimate them once and keep
+them through reconstruction, run the first command below. Inspect its
+evidence and resolve any issues before running the second.
+
+```sh
+astrally board preflight board.lock.json work/reference
+astrally board reconstruct board.lock.json work/reference/registration/cameras.json work/geometry
+```
+
+For an existing setup, pass the camera file or the saved assembly instead.
+An assembly supplies camera registrations only. The check never opens its
+meshes. A stricter project can request a higher diagnostic threshold.
+
+```sh
+astrally board preflight board.lock.json cameras.json work/reference-r02 --target 0.95
+astrally board preflight board.lock.json path/to/model.json work/reference-r03
+```
+
+Read `report.json` in the fresh output directory. Each row names two panels.
+In the common field of view, green shows shared coverage, red shows the
+first drawing's excess and blue shows the second's. The second **mask** is
+reflected for this test of opposite orthographic rays only. Both drawings
+must be independently authored. Never reflect a candidate to supply a view.
+
+| Result | Next action |
+| --- | --- |
+| `conflict` | Even the optimistic bound falls short. Check guide lines in alpha, lost pale regions, landmarks, stance, curl gaps and camera targets. Resolve the discrepancy before more fitting. |
+| `unmeasured` | Check the reason. Different scales, non-opposing axes or fractional pixel shifts need separate registration evidence. Preserve intentional angles and request or author additional views where necessary. |
+| `no_conflict_detected` | Inspect both drawings and the map. This test alone cannot establish a physically consistent design. |
+
+Exit 1 indicates a conflict or missing coverage, 2 invalid input and 0
+complete pair coverage with no detected conflict. Keep the original art.
+Record any segmentation corrections separately and approve a fresh lock or
+camera setup before restarting. Never change the scoring target to fit a mesh.
+
+For each aligned pair, let A be the summed foreground area of both drawings
+and D the sum of absolute coverage differences on coincident rays. A shared
+opaque shape must incur at least D total absolute error E. Summed IoU
+denominators cannot exceed A + E. Thus the weaker view's intersection over
+union (IoU) is at most A / (A + D). This bound assumes a fixed pose, common
+geometry and identical coverage sampling. It says nothing about color,
+expressions, perspective views or the quality of a particular model.
+
+For a version 3 cast, reconstruction also checks all measurable pairs before
+starting the first actor. A proven conflict at the 90% initial threshold stops
+the search. Boards with a pinned [performance plan](#performance-quality-checks)
+also check binary silhouette IoU at 95%. For those boards the report has two
+rows per pair, one for each metric. A higher `--target` raises the diagnostic
+threshold for binary masks. Unmeasured pairs require separate inspection.
+
+## Performance quality checks
+
+Use this for an eight-view performance character. Existing board locks keep
+their original behavior. A new version 3 board opts in by including a
+top-level `quality` asset, with `file` relative to the board and `sha256`
+of the plan file. Pin the plan before fitting. Keep the plan outside the
+CG capture directory. The board lock also verifies the plan's mask assets.
+
+```sh
+astrally board schema --for quality
+astrally board schema --for observations
+astrally board lock board.json
+astrally board preflight board.lock.json cameras.json work/preflight
+astrally board quality board.lock.json take.blend work/quality --device metal
+astrally board fit board.lock.json take.blend --device metal
+```
+
+Run the last two commands after capturing the same saved revision. Use
+`--device auto` (the default) for portable jobs. See [Metal scoring](Metal.md#character-quality).
+The standalone check writes `quality.json` in a fresh directory. It never
+authorizes rendering. The fit command independently recomputes the checks,
+embeds them in `fit.json` and still requires exact RGBA on **all 13 panels**
+per character. Downstream consumers replay the comparison. A failed or
+incomplete quality check blocks production even when RGBA matches exactly.
+
+### Reference plan
+
+This excerpt shows one full-length panel. Supply all eight panel IDs per
+actor. Replace the example strings in angle brackets with actual digests.
+Use a digest of the agreed camera setup independent of the board lock.
+
+```json
+{
+  "version": "astrally.quality-plan/1",
+  "cameras_sha256": "<camera setup SHA-256>",
+  "lighting": "neutral studio A",
+  "display_transform": "sRGB",
+  "panels": {
+    "lead-front": {
+      "body": {"file": "art/skin.png", "sha256": "<mask SHA-256>"},
+      "costume": {"file": "art/dress.png", "sha256": "<mask SHA-256>"},
+      "face": {
+        "baseline": [[200, 100], [300, 100]],
+        "points": {"eye.L": [275, 110], "chin": [250, 152]}
+      },
+      "accessories": {
+        "baseline": [[230, 200], [270, 200]],
+        "points": {"brooch": [250, 200]}
+      },
+      "crops": {"eyes": [210, 95, 290, 125], "bow": [210, 180, 290, 220]}
+    }
+  }
+}
+```
+
+Use registered single-channel 8-bit PNG masks for body and costume. All
+mask paths are relative to the JSON file that declares them. Full-figure
+silhouettes use alpha. For opaque plates add a separate `silhouette` mask
+to both the plan and the observation. Maintain the same definition of
+visible parts in both passes. Pin crops as [left, top, right, bottom] with
+exclusive right and bottom edges, using upright source pixels. Keep the
+reference and capture in the same display transform.
+
+For each visible landmark group use two reference endpoints to establish
+the normalization length, such as head width or mount width. Use
+`{"hidden":"Face occluded in rear view"}` for a fully hidden group only.
+Each actor needs visible measurements for both groups somewhere in the
+turnaround. Inspect visibility, depth and orientation independently.
+
+### Capture observations
+
+Use `take.blend.fit/PANEL.png` for each registered RGBA render and
+`take.blend.fit/observations.json` for the corresponding CG measurements.
+Export points from the same posed mesh in source pixel coordinates with
+the origin at the top left. Export separate masks from the render passes.
+This excerpt corresponds to the reference panel above.
+
+```json
+{
+  "version": "astrally.quality-observations/1",
+  "board_sha256": "<digest field of the board lock>",
+  "source_sha256": "<take.blend SHA-256>",
+  "cameras_sha256": "<camera setup SHA-256>",
+  "lighting": "neutral studio A",
+  "display_transform": "sRGB",
+  "renderer": "Cycles",
+  "detail": "production",
+  "panels": {
+    "lead-front": {
+      "capture_sha256": "<lead-front.png SHA-256>",
+      "mesh_sha256": "<actor mesh SHA-256>",
+      "body": {"file": "skin.png", "sha256": "<CG mask SHA-256>"},
+      "costume": {"file": "dress.png", "sha256": "<CG mask SHA-256>"},
+      "face": {"eye.L": [274, 110], "chin": [250, 153]},
+      "accessories": {"brooch": [250.5, 200]}
+    }
+  }
+}
+```
+
+Use the same mesh digest across all eight views of an actor. Omit projected
+points for groups marked hidden. Camera, renderer, mesh and lighting metadata
+are exporter declarations. Verify them against the editable scene. Astrally
+checks consistency and rehashes the actual board, source, captures, plan,
+observations and masks. It does not infer anatomy or material IDs from color.
+
+Each silhouette and layer mask must achieve IoU ≥0.95 at the inclusive 128
+cutoff. Each point must score ≥0.98 using one minus its Euclidean error
+divided by the locked baseline length, floored at zero. RGB SSIM must reach
+0.95 separately within the reference alpha bounds and in every named crop.
+The report identifies failing panels, lost and extra mask pixels, point
+distances, the weakest named crop and unmeasured inputs. Never pool scores
+across views, points or crops.
+
+For an existing lock without a quality plan, use `board quality` alone for
+silhouette and appearance diagnostics. Add `--plan study.json` to measure
+available regions or points. Missing inputs remain unmeasured. An unpinned
+study or `"detail": "proxy"` can never pass. Exit 0 means the requested
+technical checks passed, 1 means failed or incomplete, and 2 indicates
+invalid evidence or a device error. Review expression, penetration and
+flicker separately on geometry and timed playback.
+
 ## Automatic geometry reconstruction
 
 After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
@@ -78,7 +253,8 @@ during model generation. Inspect the generated Metal lighting study for
 each character and object before accepting the shaded model.
 
 
-After artwork approval, start camera estimation and initial modeling together.
+After artwork approval, reuse the registration from preflight. For projects
+without a camera file, the combined command is also available.
 
 ```sh
 astrally board reconstruct board.lock.json work/geometry

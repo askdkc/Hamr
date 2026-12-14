@@ -321,6 +321,20 @@ def reconstruct(lock: Path, recipe: Path | None, out: Path):
             registration = dict(cameras=str(recipe), registration=str(evidence))
         setup = Setup.model_validate(read_json(recipe))
         panels = _validate(state.board, setup)
+        if isinstance(state.board, TurnaroundBoard) and state.board.cast:
+            from .preflight import inspect_pairs
+
+            pairs = inspect_pairs(state.board, lock.parent, setup.subjects)
+            conflicts = [
+                f"{' / '.join(row['panels'])} at most {row['weaker_iou_upper_bound']:.4%}"
+                for row in pairs
+                if row["status"] == "conflict"
+            ]
+            if conflicts:
+                raise ValueError(
+                    "Incompatible silhouettes for the initial fit. Run board preflight and "
+                    "review the artwork and registration. " + ", ".join(conflicts)
+                )
         geometry = setup.model_dump(exclude={"subjects": {"__all__": {"appearance"}}})
         pin = fingerprint([state.digest, geometry])
         results = {}

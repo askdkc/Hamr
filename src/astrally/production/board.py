@@ -128,6 +128,14 @@ class Board(BoardBase):
 class TurnaroundBoard(Board):
     version: Literal["astrally.image-board/3"]
     cast: dict[Name, TurnaroundSheets]
+    quality: Asset | None = None
+
+    def check(self, root: Path) -> None:
+        super().check(root)
+        if self.quality:
+            from .quality import check_plan
+
+            check_plan(self, root, self.quality.resolve(root))
 
 
 class Lock(Record):
@@ -149,13 +157,15 @@ def freeze(spec: Path) -> Path:
     board = schema.model_validate(raw)
     board.check(spec.parent)
     lock = spec.with_name(spec.stem + ".lock.json")
-    write_once(lock, Lock(board=board, digest=fingerprint(board.model_dump())).model_dump())
+    # Omit the optional plan so existing board fingerprints remain stable.
+    digest = fingerprint(board.model_dump(exclude_none=True))
+    write_once(lock, Lock(board=board, digest=digest).model_dump(exclude_none=True))
     return lock
 
 
 def checked(lock: Path) -> Lock:
     state = Lock.model_validate(read_json(lock))
-    if fingerprint(state.board.model_dump()) != state.digest:
+    if fingerprint(state.board.model_dump(exclude_none=True)) != state.digest:
         raise ValueError("board contents do not match the locked digest")
     state.board.check(lock.parent)
     return state
@@ -173,6 +183,11 @@ def _target(lock: Path, shot: str) -> dict:
                 "board_sha256": state.digest,
                 "request": state.board.request,
                 "cast": state.board.model_dump().get("cast"),
+                **(
+                    {"quality": state.board.quality.model_dump()}
+                    if isinstance(state.board, TurnaroundBoard) and state.board.quality
+                    else {}
+                ),
                 "shot": panel.model_dump(),
                 "supporting_panels": [
                     p.model_dump() for p in state.board.panels if p.role != "shot"
@@ -248,6 +263,12 @@ def verify(lock: Path, shot: str, out: Path) -> dict:
 def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("board", help="Lock Astra's image board before producing shots")
     ops = group.add_subparsers(dest="board_op", required=True)
+    audit = ops.add_parser("preflight", help="Check opposing artwork before fitting any mesh")
+    audit.set_defaults(func=main)
+    audit.add_argument("input", type=Path, help="Locked version 3 board")
+    audit.add_argument("setup", type=Path, nargs="?", help="Cameras or assembly, omit to infer")
+    audit.add_argument("out", type=Path, help="Fresh comparison directory")
+    audit.add_argument("--target", type=float, help="Per-view silhouette IoU, default 0.90")
     model = ops.add_parser(
         "reconstruct", help="Estimate cameras and fit editable geometry to all views"
     )
@@ -284,6 +305,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     fit.set_defaults(func=main)
     fit.add_argument("input", type=Path, help="Locked cast board")
     fit.add_argument("source", type=Path, help="Revision file with adjacent <file>.fit/ captures")
+    quality = ops.add_parser("quality", help="Measure per-view silhouettes, landmarks and RGB")
+    quality.set_defaults(func=main)
+    quality.add_argument("input", type=Path, help="Locked version 3 board")
+    quality.add_argument("source", type=Path, help="Revision with adjacent <file>.fit/ captures")
+    quality.add_argument("out", type=Path, help="Fresh diagnostic output directory")
+    quality.add_argument("--plan", type=Path, help="Diagnostic only for boards without a plan")
+    for command in (quality, fit):
+        command.add_argument("--device", choices=["auto", "cpu", "metal"], default="auto")
     overlay = ops.add_parser("overlay", help="Compare transparent CG with registered artwork")
     overlay.set_defaults(func=main)
     overlay.add_argument("input", type=Path, help="Original still or board lock with --panel")
@@ -296,7 +325,10 @@ def register(sub: argparse._SubParsersAction) -> None:
         op.set_defaults(func=main)
         if name == "schema":
             op.add_argument(
-                "--for", dest="contract", choices=["board", "motion", "mechanism"], default="board"
+                "--for",
+                dest="contract",
+                choices=["board", "motion", "mechanism", "quality", "observations"],
+                default="board",
             )
         else:
             op.add_argument("input", type=Path)
@@ -314,14 +346,28 @@ def main(args: argparse.Namespace) -> int:
         if op == "schema":
             from .mechanism import Plan
             from .motion import Motion
+            from .quality import Observations
+            from .quality import Plan as QualityPlan
 
-            result = {"board": TurnaroundBoard, "mechanism": Plan, "motion": Motion}[
-                args.contract
-            ].model_json_schema()
+            result = {
+                "board": TurnaroundBoard,
+                "mechanism": Plan,
+                "motion": Motion,
+                "quality": QualityPlan,
+                "observations": Observations,
+            }[args.contract].model_json_schema()
         else:
             path = args.input.resolve(strict=True)
             if op == "lock":
                 result = {"lock": str(freeze(path))}
+            elif op == "preflight":
+                from .fit import INITIAL_TARGET
+                from .preflight import preflight
+
+                target = INITIAL_TARGET if args.target is None else args.target
+                result = preflight(path, args.setup, args.out.absolute(), target)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 1 if result["conflicts"] or result["unmeasured"] else 0
             elif op == "reconstruct":
                 from .reconstruct import reconstruct
 
@@ -347,12 +393,24 @@ def main(args: argparse.Namespace) -> int:
                 result = inspect(path, args.plan, args.scene, args.out.absolute(), args.previous)
                 print(json.dumps(result, ensure_ascii=False, indent=2))
                 return 0 if result["mechanics_passed"] else 1
+            elif op == "quality":
+                from .quality import review
+
+                result = review(
+                    path,
+                    args.source.resolve(strict=True),
+                    args.out.absolute(),
+                    args.plan,
+                    device=args.device,
+                )
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["passed"] else 1
             elif op == "fit":
                 from .fit import measure
 
-                result = measure(path, args.source.resolve(strict=True))
+                result = measure(path, args.source.resolve(strict=True), device=args.device)
                 print(json.dumps(result, ensure_ascii=False, indent=2))
-                return 0 if result["exact"] else 1
+                return 0 if result["exact"] and result.get("quality", {}).get("passed", True) else 1
             elif op == "overlay":
                 from .overlay import compare
 

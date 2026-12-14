@@ -50,7 +50,14 @@ or a remaining defect blocks completion even when scores pass.
 
 ## Mandatory character reconstruction loop
 
-After artwork approval, run `astrally board reconstruct board.lock.json work/geometry`.
+For a version 3 cast, check [opposing references](../../../docs/ImageBoard.md#reference-preflight)
+before solving. Use approved cameras or infer them with
+`astrally board preflight board.lock.json work/reference`. Resolve conflicts
+and unmeasured pairs. For a performance cast, [prove the lead](../../../docs/CharacterFidelity.md#first-performance-character)
+in neutral light before detailed simulation or shot work. Compare shape
+and image fit on the same capture and keep proxy scores separate.
+After artwork approval, run `astrally board reconstruct board.lock.json work/geometry`
+with the preflight camera file inserted before the output path when available.
 Inspect the [eight-view report](../../../docs/ImageBoard.md#eight-view-verification)
 for every character. Recheck each revised assembly with `astrally board turnaround`.
 Every view must independently reach 90% on the same mesh before fine matching.

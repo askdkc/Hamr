@@ -20,6 +20,28 @@ Clang compiler. The first use builds a local host in `~/.cache/astrally/metal`
 within one process. Automatic selection falls back to CPU if unavailable.
 Small jobs can stay on CPU to avoid startup and dispatch costs.
 
+## Character quality
+
+Use `--device metal` on `astrally board quality` or `astrally board fit` for
+strict GPU pixel scoring, `--device cpu` for the reference path or `auto`
+for GPU selection at 65,536 pixels per region with CPU fallback. An explicit
+Metal request fails if initialization or dispatch fails.
+
+The `quality_masks` kernel counts foreground and shared pixels using the high
+bit of each 8-bit sample. Lanes process independent 32-bit words and the
+remaining bytes. Only partial counts return to the host. The `fit_moments`
+kernel accumulates exact RGB statistics on 8×8 blocks after compositing
+RGBA on black. CPU float64 reduction retains the reference tile order.
+Image decoding, hashes, projected landmark distances and decisions stay
+on the CPU. The standalone report counts pixel checks by backend. The fit
+receipt stays portable across devices.
+
+To check parity on Apple silicon, run
+`python -m pytest tests/test_character_quality.py tests/test_metal_compute.py -q -rs`
+and check that the live GPU tests ran. Compare wall time over the same
+fixed captures, including decode and verification. Separate cold startup
+from repeated reviews.
+
 ## Optional Apple MLX
 
 Install the MLX extra in the Python environment used to launch Astrally on an

@@ -5,6 +5,93 @@ Keep the user's original as the likeness target throughout production. A locked
 turnaround can clarify a choice, but a newly invented back view stays a design
 proposal. Identify the exact image and pose each comparison can support.
 
+## First performance character
+
+Inventory the entire cast and finish the required artwork first. Choose the
+lead with the hardest combination of close-ups, motion and contact as the
+first production milestone. If a separate lead study helps, give it its own
+scoped lock. Keep the full cast lock intact. A lead study cannot approve
+another performer or a shot.
+
+### Plan artwork by what it tests
+
+For a singing and dancing lead, this example budgets 148 studies. Adapt the
+counts to the brief. Keep the [13 required panels](ImageBoard.md#required-artwork)
+distinct within the inventory. Count an image once. Record its source, hash,
+pose, camera, scale, intended test and approval state.
+
+| Study | Count | What to resolve |
+| --- | ---: | --- |
+| Full body | 8 | Neutral stance, scale, hand spacing, locks, hem and soles |
+| Head | 16 | Cranial volume, profile, jaw, nose and far eye through a turn |
+| Expressions | 24 | Mouth corners, open vowels, teeth, tongue and cheek changes |
+| Gaze and blink | 16 | Convergence, lid contact, iris occlusion and lash continuity |
+| Hair | 12 | Roots, clump sections, negative space, movement and return |
+| Anatomy | 8 | Body study, joint centres and loaded bends under clothing |
+| Hands and grip | 12 | Finger lengths, opposition, reverse grip and mic clearance |
+| Costume | 16 | Panels, seam returns, layers, fabric response and strain |
+| Accessories | 12 | Anchors, orientation, symmetry and contact |
+| Performance | 24 | Weight transfer, reach, turns, stops and duet contact |
+
+Keep expressions, moving hair, changes of pose and other stress studies
+in a separate indexed reference set. Automatic registration can pull
+actor-prefixed extra panels into one rigid solve. Only supply compatible
+extra projections there. Keep every required board panel in the fit.
+Where a body study and dressed view demand different surfaces, document
+the layer conflict. The rigid solver cannot switch outfits. Resolve the
+construction and registration in an editable layered asset and keep any
+unsupported checks open.
+
+### Decide where to spend the next pass
+
+1. **References.** Run [preflight](ImageBoard.md#reference-preflight).
+   Inspect opposed drawings before touching vertices. Preserve any required
+   original-video pin separately. Missing footage blocks matched production.
+   An original film follows its approved art and timing.
+2. **Neutral geometry.** Check body topology and joint centres, then the face,
+   primary locks, garment sections, shoes and prop mounts. Inspect skin,
+   clay, part IDs and the dressed outline with fixed cameras. Use the same
+   geometry at every angle. Compare all eight views and the five studies.
+   If a residual persists across different edits, isolate the layer or
+   recheck the reference before another expensive run.
+3. **Surface and rig.** After initial fit, use fixed lights and compare
+   geometry A and B with identical materials. Then freeze B and vary only
+   its shading. Inspect the approved asset at production detail. Check the
+   far iris and lashes at open, half and closed lids, mouth interior on a
+   vowel, both sides of the grip and a loaded knee. Recheck the full board
+   on every revision. Obtain the required model, fit and rig reviews.
+4. **Motion and budget.** After approval, test the lead through a turn, blink,
+   grip, step and stop. Check contacts frame by frame. Add strand density
+   and cloth complexity only where the shot exposes a deficit. Repeat with
+   the partner and check cross-character collisions. Verify the full cast
+   before the timed cut and [cinematic review](WorldHarness.md).
+
+### Keep measurements comparable
+
+Record the actor, board hash, camera, pose, source mesh digest, level of
+detail, renderer, capture and metric for each value. Compare a lightweight
+proxy and a production mesh on separate rows. The initial fit score includes
+silhouette overlap and visible RGB structure. It cannot isolate a shader.
+Use the same capture for shape and image measurements, then inspect the
+isolated layers. A smooth full-frame result can conceal a broken eyelid.
+
+For a demanding performance, pin a [quality plan](ImageBoard.md#performance-quality-checks)
+before fitting. Run `astrally board quality` to diagnose the first three
+rows. With a pinned plan, `board fit` enforces them alongside exact RGBA.
+Keep the 90% initial check and the last row's geometry and motion review
+independent.
+
+| Example project target | Measurement per visible view or frame |
+| --- | --- |
+| Body and costume each ≥95% | For each separate registered mask, divide intersection by union. Pin the alpha cutoff and inspect missing and extra areas. |
+| Face and accessories each ≥98% | Pin landmarks and a reference length per region, such as head width or mount width. Require each projected point's Euclidean error to be ≤2% of that length. Check orientation and depth separately. |
+| Appearance ≥95% | Pin the region, color transform and reference lighting. Measure visible RGB structure in each fixed crop using the same similarity function and inspect under changed light. |
+| Zero visible penetrations, broken expressions or unintended flicker | Record mesh pairs, test coverage and frame ranges. Review contacts, eyelid and lip continuity and moving highlights through every frame at speed and stepped. |
+
+Mark missing observations as untested. A vertex sample, one angle or a
+few poses cannot clear a surface or a sequence. Keep each failure open
+until the corresponding view and all protected results survive together.
+
 ## Completion rule
 
 For every character, repeat steps 1–4 below and the [full cast comparison](ImageBoard.md#character-reconstruction-loop) until all registered images match exactly on the same revision. Recheck any additional artwork and original references. A hidden feature remains open until inspected. If a stress pose or playback reveals a defect, reopen the loop and recheck every view after repair.

@@ -135,3 +135,122 @@ def test_all_directions_reopened(tmp_path, monkeypatch, capsys):
     rows = failed["subjects"]["lead"]["views"]
     assert rows["front"]["passed"] and rows["back"]["passed"]
     assert not rows["left"]["passed"] and not rows["right"]["passed"]
+
+
+def test_preflight_stops_before_solving(tmp_path, monkeypatch, capsys):
+    data = _design(tmp_path)
+    # A narrower reverse drawing with a different centre and field of view.
+    key = "lead-back_right"
+    path = tmp_path / f"{key}.png"
+    with Image.open(path) as im:
+        smaller = im.crop((2, 0, 94, 96))
+    smaller.paste((0, 0, 0, 0), (0, 0, 46, 96))
+    smaller.save(path)
+    next(p for p in data["panels"] if p["id"] == key)["image"]["sha256"] = sha256(path)
+    spec = tmp_path / "board.json"
+    board.write_once(spec, data)
+    lock = board.freeze(spec)
+    views = {
+        panel: dict(azimuth=board.TURNAROUND.get(role, 0))
+        for role, panel in data["cast"]["lead"].items()
+    }
+    views[key]["width"] = 92 / 96
+    setup = tmp_path / "cameras.json"
+    board.write_once(
+        setup, dict(version="astrally.reconstruct/1", subjects=dict(lead=dict(views=views)))
+    )
+    parser = argparse.ArgumentParser()
+    board.register(parser.add_subparsers())
+    out = tmp_path / "review"
+    args = parser.parse_args(["board", "preflight", str(lock), str(setup), str(out)])
+    assert args.func(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report == read_json(out / "report.json")
+    assert report["conflicts"] == 1 and report["unmeasured"] == 0
+    assert not report["art_approved"] and report["source_sha256"] == sha256(setup)
+    pair = next(row for row in report["pairs"] if row["status"] == "conflict")
+    assert pair["panels"] == ["lead-front_left", key]
+    assert pair["weaker_iou_upper_bound"] < 0.90
+    assert (out / pair["map"]).is_file()
+    assert args.func(args) == 2
+    monkeypatch.setattr(reconstruct, "_solve", lambda *_: pytest.fail("entered solver"))
+    with pytest.raises(ValueError, match="lead-front_left / lead-back_right"):
+        reconstruct.reconstruct(lock, setup, tmp_path / "run")
+
+
+def test_preflight_registered_rays_and_missing_coverage():
+    from astrally.production.preflight import _compare_pair
+
+    a = View(azimuth=-45, width=6)
+    b = View(azimuth=135, width=8, target=[0, 0, 1])
+    first = np.zeros((8, 6))
+    first[2:6, 1:4] = 1
+    second = np.zeros((8, 8))
+    second[3:7, 3:6] = 1
+    assert _compare_pair(a, b, first, second, 0.95)["conflict_pixels"] == 0
+    second[3, 3:5] = 0
+    row = _compare_pair(a, b, first, second, 0.95)
+    assert row["conflict_pixels"] == 2
+    assert row["weaker_iou_upper_bound"] == pytest.approx(22 / 24)
+    assert row["status"] == "conflict"
+    assert _compare_pair(a, b, first, second, 0.90)["status"] == "no_conflict_detected"
+    for change, reason in (
+        (dict(azimuth=123), "non_opposing_axes"),
+        (dict(width=8.1), "different_pixel_scales"),
+        (dict(target=[0, 0, 0.25]), "subpixel_offset"),
+        (dict(target=[0, 0, 10]), "disjoint_frames"),
+    ):
+        result = _compare_pair(a, b.model_copy(update=change), first, second, 0.95)
+        assert result == dict(status="unmeasured", reason=reason)
+
+
+def test_preflight_auto_and_assembly(tmp_path):
+    from astrally.production.preflight import preflight
+
+    spec = tmp_path / "board.json"
+    board.write_once(spec, _design(tmp_path))
+    lock = board.freeze(spec)
+    out = tmp_path / "check"
+    report = preflight(lock, None, out)
+    assert report["conflicts"] == 0 and len(report["pairs"]) == 4
+    setup = read_json(out / "registration/cameras.json")
+    assembly = tmp_path / "model.json"
+    part = setup["subjects"]["lead"]
+    part.update(color=[0, 0, 0], mesh=dict(file="unneeded.json", sha256="0" * 64))
+    setup.update(
+        version="astrally.reconstructed-assembly/1",
+        pin="1" * 64,
+        board_sha256=report["board_sha256"],
+    )
+    board.write_once(assembly, setup)
+    assert preflight(lock, assembly, tmp_path / "again")["pairs"] == report["pairs"]
+    setup["board_sha256"] = "0" * 64
+    assembly.write_text(json.dumps(setup))
+    with pytest.raises(ValueError, match="another board"):
+        preflight(lock, assembly, tmp_path / "wrong")
+    for target in (0.89, 1.01, float("nan")):
+        with pytest.raises(ValueError, match="target"):
+            preflight(lock, None, tmp_path / "invalid", target)
+
+
+def test_preflight_incomplete_is_not_a_pass(tmp_path, capsys):
+    spec = tmp_path / "board.json"
+    data = _design(tmp_path)
+    board.write_once(spec, data)
+    lock = board.freeze(spec)
+    views = {data["cast"]["lead"][role]: dict(azimuth=az) for role, az in board.TURNAROUND.items()}
+    parser = argparse.ArgumentParser()
+    board.register(parser.add_subparsers())
+    for angle, expected in ((45, 0), (33, 1)):
+        views["lead-front_right"]["azimuth"] = angle
+        setup = tmp_path / f"cameras-{angle}.json"
+        board.write_once(
+            setup, dict(version="astrally.reconstruct/1", subjects=dict(lead=dict(views=views)))
+        )
+        args = parser.parse_args(
+            ["board", "preflight", str(lock), str(setup), str(tmp_path / str(angle))]
+        )
+        assert args.func(args) == expected
+        report = json.loads(capsys.readouterr().out)
+        assert report["conflicts"] == 0 and report["unmeasured"] == expected
+        assert not report["art_approved"]

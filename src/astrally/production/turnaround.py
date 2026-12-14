@@ -42,6 +42,13 @@ def check_views(actor, sheets, views):
             raise ValueError(f"{actor}.{direction}: expected a full view near {expected} degrees")
 
 
+def full_mask(actor, panel, view, root):
+    mask = foreground(view, _still(panel.image.resolve(root)))
+    if any((edge > 0.5).any() for edge in (mask[0], mask[-1], mask[:, 0], mask[:, -1])):
+        raise ValueError(f"{actor}.{panel.id}: expected a full silhouette with margin")
+    return mask
+
+
 def _silhouette(folder, reference):
     with Image.open(folder / "coverage.png") as coverage:
         actual = np.asarray(coverage, dtype=float) / 255
@@ -109,13 +116,7 @@ def _evaluate(actor, part, sheets, panels, root, assembly, folder):
     mesh = part.mesh.resolve(assembly.parent)
     _mesh(mesh)
     views = {getattr(sheets, d): part.views[getattr(sheets, d)] for d in TURNAROUND}
-    masks = {}
-
-    for key, view in views.items():
-        mask = foreground(view, _still(panels[key].image.resolve(root)))
-        if any((edge > 0.5).any() for edge in (mask[0], mask[-1], mask[:, 0], mask[:, -1])):
-            raise ValueError(f"{actor}.{key}: expected a full silhouette with margin")
-        masks[key] = mask
+    masks = {key: full_mask(actor, panels[key], view, root) for key, view in views.items()}
     folder.mkdir()
     measured, _ = _capture(folder, read_json(mesh), views, masks, part.color, panels, root)
     part.mesh.resolve(assembly.parent)

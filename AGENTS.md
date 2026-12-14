@@ -53,6 +53,18 @@ for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](docs/ImageBoard.md).
 
+On a new version 3 character board, run the [reference preflight](docs/ImageBoard.md#reference-preflight)
+before fitting geometry. Inspect all opposing pairs. Resolve conflicts in
+the masks, pose or registration and account for every unmeasured pair.
+Preserve the originals and use a fresh lock for approved corrections.
+For a performance cast, [prove one lead first](docs/CharacterFidelity.md#first-performance-character).
+Check the neutral model before spending on dense hair, cloth simulation,
+shot lighting or repeated film renders. Retain the complete cast checks.
+For new performance boards, pin a [quality plan](docs/ImageBoard.md#performance-quality-checks)
+and run `astrally board quality` on the production-detail captures. Use
+`--device metal` for required Apple GPU work. Keep projected point and
+part-mask checks separate from contact and playback review.
+
 ## One defect triggers a whole-model inspection
 
 Apply this to **every defect at every production stage**, including issues
