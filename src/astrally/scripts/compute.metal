@@ -199,9 +199,8 @@ struct Camera {
     float4 horizontal, vertical;
     uint width, height, start, crop;
 };
-kernel void silhouette(device const uchar *mask, device const Camera *views,
-                       device uchar *out, constant uint4 &job,
-                       uint id [[thread_position_in_grid]]) {
+inline void classifyCell(device const uchar *mask, device const Camera *views,
+                       device uchar *out, uint4 job, uint id) {
     uint n = job.x;
     float4 cell = float4(id/(n*n)+1, id/n%n+1, id%n+1, 1);
     uchar result = 1;
@@ -234,9 +233,8 @@ inline float box_distance_sq(device const float2 *box, float2 p) {
     return dot(gap,gap);
 }
 
-kernel void trace_nearest(device const float2 *queries, device const float2 *data,
-                          device uint2 *out, constant uint2 &job,
-                          uint id [[thread_position_in_grid]]) {
+inline void nearestPoint(device const float2 *queries, device const float2 *data,
+                          device uint2 *out, uint2 job, uint id) {
     float2 p = queries[id];
     uint n = job.x, blocks = (n + 31) / 32;
     uint groups = (blocks + 15) / 16;
@@ -244,9 +242,15 @@ kernel void trace_nearest(device const float2 *queries, device const float2 *dat
     device const float2 *points = fine + 2 * blocks;
     float guard = as_type<float>(job.y);
     float upper = FLT_MAX;
-    // Fine boxes still give tight bounds when a raster row spans multiple
-    // disconnected features in one coarse box.
-    for (uint i = 0; i < blocks; ++i) {
+    // Seed the bound from just one group. Every group is still considered
+    // below, including overlapping groups and unsorted raster contours.
+    uint seed = 0;
+    float closest = FLT_MAX;
+    for (uint g = 0; g < groups; ++g) {
+        float d = box_distance_sq(data + 2*g, p);
+        if (d < closest) { closest = d; seed = g; }
+    }
+    for (uint i = 16*seed; i < min(blocks, 16*seed+16); ++i) {
         float2 d = max(abs(p - fine[2*i]), abs(p - fine[2*i+1]));
         upper = min(upper, dot(d,d));
     }
@@ -276,6 +280,18 @@ kernel void trace_nearest(device const float2 *queries, device const float2 *dat
     // could tie, flag this query for a full CPU search.
     float tie = sqrt(first) + guard;
     out[id] = uint2(a, sqrt(third) <= tie ? n : sqrt(second) <= tie ? b : a);
+}
+
+kernel void silhouette(device const uchar *mask, device const Camera *views,
+                       device uchar *out, constant uint4 &job,
+                       uint id [[thread_position_in_grid]]) {
+    classifyCell(mask, views, out, job, id);
+}
+
+kernel void trace_nearest(device const float2 *queries, device const float2 *data,
+                          device uint2 *out, constant uint2 &job,
+                          uint id [[thread_position_in_grid]]) {
+    nearestPoint(queries, data, out, job, id);
 }
 
 // A label outside the byte range selects the union of all nonzero IDs.

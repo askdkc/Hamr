@@ -275,16 +275,36 @@ def candidates(h, h0, c, c0, tri, anchors, cell_size):
         )
         if not found:
             continue
-        best = None
-        for k in found:
-            face = tri[k]
-            hit = contact(p, p0, c[face], c0[face], thick)
-            if hit is None:
-                continue
-            b, n, depth = hit
-            if depth > 1.0e-9 and (best is None or depth > best[-1]):
-                best = face, b, n, depth
-        yield idx, a, thick, found, best
+        yield idx, a, thick, found, _best(p, p0, c, c0, tri, found, thick)
+
+
+def _best(p, p0, c, c0, tri, found, thick):
+    best = None
+    for k in found:
+        face = tri[k]
+        hit = contact(p, p0, c[face], c0[face], thick)
+        if hit is None:
+            continue
+        b, n, depth = hit
+        if depth > 1.0e-9 and (best is None or depth > best[-1]):
+            best = face, b, n, depth
+    return best
+
+
+def _batch_contacts(projector, anchors, h, h0, c, c0, tri, cell, midpoints, radius, losses):
+    # The ordering is identical to the point and segment anchors in simulate.
+    def positions(x):
+        return np.concatenate((x, (x[midpoints] + x[midpoints + 1]) * 0.5))
+
+    points, prev = positions(h), positions(h0)
+    counts, pairs = projector.scan(points, prev, radius, c[tri], c0[tri], cell)
+    losses["candidates"] += int(counts.sum())
+    for i, group in itertools.groupby(pairs, key=lambda row: row[0]):
+        idx, a, thick = anchors[i]
+        found = (row[1] for row in group)
+        best = _best(points[i], prev[i], c, c0, tri, found, thick)
+        if best is not None:
+            yield idx, a, best
 
 
 def packet_pose(packet, flat, rest):
@@ -356,9 +376,24 @@ def simulate(
         if i % p != p - 1
     ]
     losses = defaultdict(float)
-    for idx, a, _, _, best in candidates(h, h, c, c, panel.triangles, anchors, cell):
-        if best is not None:
-            check(np.any(wh[idx] * a), "cloth starts on a pinned hair attachment")
+    if projector is not None:
+        midpoints = np.array([idx[0] for idx, _, _ in anchors[len(h) :]], dtype=int)
+        radius = np.array([thick for _, _, thick in anchors], dtype=float)
+
+    def contacts(ph, pc):
+        if projector is not None:
+            yield from _batch_contacts(
+                projector, anchors, h, ph, c, pc, panel.triangles, cell, midpoints, radius, losses
+            )
+        else:
+            # Reference impulses move the next anchor and face before it is tested.
+            for idx, a, _, found, best in candidates(h, ph, c, pc, panel.triangles, anchors, cell):
+                losses["candidates"] += len(found)
+                if best is not None:
+                    yield idx, a, best
+
+    for idx, a, _ in contacts(h, c):
+        check(np.any(wh[idx] * a), "cloth starts on a pinned hair attachment")
     h_group, c_group = distances(rest, None), distances(panel.vertices, panel, True)
     dt = 1 / (fps * substeps)
 
@@ -393,12 +428,7 @@ def simulate(
                         losses["backstop_correction_m"] += correction
                     continue
                 packed = []
-                for idx, a, _, found, best in candidates(
-                    h, ph, c, pc, panel.triangles, anchors, cell
-                ):
-                    losses["candidates"] += len(found)
-                    if best is None:
-                        continue
+                for idx, a, best in contacts(ph, pc):
                     face, b, n, depth = best
                     if projector is None:
                         h_delta, c_delta = solve_contact(h, c, idx, face, a, b, wh, sc, n, depth)
@@ -409,8 +439,8 @@ def simulate(
                         desired = (a @ h[idx] - b @ c[face]) @ n + depth
                         packed.append((idx, face, a, b, n, desired))
                 if packed:
-                    contacts, h_delta, c_delta = projector.project(h, c, wh, sc, packed)
-                    losses["contacts"] += contacts
+                    applied, h_delta, c_delta = projector.project(h, c, wh, sc, packed)
+                    losses["contacts"] += applied
                     losses["hair_correction_m"] += h_delta
                     losses["cloth_correction_m"] += c_delta
                 if backstop is not None:
@@ -473,7 +503,7 @@ def save_run(packet, source_sha256, cloth_record, out, **opts):
         cloth_sha256=sha256(out / "cloth.json"),
         solver_device=(projector.device if projector is not None else "CPU"),
         contact_compute=(
-            "Metal signed separation and shared inverse-mass projection"
+            "C++ swept bounds, Metal signed separation and shared inverse-mass projection"
             if projector is not None
             else "CPU reference"
         ),

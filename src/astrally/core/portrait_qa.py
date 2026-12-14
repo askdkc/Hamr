@@ -66,9 +66,11 @@ def _distance(a, b, *, device="auto"):
         raise ValueError("Missing contour")
     if not np.isfinite(a).all() or not np.isfinite(b).all():
         raise ValueError("Non-finite contour")
-    if device not in ("auto", "cpu", "metal"):
-        raise ValueError("Expected auto, cpu or metal")
-    if device == "metal" or (device == "auto" and len(a) * len(b) >= 500_000 and available()):
+    if device not in ("auto", "cpu", "metal", "mlx"):
+        raise ValueError("Expected auto, cpu, metal or mlx")
+    if device in ("metal", "mlx") or (
+        device == "auto" and len(a) * len(b) >= 500_000 and available()
+    ):
         if (
             a.dtype == b.dtype == np.float64
             and a.shape[1:] == b.shape[1:] == (2,)
@@ -78,7 +80,7 @@ def _distance(a, b, *, device="auto"):
             result = _metal_distance(a, b, device)
             if result is not None:
                 return result
-        elif device == "metal":
+        elif device in ("metal", "mlx"):
             raise ValueError("Metal trace search requires float64 coordinate pairs")
     return _cpu_distance(a, b)
 
@@ -91,7 +93,7 @@ def _metal_distance(a, b, device):
         b = b[np.r_[True, changed]]
     scale = max(1.0, abs(a.min()), abs(a.max()), abs(b.min()), abs(b.max()))
     if scale > 1e15:
-        if device == "metal":
+        if device in ("metal", "mlx"):
             raise ValueError("Trace coordinates outside Metal range")
         return None
     # Group raster contours in 32px cells. Sorting only affects pruning

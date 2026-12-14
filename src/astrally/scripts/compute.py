@@ -88,6 +88,10 @@ def available() -> bool:
 
 def dispatch(name, a, b, params, shape, dtype, threads, group=128, *, device="auto"):
     """Return a completed array or None for automatic CPU fallback."""
+    if device == "mlx":
+        from astrally.core.mlx_backend import geometry
+
+        return geometry(name, a, b, params, shape, dtype, threads)
     if device not in ("auto", "cpu", "metal"):
         raise ValueError("Expected auto, cpu or metal")
     if device == "cpu":

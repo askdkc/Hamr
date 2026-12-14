@@ -13,10 +13,10 @@ inline uint clipped(int2 p, uint2 size) {
     return indexOf(uint2(clamp(p, 0, int2(size) - 1)), size.x);
 }
 
-kernel void reduceLuma(constant FlowLevel &level [[buffer(0)]],
-                       device const uchar2 *src [[buffer(1)]],
-                       device uchar2 *dst [[buffer(2)]],
-                       uint2 p [[thread_position_in_grid]]) {
+inline void reduceLumaAt(FlowLevel level,
+                       device const uchar2 *src,
+                       device uchar2 *dst,
+                       uint2 p) {
     // Low-pass before decimation. All levels keep the same pixel-centre origin.
     constexpr int weights[5] = {1, 4, 6, 4, 1};
     uint2 sum = 0;
@@ -51,11 +51,11 @@ inline float patchCost(device const uchar2 *luma, int2 centre, int2 delta,
     return sum;
 }
 
-kernel void matchPatches(constant FlowLevel &level [[buffer(0)]],
-                         device const uchar2 *luma [[buffer(1)]],
-                         device const float2 *prior [[buffer(2)]],
-                         device float2 *matches [[buffer(3)]],
-                         uint3 pos [[thread_position_in_grid]]) {
+inline void matchPatchesAt(FlowLevel level,
+                         device const uchar2 *luma,
+                         device const float2 *prior,
+                         device float2 *matches,
+                         uint3 pos) {
     uint side = pos.z;
     uint2 grid = (level.size + 3u) / 4u;
     int2 centre = int2(pos.xy * 4u);
@@ -112,11 +112,11 @@ inline float lumaAt(device const uchar2 *image, float2 p, uint2 size, uint side)
                mix(float(image[indexOf(uint2(a.x,b.y),w)][side]), float(image[indexOf(b,w)][side]), f.x), f.y);
 }
 
-kernel void checkFlow(constant FlowLevel &level [[buffer(0)]],
-                      device const uchar2 *luma [[buffer(1)]],
-                      device const float2 *matches [[buffer(2)]],
-                      device float4 *weighted [[buffer(3)]],
-                      uint3 pos [[thread_position_in_grid]]) {
+inline void checkFlowAt(FlowLevel level,
+                      device const uchar2 *luma,
+                      device const float2 *matches,
+                      device float4 *weighted,
+                      uint3 pos) {
     uint2 size = level.size, grid = (size + 3u) / 4u;
     uint n = grid.x * grid.y, side = pos.z;
     uint i = indexOf(pos.xy, size.x);
@@ -134,10 +134,10 @@ kernel void checkFlow(constant FlowLevel &level [[buffer(0)]],
     weighted[i + side*size.x*size.y] = float4(v*confidence, confidence, change);
 }
 
-kernel void filterFlow(constant FlowLevel &level [[buffer(0)]],
-                       device const float4 *weighted [[buffer(1)]],
-                       device float2 *result [[buffer(2)]],
-                       uint3 pos [[thread_position_in_grid]]) {
+inline void filterFlowAt(FlowLevel level,
+                       device const float4 *weighted,
+                       device float2 *result,
+                       uint3 pos) {
     uint base = pos.z * level.size.x * level.size.y;
     constexpr float weights[5] = {1,4,6,4,1};
     float3 sum = 0;
@@ -152,3 +152,35 @@ kernel void filterFlow(constant FlowLevel &level [[buffer(0)]],
     result[base + indexOf(pos.xy, level.size.x)] =
         sum.xy / max(256.f * .55f, sum.z) * saturate(support / 24.f);
 }
+
+#ifndef ASTRALLY_MLX
+kernel void reduceLuma(constant FlowLevel &level [[buffer(0)]],
+                       device const uchar2 *src [[buffer(1)]],
+                       device uchar2 *dst [[buffer(2)]],
+                       uint2 p [[thread_position_in_grid]]) {
+    reduceLumaAt(level, src, dst, p);
+}
+
+kernel void matchPatches(constant FlowLevel &level [[buffer(0)]],
+                         device const uchar2 *luma [[buffer(1)]],
+                         device const float2 *prior [[buffer(2)]],
+                         device float2 *matches [[buffer(3)]],
+                         uint3 pos [[thread_position_in_grid]]) {
+    matchPatchesAt(level, luma, prior, matches, pos);
+}
+
+kernel void checkFlow(constant FlowLevel &level [[buffer(0)]],
+                      device const uchar2 *luma [[buffer(1)]],
+                      device const float2 *matches [[buffer(2)]],
+                      device float4 *weighted [[buffer(3)]],
+                      uint3 pos [[thread_position_in_grid]]) {
+    checkFlowAt(level, luma, matches, weighted, pos);
+}
+
+kernel void filterFlow(constant FlowLevel &level [[buffer(0)]],
+                       device const float4 *weighted [[buffer(1)]],
+                       device float2 *result [[buffer(2)]],
+                       uint3 pos [[thread_position_in_grid]]) {
+    filterFlowAt(level, weighted, result, pos);
+}
+#endif

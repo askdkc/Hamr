@@ -15,10 +15,10 @@ inline uint tileOf(uint2 p, uint width) {
 }
 
 // Shape the motion at tracking resolution before upscaling, as on the CPU.
-kernel void shapeMotion(constant Settings &s [[buffer(0)]],
-                        device const float2 *flow [[buffer(1)]],
-                        device float2 *trail [[buffer(2)]],
-                        uint2 p [[thread_position_in_grid]]) {
+inline void shapeMotionAt(Settings s,
+                        device const float2 *flow,
+                        device float2 *trail,
+                        uint2 p) {
     uint i = indexOf(p, s.flowSize.x);
     float2 v = flow[i] * (float2(s.size) / float2(s.flowSize));
     float speed = length(v);
@@ -28,12 +28,12 @@ kernel void shapeMotion(constant Settings &s [[buffer(0)]],
 
 // Use the maximum protected trail length per 256px tile for the same
 // integration interval and sample count as the CPU. Groups never cross tiles.
-kernel void prepareMotion(constant Settings &s [[buffer(0)]],
-                          device const float2 *trail [[buffer(1)]],
-                          device const uchar *mask [[buffer(2)]],
-                          device float2 *motion [[buffer(3)]],
-                          device atomic_uint *maxima [[buffer(4)]],
-                          uint2 p [[thread_position_in_grid]]) {
+inline void prepareMotionAt(Settings s,
+                          device const float2 *trail,
+                          device const uchar *mask,
+                          device float2 *motion,
+                          device atomic_uint *maxima,
+                          uint2 p) {
     float2 pos = (float2(p) + .5f) * (float2(s.flowSize) / float2(s.size)) - .5f;
     pos = clamp(pos, 0.f, float2(s.flowSize - 1u));
     uint2 lo = uint2(pos), hi = min(lo + 1u, s.flowSize - 1u);
@@ -53,20 +53,20 @@ kernel void prepareMotion(constant Settings &s [[buffer(0)]],
 }
 
 inline float4 pixel(device const packed_uchar3 *rgb, device const uchar *mask,
-                    constant float *lut, uint masked, uint i) {
+                    device const float *lut, uint masked, uint i) {
     uchar3 c = rgb[i];
     float weight = masked ? 1.f - mask[i] / 255.f : 1.f;
     return float4(lut[c.r], lut[c.g], lut[c.b], 1.f) * weight;
 }
 
-kernel void integrateShutter(constant Settings &s [[buffer(0)]],
-                             device const packed_uchar3 *rgb [[buffer(1)]],
-                             device const uchar *mask [[buffer(2)]],
-                             device const float2 *motion [[buffer(3)]],
-                             device const float *maxima [[buffer(4)]],
-                             device packed_uchar3 *out [[buffer(5)]],
-                             constant float *lut [[buffer(6)]],
-                             uint2 p [[thread_position_in_grid]]) {
+inline void integrateShutterAt(Settings s,
+                             device const packed_uchar3 *rgb,
+                             device const uchar *mask,
+                             device const float2 *motion,
+                             device const float *maxima,
+                             device packed_uchar3 *out,
+                             device const float *lut,
+                             uint2 p) {
     uint i = indexOf(p, s.size.x);
     float span = maxima[tileOf(p, s.size.x)];
     float2 v = motion[i];
@@ -101,3 +101,32 @@ kernel void integrateShutter(constant Settings &s [[buffer(0)]],
                             12.92f * color, color <= .0031308f);
     out[i] = packed_uchar3(rint(saturate(encoded) * 255.f));
 }
+
+#ifndef ASTRALLY_MLX
+kernel void shapeMotion(constant Settings &s [[buffer(0)]],
+                        device const float2 *flow [[buffer(1)]],
+                        device float2 *trail [[buffer(2)]],
+                        uint2 p [[thread_position_in_grid]]) {
+    shapeMotionAt(s, flow, trail, p);
+}
+
+kernel void prepareMotion(constant Settings &s [[buffer(0)]],
+                          device const float2 *trail [[buffer(1)]],
+                          device const uchar *mask [[buffer(2)]],
+                          device float2 *motion [[buffer(3)]],
+                          device atomic_uint *maxima [[buffer(4)]],
+                          uint2 p [[thread_position_in_grid]]) {
+    prepareMotionAt(s, trail, mask, motion, maxima, p);
+}
+
+kernel void integrateShutter(constant Settings &s [[buffer(0)]],
+                             device const packed_uchar3 *rgb [[buffer(1)]],
+                             device const uchar *mask [[buffer(2)]],
+                             device const float2 *motion [[buffer(3)]],
+                             device const float *maxima [[buffer(4)]],
+                             device packed_uchar3 *out [[buffer(5)]],
+                             device const float *lut [[buffer(6)]],
+                             uint2 p [[thread_position_in_grid]]) {
+    integrateShutterAt(s, rgb, mask, motion, maxima, out, lut, p);
+}
+#endif

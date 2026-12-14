@@ -103,6 +103,8 @@ def shift_hsv(
     sat_shift: float = 0.0,
     val_shift: float = 0.0,
     blend: float = TEXTURE_BLEND_FACTOR,
+    *,
+    device: str = "cpu",
 ) -> Image.Image:
     """
     Shift the HSV values of an image.
@@ -117,6 +119,12 @@ def shift_hsv(
     Returns:
         New PIL Image with shifted colors.
     """
+    if device == "mlx":
+        from .mlx_backend import adjust
+
+        return adjust(image, ((hue_shift / 360.0) % 1.0, sat_shift, val_shift), blend, tint=False)
+    if device != "cpu":
+        raise ValueError("Expected cpu or mlx")
     img = image.convert("RGB")
     arr = np.array(img, dtype=np.float32) / 255.0
 
@@ -139,6 +147,8 @@ def tint_texture(
     base_image: Image.Image,
     target_hex: str,
     blend: float = TEXTURE_BLEND_FACTOR,
+    *,
+    device: str = "cpu",
 ) -> Image.Image:
     """
     Tint a texture image toward a target color using HSV blending.
@@ -156,6 +166,12 @@ def tint_texture(
         Tinted PIL Image.
     """
     target_h, target_s, target_v = hex_to_hsv(target_hex)
+    if device == "mlx":
+        from .mlx_backend import adjust
+
+        return adjust(base_image, (target_h, target_s, target_v), blend, tint=True)
+    if device != "cpu":
+        raise ValueError("Expected cpu or mlx")
 
     h, s, v = _hsv(np.array(base_image.convert("RGB"), dtype=np.float32) / 255.0)
 

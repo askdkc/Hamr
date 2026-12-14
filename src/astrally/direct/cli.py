@@ -19,7 +19,7 @@ def _shutter(parser: argparse.ArgumentParser, default: int) -> None:
     )
     parser.add_argument(
         "--shutter-backend",
-        choices=("auto", "metal", "cpu"),
+        choices=("auto", "metal", "mlx", "cpu"),
         default="auto",
         help="Use Metal on macOS when available, or require a specific backend",
     )
@@ -39,7 +39,7 @@ def _sequence(parser: argparse.ArgumentParser, frames: str) -> None:
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
-    tween = ops.add_parser("inbetween", help="Fill Japanimation keyframe gaps with RIFE-Metal")
+    tween = ops.add_parser("inbetween", help="Fill Japanimation keyframe gaps with RIFE")
     _sequence(tween, "Directory of sparse frame-NNNNNN.png artwork on the input timeline")
     tween.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
     tween.add_argument(
@@ -49,6 +49,7 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         default=[],
         help="Hold this input key until the next key (repeatable)",
     )
+    tween.add_argument("--backend", choices=("metal", "mlx"), default="metal")
     tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
     tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
     tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")

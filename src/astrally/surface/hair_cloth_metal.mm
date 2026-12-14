@@ -82,3 +82,71 @@ extern "C" int hc_project(void *raw, const float *h, unsigned nh, const float *c
         return 0;
     }
 }
+
+// The Metal projector collects a complete batch before applying impulses.
+// Both endpoints of every triangle and anchor are immutable during this scan.
+#include <algorithm>
+#include <cmath>
+
+namespace {
+struct Bounds {
+    double lo[3], hi[3], first[3], last[3];
+
+    bool cells(double cell) {
+        double count = 1;
+        for (int k = 0; k < 3; ++k) {
+            first[k] = std::floor(lo[k] / cell);
+            last[k] = std::floor(hi[k] / cell);
+            count *= last[k] - first[k] + 1;
+        }
+        return std::isfinite(count) && count >= 1 && count <= 4096;
+    }
+};
+}
+
+// Count the original closed grid intersections for receipts. Only reject
+// narrow-phase tests when even the swept, padded boxes are disjoint.
+extern "C" int hc_scan(const double *points, const double *prev, const double *radius,
+                       unsigned n, const double *faces, const double *oldFaces,
+                       unsigned m, double cell, int *counts, int *pairs) {
+    if (!n || n > 1024 || !m || m > 900 || !(cell > 0)) return -1;
+    Bounds boxes[900];
+    for (unsigned j = 0; j < m; ++j) {
+        auto &box = boxes[j];
+        for (int k = 0; k < 3; ++k) {
+            auto a = faces + 9*j + k, b = oldFaces + 9*j + k;
+            box.lo[k] = std::min({a[0], a[3], a[6], b[0], b[3], b[6]});
+            box.hi[k] = std::max({a[0], a[3], a[6], b[0], b[3], b[6]});
+        }
+        if (!box.cells(cell)) return -1;
+    }
+    int size = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        Bounds anchor;
+        for (int k = 0; k < 3; ++k) {
+            double a = points[3*i+k], b = prev[3*i+k];
+            anchor.lo[k] = std::min(a,b) - radius[i];
+            anchor.hi[k] = std::max(a,b) + radius[i];
+        }
+        if (!anchor.cells(cell)) return -1;
+        int count = 0;
+        for (unsigned j = 0; j < m; ++j) {
+            auto &box = boxes[j];
+            bool shared = true, possible = true;
+            for (int k = 0; k < 3; ++k) {
+                shared &= anchor.first[k] <= box.last[k] && box.first[k] <= anchor.last[k];
+                // The swept crossing test has a 10 nm floor. Include an
+                // additional margin for interpolation at the domain limits.
+                possible &= anchor.lo[k] <= box.hi[k] + 2e-8 && box.lo[k] <= anchor.hi[k] + 2e-8;
+            }
+            count += shared;
+            if (shared && possible) {
+                pairs[2*size] = i;
+                pairs[2*size+1] = j;
+                ++size;
+            }
+        }
+        counts[i] = count;
+    }
+    return size;
+}

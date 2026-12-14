@@ -130,6 +130,33 @@ def _generate(
                     path.rename(target)
 
 
+def _mlx_engine(args: argparse.Namespace):
+    from .rife_mlx import Interpolator
+
+    model = args.model
+    if model is None:
+        exe = shutil.which("rife-metal")
+        if not exe:
+            raise FileNotFoundError("Provide --model PATH to rife-v4.25.rmw")
+        model = Path(exe).resolve().parent.parent / "share/rife-metal/rife-v4.25.rmw"
+    return Interpolator(model.resolve(strict=True))
+
+
+def _generate_mlx(engine, a, b, count, size, transparent, dest, first):
+    keys = [_png(path, size) for path in (a, b)]
+    masks = None
+    times = range(1, count)
+    if transparent:
+        keys = [im.convert("RGBA") for im in keys]
+        masks = engine.frames(*(im.getchannel("A") for im in keys), (i / count for i in times))
+        keys = [Image.merge("RGB", im.convert("RGBa").split()[:3]) for im in keys]
+    for i, im in zip(times, engine.frames(*keys, (i / count for i in times)), strict=True):
+        if masks is not None:
+            alpha = next(masks).convert("L")
+            im = Image.merge("RGBa", (*im.split(), alpha)).convert("RGBA")
+        im.save(dest / f"frame-{first + i:06d}.png")
+
+
 @dataclass(frozen=True)
 class _Key:
     path: Path
@@ -161,6 +188,9 @@ def _snapshot(
 
 
 def command(args: argparse.Namespace) -> Data:
+    mlx = getattr(args, "backend", "metal") == "mlx"
+    if mlx and (args.rife_metal or args.tier != "hq"):
+        raise ValueError("MLX uses the full hq model and does not run --rife-metal")
     paths = sorted(args.frames.glob("frame-*.png"))
     if len(paths) < 2 or not all(re.fullmatch(r"frame-[0-9]{6}\.png", p.name) for p in paths):
         raise ValueError("Expected at least two frame-NNNNNN.png keys")
@@ -187,7 +217,7 @@ def command(args: argparse.Namespace) -> Data:
         originals, size = _snapshot(paths, frames, factor)
         records = []
         execution: Data = {}
-        cmd: list[str] = []
+        engine = None
         generated = 0
         for left, right in zip(keys, [*keys[1:], end], strict=True):
             first, count = left * factor, (right - left) * factor
@@ -198,12 +228,17 @@ def command(args: argparse.Namespace) -> Data:
             b = originals.get(right, a)
             hold = right in cuts or left in holds or a.pixels == b.pixels
             if not hold:
-                if not cmd:
-                    cmd, execution = _engine(args)
+                if engine is None:
+                    if mlx:
+                        engine = _mlx_engine(args)
+                        execution = engine.info.copy()
+                    else:
+                        engine, execution = _engine(args)
                     execution.update(pairs=0, seconds=0.0)
                 begin = perf_counter()
-                _generate(
-                    cmd,
+                generate = _generate_mlx if mlx else _generate
+                generate(
+                    engine,
                     a.path,
                     b.path,
                     count,

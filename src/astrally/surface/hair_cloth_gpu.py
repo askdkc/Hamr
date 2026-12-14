@@ -76,6 +76,21 @@ class Projector:
                 ct.c_size_t,
             ]
             self.lib.hc_project.restype = ct.c_int
+            doubles = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
+            ints = np.ctypeslib.ndpointer(np.int32, flags="C_CONTIGUOUS")
+            self.lib.hc_scan.argtypes = [
+                doubles,
+                doubles,
+                doubles,
+                ct.c_uint,
+                doubles,
+                doubles,
+                ct.c_uint,
+                ct.c_double,
+                ints,
+                ints,
+            ]
+            self.lib.hc_scan.restype = ct.c_int
             name, error = ct.create_string_buffer(256), ct.create_string_buffer(3000)
             self.handle = self.lib.hc_open(
                 str(root / "hair_cloth_metal.metal").encode(), name, len(name), error, len(error)
@@ -92,6 +107,25 @@ class Projector:
         if self.handle:
             self.lib.hc_close(self.handle)
         self.work.cleanup()
+
+    def scan(self, points, prev, radius, faces, old_faces, cell):
+        n, m = len(points), len(faces)
+        if (
+            points.shape != (n, 3)
+            or prev.shape != points.shape
+            or radius.shape != (n,)
+            or faces.shape != (m, 3, 3)
+            or old_faces.shape != faces.shape
+            or not 0 < n <= 1024
+            or not 0 < m <= 900
+        ):
+            raise ValueError("Invalid swept contact buffers")
+        counts = np.empty(n, np.int32)
+        pairs = np.empty((n * m, 2), np.int32)
+        size = self.lib.hc_scan(points, prev, radius, n, faces, old_faces, m, cell, counts, pairs)
+        if size < 0:
+            raise ValueError("contact broadphase cell footprint exceeded")
+        return counts, pairs[:size]
 
     def project(self, h, c, wh, wc, contacts):
         """Greedy color constraint conflicts, then dispatch each disjoint batch."""

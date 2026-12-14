@@ -241,3 +241,54 @@ def test_backstop_receipt_enforces_new_frames_without_editing_rest_patch(tmp_pat
     bad.write_bytes(bad.read_bytes() + b" ")
     with pytest.raises(ValueError, match="changed cloth backstop"):
         hc.verify(out)
+
+
+def test_cpp_contact_search_preserves_moving_faces_and_impulses(monkeypatch):
+    import os
+
+    if os.environ.get("RUN_METAL_CONTACT") != "1":
+        pytest.skip("requires the native contact projector")
+    from astrally.surface.hair_cloth_gpu import Projector
+
+    p = small()
+    mesh = panel(p)
+
+    def reference(_gpu, anchors, h, h0, c, c0, tri, cell, _mid, _radius, losses):
+        for idx, a, _, found, best in hc.candidates(h, h0, c, c0, tri, anchors, cell):
+            losses["candidates"] += len(found)
+            if best is not None:
+                yield idx, a, best
+
+    with Projector() as gpu:
+
+        def play():
+            return list(
+                hc.simulate(
+                    p,
+                    mesh,
+                    frames=8,
+                    substeps=2,
+                    iterations=2,
+                    cloth_accel=(0, 0, 1.0),
+                    projector=gpu,
+                )
+            )
+
+        actual = play()
+        assert gpu.contacts > 0
+        monkeypatch.setattr(hc, "_batch_contacts", reference)
+        expected = play()
+        for (hair, surface, metrics), (ref, cloth, stats) in zip(actual, expected, strict=True):
+            assert metrics == stats
+            np.testing.assert_array_equal(surface, cloth)
+            np.testing.assert_array_equal(hair.sim_guides, ref.sim_guides)
+            np.testing.assert_array_equal(hair.strands, ref.strands)
+        with pytest.raises(ValueError, match="footprint"):
+            gpu.scan(
+                np.zeros((1, 3)),
+                np.ones((1, 3)),
+                np.array([0.002]),
+                mesh.vertices[mesh.triangles],
+                mesh.vertices[mesh.triangles],
+                0.004,
+            )

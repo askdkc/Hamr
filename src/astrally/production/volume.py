@@ -35,7 +35,14 @@ class View(Record):
             ]
         )
 
-    def project(self, points, size):
+    def project(self, points, size, *, device="cpu"):
+        """Select float32 MLX for previews. Fit and visibility use float64 by default."""
+        if device == "mlx":
+            from astrally.core.mlx_backend import project
+
+            return project(points, self.target, self.axes(), size, self.width)
+        if device != "cpu":
+            raise ValueError("Expected cpu or mlx")
         return (points - self.target) @ self.axes().T * (size[0] / self.width) + np.array(size) / 2
 
 
@@ -158,12 +165,12 @@ def fuse(views, masks, center, span, resolution, corrections, *, device="auto"):
         mask = masks[name]
         # Interior stays solid, excess shrinks and missed coverage expands at the boundary.
         constraints.append((view, mask + corrections.get(name, 0)))
-    if device not in ("cpu", "metal", "auto"):
-        raise ValueError("Expected auto, cpu or metal")
+    if device not in ("cpu", "metal", "mlx", "auto"):
+        raise ValueError("Expected auto, cpu, metal or mlx")
     labels = None
-    if device == "metal" or (device == "auto" and resolution >= 40 and available()):
+    if device in ("metal", "mlx") or (device == "auto" and resolution >= 40 and available()):
         labels = _classify(constraints, origin, step, resolution, device)
-        if labels is None and device == "metal":
+        if labels is None and device in ("metal", "mlx"):
             raise ValueError("Silhouette projection exceeds Metal precision or size limits")
     for start in range(1, n - 1, 8):
         end = min(start + 8, n - 1)

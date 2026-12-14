@@ -166,7 +166,7 @@ def expose(
         raise ValueError("Motion blur requires the astrally[motion] OpenCV extra") from exc
     scale = min(1.0, 1024 / max(size))
     flow_size = tuple(max(16, round(n * scale)) for n in size)
-    if backend not in ("auto", "cpu", "metal"):
+    if backend not in ("auto", "cpu", "metal", "mlx"):
         raise ValueError("Unknown shutter backend")
     gpu = tracker = None
     info = dict(
@@ -174,7 +174,15 @@ def expose(
         backend="cpu" if shutter else "off",
         tracking="opencv-dis" if shutter else "off",
     )
-    if shutter and (backend == "metal" or (backend == "auto" and sys.platform == "darwin")):
+    if shutter and backend == "mlx":
+        from .shutter_mlx import MLXExposure
+
+        gpu = MLXExposure(size, flow_size, shutter, _LINEAR, not cpu_flow)
+        info.update(backend="mlx", device=gpu.device, mlx_version=gpu.version)
+        if not cpu_flow:
+            tracker = gpu
+            info["tracking"] = "mlx-pyramid"
+    elif shutter and (backend == "metal" or (backend == "auto" and sys.platform == "darwin")):
         from .shutter_metal import MetalExposure
 
         try:
@@ -195,8 +203,11 @@ def expose(
         )
         info["flow_pairs"] = sum(row["next_pair"] == "tracked" for row in rows)
         if gpu is not None:
-            info.update(flow_gpu_ms=gpu.flow_ms, flow_gpu_pairs=gpu.pairs)
-            info.update(gpu_ms=gpu.gpu_ms, gpu_frames=gpu.frames)
+            info.update(flow_gpu_pairs=gpu.pairs, gpu_frames=gpu.frames)
+            if backend == "mlx":
+                info.update(flow_wall_ms=gpu.flow_ms, exposure_wall_ms=gpu.wall_ms)
+            else:
+                info.update(flow_gpu_ms=gpu.flow_ms, gpu_ms=gpu.gpu_ms)
         return dict(shutter_degrees=shutter, opencv=cv.__version__, execution=info, frames=rows)
     finally:
         if gpu is not None:

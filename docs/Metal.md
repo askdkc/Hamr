@@ -20,6 +20,86 @@ Clang compiler. The first use builds a local host in `~/.cache/astrally/metal`
 within one process. Automatic selection falls back to CPU if unavailable.
 Small jobs can stay on CPU to avoid startup and dispatch costs.
 
+## Optional Apple MLX
+
+Install the MLX extra in the Python environment used to launch Astrally on an
+Apple silicon Mac. The motion extra supplies OpenCV for shutter preparation.
+The existing CLI defaults and CPU reference paths remain available. Requesting
+MLX explicitly requires GPU access whenever inference or a kernel runs.
+
+```sh
+uv pip install --python .venv/bin/python -e '.[mlx,motion]'
+.venv/bin/astrally direct inbetween keys takes/mlx --fps 24 --backend mlx
+.venv/bin/astrally direct smooth takes/mlx/frames takes/exposed --fps 24 --shutter-backend mlx
+```
+
+Use an opaque, even-sized sequence for the second command. Carry the same cuts
+or pinned edit into both commands. The MLX interpolator reads the local
+`rife-v4.25.rmw` from the Homebrew rife-metal installation or `--model PATH`.
+It runs the five refinement scales in process, retains weights for the take
+and reuses encoded keys across timesteps. Only the full `hq` tier is supported.
+Holds and cuts bypass inference. Transparent keys use separate premultiplied
+RGB and alpha predictions. Check the generated frames against the key drawings,
+particularly at occlusions and translucent edges. The two engines can place
+a sharp edge differently. Use a fresh output folder for each review.
+
+The MLX shutter uses the same Metal functions as the native path. Its report
+records synchronized host times in `flow_wall_ms` and `exposure_wall_ms` and
+counts dispatches in `flow_gpu_pairs` and `gpu_frames`. The native GPU timestamps
+exclude host transfers. Compare wall times when comparing backends.
+
+For Python calls, pass `device="mlx"` to `core.textures.shift_hsv`,
+`core.textures.tint_texture`, `core.portrait_qa.trace_distance`,
+`production.volume.fuse` or `production.volume.View.project`. Projection returns
+float32 preview coordinates. Fit and rasterization retain their float64
+projection by default. Silhouette fusion resolves uncertain samples on CPU.
+Trace search seeds its distance bound from the closest coarse box on both
+GPU paths. It still searches every box that can improve the result and
+rechecks possible ties in float64.
+
+The existing `surface hair-cloth --backend metal` solver now uses a C++ sweep
+over the fixed batch before projecting contacts on Metal. It counts grid
+overlaps for the receipt and rejects disjoint swept boxes before running
+the existing triangle tests. The sequential CPU solver retains its original
+order because an impulse can change the next candidate.
+
+### MLX measurements on Apple M6
+
+Run `.venv/bin/python tools/benchmark_mlx.py` and, with the local model and
+rife-metal installed, `.venv/bin/python tools/benchmark_mlx.py rife`.
+The script reports the first call separately, then seven alternating trials
+per implementation. The table gives median milliseconds and observed ranges
+on Python 3.12.14, NumPy 2.5.5 and MLX 0.32.5. All eight comparisons per case
+completed. Timing includes allocation, synchronization and readback. It
+excludes input creation, Python startup, persistent context setup and output
+checks. RIFE times include loading weights, subprocesses for the native CLI,
+PNG I/O and report creation. The first call can include shader compilation.
+
+| Work | Baseline ms | Candidate ms | Median ratio |
+| --- | ---: | ---: | ---: |
+| One-way search, 32,768 points per curve | CPU 1597.29 (1521–1697) | MLX 0.991 (0.90–1.12) | 1612× |
+| Same search against revision a425865, separate run | Prior Metal 1.508 (1.47–1.71) | MLX 0.955 (0.93–1.08) | 1.58× |
+| HSV shift, 1080p | CPU 102.03 (92.52–103.21) | MLX 2.19 (2.07–2.28) | 46.6× |
+| Texture tint, 1080p | CPU 97.35 (86.07–103.02) | MLX 2.27 (2.21–2.49) | 42.8× |
+| Masked exposure, 1080p | CPU 144.62 (132.70–147.32) | MLX 5.50 (2.64–6.75) | 26.3× |
+| Projection of one million vertices | CPU 15.80 (15.41–15.90) | MLX 1.24 (1.02–1.45) | 12.7× |
+| RIFE, 320×180, 4 pairs, 12 predictions | rife-metal 1368.40 (1237–1423) | MLX 126.61 (83–135) | 10.8× |
+| Hair and cloth contact search, 992 anchors and 70 faces | Python 31.32 (30.54–33.92) | C++ 4.78 (4.39–5.74) | 6.56× |
+| Eight-view fusion and mesh, 80³ | CPU 106.25 (97–120) | MLX 17.96 (14.77–20.64) | 5.92× |
+| Bidirectional flow, 1024×576 | Metal 3.13 (2.96–3.81) | MLX 2.98 (2.78–6.27) | 1.05× |
+
+The timings describe these fixtures only. For example, the revised native
+Metal search also took 0.97 ms. The ranges for the two GPU implementations
+overlap. Startup can dominate small jobs. The first MLX tracking call took
+169 ms in this run. RIFE's subprocess savings depend on shot size and spacing.
+
+Distances, mesh, HSV outputs, contact counts and selected contacts matched
+exactly in these trials. Maximum differences were 0.00031 px for projection,
+0.000003 px for tracking and one byte level for exposure. On a translating
+rectangle, worst-frame mean absolute errors against the known motion were
+0.55 levels for rife-metal and 0.14 for MLX. Individual channel differences
+between engines reached 225 levels. The test covers translation only.
+
 ## Optional OpenCV Metal
 
 The local 5.2.0-dev build exposes Metal through the C++ accelerator API.
