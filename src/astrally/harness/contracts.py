@@ -62,9 +62,9 @@ class Material(Record):
 
 
 class Model(Record):
-    geometry: Literal["box", "sphere", "sheet", "mesh"] = "box"
+    geometry: Literal["box", "sphere", "sheet", "mesh", "scene"] = "box"
     mesh: Asset | None = None
-    material: Name
+    material: Name | None = None
     position: Vec
     scale: Annotated[list[Positive], Field(min_length=3, max_length=3)]
     rotation_degrees: Vec = Field(default_factory=lambda: [0.0, 0.0, 0.0])
@@ -80,7 +80,14 @@ class Model(Record):
     def mesh_input(self) -> Model:
         if self.wind_mode == "flutter" and (self.geometry != "sheet" or not self.wind):
             raise ValueError("flutter needs a wind-coupled sheet")
-        if (self.mesh is not None) != (self.geometry == "mesh"):
+        if self.geometry == "scene":
+            if not self.mesh or not self.mesh.file.lower().endswith((".sculta", ".glb")):
+                raise ValueError("scene requires a pinned .sculta or .glb file")
+            if self.material is not None or self.bevel_mm or self.smooth:
+                raise ValueError("scene materials and surface settings belong to the source")
+        elif self.material is None:
+            raise ValueError("expected a world material")
+        if (self.mesh is not None) != (self.geometry in ("mesh", "scene")):
             raise ValueError("mesh geometry requires exactly one pinned mesh asset")
         if "smooth" not in self.model_fields_set:
             self.smooth = self.geometry == "sphere" or self.wind_mode == "flutter"
@@ -204,7 +211,7 @@ class World(Record):
     sky_power: Annotated[float, Field(ge=0, le=10, allow_inf_nan=False)] = 0.3
     wind: Wind | None = None
     score: Score | None = None
-    materials: dict[Name, Material] = Field(min_length=1, max_length=96)
+    materials: dict[Name, Material] = Field(default_factory=dict, max_length=96)
     models: dict[Name, Model] = Field(min_length=1, max_length=128)
     lights: dict[Name, Light] = Field(min_length=1, max_length=12)
     cameras: dict[Name, Camera] = Field(min_length=1, max_length=24)
@@ -215,7 +222,7 @@ class World(Record):
         if self.models.keys() & self.lights.keys():
             raise ValueError("scene object and light names must be disjoint")
         for m in self.models.values():
-            if m.material not in self.materials:
+            if m.material is not None and m.material not in self.materials:
                 raise ValueError(f"unknown material {m.material}")
         end = 0
         directed = any(s.beat for s in self.shots.values())

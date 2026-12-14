@@ -20,6 +20,8 @@ Choose a method by the hardest observable requirement in the brief. A similar su
 | Interactive delivery | [transfer](references/workflows.md#transfer), [play](references/workflows.md#play), [package](references/workflows.md#package), [control](references/workflows.md#control) |
 | Explanations and evaluation | [explain](references/workflows.md#explain), [compare](references/workflows.md#compare), [iterate](references/workflows.md#iterate) |
 
+When [Astrally MCP](references/mcp.md) is connected, use `astrally_plan` with the brief for up to two methods. Set `full=true` for sources. Read `astrally://agent/context` once at production start unless already supplied. Use `astrally_guide` for individual refreshers, `astrally_check` for batches of project files, `astrally_shot` for a locked shot and `astrally_fit` for all-view diagnostics. Keep review and approval separate.
+
 In an Astrally checkout prefer `.venv/bin/astrally` so that a separate installed release cannot shadow the project. Use `astrally docs astra --search "駅の看板がちらつく"` or `astrally docs astra --plan route clock`. Put `--json` before `docs` for structured output. The linked Markdown also works without the CLI.
 
 For actual Astrally production, follow `astrally-cg-production` and the applicable specialists. Start with the cast and artwork inventory and preserve the existing approval order, Blender setup choice, source pins, whole-model inspection, motion checks and independent review. A case never substitutes for approved art, an original video, or a review. Keep working notes out of blind review.

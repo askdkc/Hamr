@@ -32,6 +32,12 @@ for tool in clang++ swift metal metallib; do
 done
 if [ "$use_brew" = yes ]; then
     command -v brew >/dev/null || fail "Install Homebrew or use --skip-brew."
+    if command -v codex >/dev/null; then
+        export HOMEBREW_BUNDLE_CASK_SKIP="${HOMEBREW_BUNDLE_CASK_SKIP:-} codex"
+    fi
+    if command -v cargo >/dev/null && command -v rustc >/dev/null; then
+        export HOMEBREW_BUNDLE_BREW_SKIP="${HOMEBREW_BUNDLE_BREW_SKIP:-} rust"
+    fi
     if [ -n "${BLENDER_PATH:-}" ] || command -v blender >/dev/null ||
         [ -d /Applications/Blender.app ] || [ -d "$HOME/Applications/Blender.app" ]; then
         export HOMEBREW_BUNDLE_CASK_SKIP="${HOMEBREW_BUNDLE_CASK_SKIP:-} blender"
@@ -42,7 +48,7 @@ if [ "$use_brew" = yes ]; then
     brew bundle install --file=Brewfile --no-upgrade
     export PATH="$(brew --prefix)/bin:$PATH"
 fi
-for tool in git uv cmake ffmpeg ffprobe; do
+for tool in git uv cmake ffmpeg ffprobe cargo rustc codex; do
     command -v "$tool" >/dev/null || fail "Missing $tool. See Brewfile."
 done
 if [ "$extras" = yes ]; then
@@ -62,6 +68,7 @@ clone_fork() {
 }
 
 mkdir -p build
+clone_fork sculta 5c9532661bc06e1f3b8e408913842601b3bd743a build/sculta
 clone_fork opencv 7de5a69b0bd27b8b76d42f7582691cb972973a05 build/opencv-src
 clone_fork rife-metal 5b57f56b36377d048f13ea1b4ed724a90c03feac build/rife-metal
 
@@ -75,9 +82,14 @@ else
         uv venv --allow-existing --relocatable --python .venv/bin/python .venv
     fi
 fi
-uv pip install --python .venv/bin/python -e '.[mlx,motion]'
+uv pip install --python .venv/bin/python -e '.[mcp,mlx,motion]'
 export PATH="$PWD/.venv/bin:$PATH"
+cargo build --locked --release --manifest-path build/sculta/Cargo.toml \
+    --target-dir build/sculta/target --bin sculta
+install -m 755 build/sculta/target/release/sculta .venv/bin/sculta
 astrally validate examples/minimal.yaml
+python -c 'from astrally.mcp import create_server; from pathlib import Path; create_server(Path.cwd())'
+tools/astrally-codex mcp get astrally
 astrally direct probe
 
 prefix=${OPENCV_PREFIX:-"$HOME/.local/astrally/opencv-metal"}
@@ -111,4 +123,4 @@ if [ "$extras" = yes ]; then
     astrally upscale setup
 fi
 astrally --json check-env --metal
-echo "Setup complete. Run: source .venv/bin/activate"
+echo "Setup complete. From $PWD run ./tools/astrally-codex"

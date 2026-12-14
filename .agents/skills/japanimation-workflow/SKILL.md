@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -38,11 +38,21 @@ gestures. Check the clean acting at normal playback speed before adding blur.
    Require at least 3840×2160 original art for 1080p and 7680×4320 for UHD 4K.
    Increase coverage for larger moves. Reject enlarged roughs and small atlas cells as masters.
 3. Use 24 fps or higher. Draw on ones by default. For directed hybrid timing use
-   `--on 2` or `--on 3` per character. Keep camera and world on ones. Preserve the exposure sheet,
+   `--on 2` or `--on 3` per character. For changes within a move, plan `cadence` and pass
+   [`--timing timing.json`](references/rife.md#混合打ち) per character. Verify every exposure
+   against the sheet, including any inserted ideal. Keep camera and world on ones. Preserve the exposure sheet,
    key drawings, breakdowns, in-betweens, cleanup and finished cels. Check the character layer
    without camera or effects. Correct spacing, facial acting, grip, contact and secondary motion.
    Use the [continuity guide](references/continuity.md) to chart spacing before in-betweening
    and compare each visible track with its intended arc, timing and contacts after cleanup.
+   For a high-fps rig trial, plan `motion` and follow the workflow's `direct motion`
+   example. Start from approved joint-local RGBA layers. Sample at delivery fps,
+   constrain contacts, check bent ink, review suggested breakdowns and inspect every
+   frame before hybrid registration. Count rig output separately from drawings.
+   For hair dynamics, plan `hair motion` and apply [hair coherence](../astrally-hair-coherence/SKILL.md).
+   Check pinned guides with `direct motion --guides-only`, then render the actual layers
+   and compare decoded hair crops with `direct hair-quality` before accepting a revision.
+   For a 24 to 60 fps RIFE trial use `--fps 24 --output-fps 60` and check off-grid ideals.
    For automatic in-betweens or higher-fps trials, follow the [RIFE-Metal pass](references/rife.md).
    After key approval, pick the indispensable shapes (理想形) from the approved character
    art and draw them at the exact poses and frames needed. Pin each registered RGBA cel,
@@ -82,6 +92,12 @@ contact, camera, light or repair techniques. For example, run
 The [techniques](references/techniques.md) link to [production accounts](references/sources.md).
 Keep those observations separate from adaptations. A search hit proposes a method and conveys
 no approval. Apply the project's frame-by-frame rules to historical timing ideas.
+
+When given a production example, trace it with `astrally docs japanimation --source "正解するカド"`
+or a source ID such as `--source s63`. Read the cited observation before choosing a technique.
+Scene matches show where a method could apply. Never attribute the entire plan to the source.
+Use `--plan handoff` for drawing checks, `--plan sequence-light` for lighting across cuts.
+Treat the default tempo, resolution and AI trials as project choices, not studio practices.
 
 Fill a fresh [cut sheet](references/cut.md) with the protected detail, actual frame numbers,
 chosen and omitted methods, layer handoffs and evidence. Check the performance alone, then

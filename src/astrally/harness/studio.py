@@ -154,6 +154,8 @@ def _snapshot(source: Path, world: World, target: Path) -> World:
                 continue
             src = asset.resolve(source.parent)
             ext = "json" if key == "mesh" else ("png" if src.suffix.lower() == ".png" else "jpg")
+            if key == "mesh" and record.geometry == "scene":
+                ext = src.suffix[1:].lower()
             rel = f"assets/{asset.sha256}.{ext}"
             dest = target / rel
             if not dest.exists():
@@ -272,6 +274,7 @@ def _identity():
                 "../scripts/cycles_device.py",
                 "runner.py",
                 "repair.py",
+                "../repair_policy.py",
                 "comparison.py",
                 "motion.py",
                 "score.py",

@@ -352,8 +352,14 @@ The assembly directory includes a copy per subject, camera registrations
 and, for a cast, `model.json.fit/review/fit.json`. Initial fit never grants
 art approval or substitutes for exact fit on the production revision.
 
-Repeat the same command to resume. There is no retry limit. If the search
-stalls, interrupt with Ctrl-C and inspect the residuals. A different locked
+Repeat the same command to resume an interrupted trial. After the baseline and
+three failed repairs of one subject, rebuild once from the registered masks
+and cameras without the seed, previous mesh or residual corrections. Score
+that independent mesh against every original panel. If it also fails, inspect
+`reconstruction.json` in the subject directory and follow the
+[zero-based repair rule](../AGENTS.md#zero-based-repair-after-three-consecutive-misses).
+Keep the best mesh and all evidence. Test a new construction in a separate
+output directory with the same approved artwork and cameras. A different locked
 board or camera setup needs a new output directory. Hidden concavities, poses
 that change between images, dressed versus undressed silhouettes and
 perspective distortion may require additional modeling or registration.
@@ -565,7 +571,8 @@ For each revision:
    means invalid or missing evidence. Resolve the error before continuing.
 4. Repair the [underlying 3D cause](CharacterFidelity.md#each-revision).
    Save r02 in a fresh directory, recapture all views and repeat from step 1.
-   No tolerance, averaging, retry limit or fallback to the closest take.
+   Apply the [three-miss rule](../AGENTS.md#zero-based-repair-after-three-consecutive-misses).
+   Never average errors or accept the closest take.
    If projections contradict each other, record the conflict and keep
    production blocked pending resolution. Never change the locked target.
 5. Exit 0 requires identical decoded RGBA pixels in every cast slot before

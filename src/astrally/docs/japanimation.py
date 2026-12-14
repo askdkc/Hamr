@@ -81,6 +81,44 @@ def normalize(text: str) -> str:
     return unicodedata.normalize("NFKC", text).casefold()
 
 
+def source_matches(folder: Path, query: str) -> Catalog:
+    """Search titles and locators, keeping short IDs and Latin words unambiguous."""
+    term = normalize(query.strip())
+    if not term:
+        raise ValueError("出典の検索語が空です")
+    words = set(re.findall("[a-z0-9-]+", term))
+    hits = {}
+    pattern = rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])" if term.isascii() else re.escape(term)
+    for key, card in read_cards(folder, "sources").items():
+        title = normalize(card["title"] + " " + card["該当箇所"])
+        works = re.findall("『([^』]+)』", title)
+        names = [work.partition("~")[0].strip() for work in works]
+        in_query = any(
+            len(name) >= 3 and (name in words if name.isascii() else name in term) for name in names
+        )
+        if key in words or re.search(pattern, title) or in_query:
+            hits[key] = card
+    return hits
+
+
+def from_source(folder: Path, query: str) -> dict[str, Catalog]:
+    """Reverse direct references only. A matching scene is a candidate, not evidence."""
+    sources = source_matches(folder, query)
+    if not sources:
+        raise ValueError(f"該当する出典がありません　{query}")
+    techniques = read_cards(folder, "techniques")
+    scenes = read_cards(folder, "scenes")
+    methods = {
+        key: card for key, card in techniques.items() if sources.keys() & set(card["出典"].split())
+    }
+    candidates = {}
+    for key, card in scenes.items():
+        matches = [m for m in card["技法"].split() if m in methods]
+        if matches:
+            candidates[key] = {"title": card["title"], "match": " ".join(matches)}
+    return {"sources": sources, "techniques": methods, "scenes": candidates}
+
+
 def search(folder: Path, query: str | None) -> dict[str, Catalog]:
     """Suggest candidates only. Match Japanese cues in context and Latin IDs as words."""
     if query is not None and not query.strip():
@@ -95,13 +133,21 @@ def search(folder: Path, query: str | None) -> dict[str, Catalog]:
             found = []
             for cue in cues:
                 term = normalize(cue)
-                if term in (words if term.isascii() else text):
+                if term.isascii():
+                    matched = term in words
+                elif term[0].isdigit():
+                    matched = re.search(r"(?<![0-9])" + re.escape(term), text) is not None
+                else:
+                    matched = term in text
+                if matched:
                     found.append(cue)
             if not text or found:
                 hits[key] = {"group": card["group"], "title": card["title"]}
                 if found:
                     hits[key]["match"] = " ".join(dict.fromkeys(found))
         results[kind] = hits
+    if len(text.strip()) >= 2 and (sources := source_matches(folder, text)):
+        results["sources"] = sources
     return results
 
 
@@ -132,12 +178,14 @@ def show(args: argparse.Namespace) -> int:
 
     try:
         folder = production_root() / ".agents/skills/japanimation-workflow/references"
-        if args.plan:
+        form = ""
+        if args.source is not None:
+            cards = from_source(folder, args.source)
+        elif args.plan:
             cards = plan(folder, args.plan)
             form = (folder / "cut.md").read_text(encoding="utf-8").partition("\n## ")[0].strip()
         else:
             cards = search(folder, args.search)
-            form = ""
         if args.json:
             payload: dict[str, object] = dict(cards)
             if form:
@@ -156,5 +204,6 @@ def register(commands: argparse._SubParsersAction) -> None:
     parser = commands.add_parser("japanimation", help="Browse anime scenes and techniques")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", help="Find scene cues in a Japanese cut description or ID")
+    mode.add_argument("--source", help="Trace a source ID, title or topic to methods and scenes")
     mode.add_argument("--plan", nargs="+", metavar="ID", help="Combine scene and technique IDs")
     parser.set_defaults(func=show)

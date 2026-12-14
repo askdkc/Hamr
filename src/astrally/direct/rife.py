@@ -12,7 +12,7 @@ import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import accumulate, pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -109,6 +109,33 @@ def _outputs(output: Path, times: list[float]) -> list[Path]:
 
 
 @dataclass(frozen=True)
+class _Interval:
+    # Exact integer ticks, including the fractional offset to the first output sample.
+    span: int
+    stride: int
+    phase: int
+
+    def time(self, offset: int) -> float:
+        return (self.phase + offset * self.stride) / self.span
+
+
+@dataclass(frozen=True)
+class _Clock:
+    source: int
+    output: int
+
+    def frame(self, key: int) -> int:
+        return (key * self.output + self.source - 1) // self.source
+
+    def interval(self, left: int, right: int) -> _Interval:
+        return _Interval(
+            (right - left) * self.output,
+            self.source,
+            self.frame(left) * self.source - left * self.output,
+        )
+
+
+@dataclass(frozen=True)
 class _Pair:
     a: Path
     b: Path
@@ -137,10 +164,10 @@ def _finish_prediction(
 def _generate(
     cmd: list[str],
     pairs: list[_Pair],
-    count: int,
+    interval: _Interval,
     size: tuple[int, int],
     dest: Path,
-    step: int,
+    samples: tuple[int, ...],
     batch: bool,
 ) -> None:
     pixels = size[0] * size[1]
@@ -181,10 +208,11 @@ def _generate(
         if batch:
             # Limit temporary results by total pixels as well as timestep count.
             limit = min(96, max(1, 96_000_000 // (pixels * len(jobs))))
-        if count > 10000:
+        if interval.span > 10000 * interval.stride:
             limit = 1
-        for offset in range(step, count, limit * step):
-            times = [i / count for i in range(offset, min(offset + limit * step, count), step)]
+        for offset in range(0, len(samples), limit):
+            chunk = samples[offset : offset + limit]
+            times = [interval.time(i) for i in chunk]
             if batch:
                 _run(cmd, jobs, times, True)
             else:
@@ -197,7 +225,7 @@ def _generate(
                     _outputs(folder / f"{pair.first}-mask.png", times) if pair.transparent else None
                 )
                 for i, path in enumerate(rgb):
-                    target = dest / f"frame-{pair.first + offset + i * step:06d}.png"
+                    target = dest / f"frame-{pair.first + chunk[i]:06d}.png"
                     mask = masks[i] if masks else None
                     pending.append(
                         pool.submit(_finish_prediction, path, mask, target, size, compression)
@@ -220,20 +248,24 @@ def _mlx_engine(args: argparse.Namespace) -> Interpolator:
 
 
 def _generate_mlx(
-    engine: Interpolator, pair: _Pair, count: int, size: tuple[int, int], dest: Path, step: int
+    engine: Interpolator,
+    pair: _Pair,
+    interval: _Interval,
+    size: tuple[int, int],
+    dest: Path,
+    times: tuple[int, ...],
 ) -> None:
     a, b, first, transparent = pair.a, pair.b, pair.first, pair.transparent
     keys = [_png(path, size) for path in (a, b)]
     masks = None
-    times = range(step, count, step)
     if transparent:
         keys = [im.convert("RGBA") for im in keys]
         masks = engine.frames(
-            keys[0].getchannel("A"), keys[1].getchannel("A"), (i / count for i in times)
+            keys[0].getchannel("A"), keys[1].getchannel("A"), (interval.time(i) for i in times)
         )
         keys = [Image.merge("RGB", im.convert("RGBa").split()[:3]) for im in keys]
     for i, im in zip(
-        times, engine.frames(keys[0], keys[1], (i / count for i in times)), strict=True
+        times, engine.frames(keys[0], keys[1], (interval.time(i) for i in times)), strict=True
     ):
         if masks is not None:
             alpha = next(masks).convert("L")
@@ -295,7 +327,7 @@ class _Key:
 
 
 def _snapshot(
-    sources: dict[int, Path], frames: Path, factor: int, ideals: dict[int, Ideal]
+    sources: dict[int, Path], frames: Path, clock: _Clock, ideals: dict[int, Ideal]
 ) -> tuple[dict[int, _Key], tuple[int, int]]:
     """Copy originals unchanged. Detect holds even if PNG compression or hidden RGB differs."""
     originals = {}
@@ -303,7 +335,7 @@ def _snapshot(
     for number, source in sources.items():
         if source.is_symlink() or not source.is_file():
             raise ValueError(f"Missing or linked artwork: {source}")
-        path = frames / f"frame-{number * factor:06d}.png"
+        path = frames / f"frame-{clock.frame(number):06d}.png"
         shutil.copyfile(source, path)
         im = _png(path, size)
         size = im.size
@@ -327,12 +359,12 @@ def _reuse_pair(
     signature: str,
     frames: Path,
     first: int,
-    count: int,
-    step: int,
+    samples: tuple[int, ...],
 ) -> bool:
     if not previous:
         return False
-    for number in range(first + step, first + count, step):
+    for offset in samples:
+        number = first + offset
         row = rows.get(number, {})
         if row.get("kind") != "rife" or row.get("pair") != signature:
             return False
@@ -344,6 +376,32 @@ def _reuse_pair(
         if sha256(target) != row["sha256"]:
             return False
     return True
+
+
+def _timing(
+    path: Path, keys: list[int], clock: _Clock, cuts: set[int], holds: set[int]
+) -> dict[int, list[int]]:
+    """Validate the sheet against adjacent inputs, including inserted ideal cels."""
+    sheet = read_json(path)
+    intervals = {str(a): b for a, b in pairwise(keys)}
+    if not sheet:
+        raise ValueError("Empty timing sheet")
+    result = {}
+    for key, lengths in sheet.items():
+        if key not in intervals:
+            raise ValueError(f"Timing needs an input key with a following key: {key}")
+        left, right = int(key), intervals[key]
+        if left in holds or right in cuts:
+            raise ValueError(f"Timing conflicts with a hold or cut at {left}–{right}")
+        count = clock.frame(right) - clock.frame(left)
+        if (
+            not isinstance(lengths, list)
+            or any(type(n) is not int or not 1 <= n <= 3 for n in lengths)
+            or sum(lengths) != count
+        ):
+            raise ValueError(f"Timing at {left} requires lengths of 1–3 totaling {count}")
+        result[left] = lengths
+    return result
 
 
 def command(args: argparse.Namespace) -> Data:
@@ -359,14 +417,17 @@ def command(args: argparse.Namespace) -> Data:
     start, end = keys[0], keys[-1] + 1
     edit = read_edit(args.edit, args.project, start, end, include_cast=True) if args.edit else {}
     fps = edit.get("fps", args.fps)
-    factor = args.factor
     step = args.on
     prior = {}
     if args.reuse:
         prior = {row["frame"]: row for row in read_json(args.reuse / "report.json")["frames"]}
-    if type(fps) is not int or not 24 <= fps <= 120 or factor < 1 or fps * factor > 120:
-        raise ValueError("Use 24–120 fps and a positive factor yielding at most 120 fps")
-    if end * factor > 1000000:
+    if type(fps) is not int or not 24 <= fps <= 120:
+        raise ValueError("Use 24–120 input fps")
+    rate = getattr(args, "output_fps", None)
+    clock = _Clock(fps, fps * args.factor if rate is None else rate)
+    if not fps <= clock.output <= 120:
+        raise ValueError("Output fps must be at least the input fps and at most 120")
+    if clock.frame(end) > 1000000:
         raise ValueError("Output frame numbers exceed six digits")
     cuts = set(args.cut + edit.get("cuts", []))
     holds = set(args.hold)
@@ -378,30 +439,51 @@ def command(args: argparse.Namespace) -> Data:
     guide = _character_guide(manifest, args.character, edit.get("castByShot", {}))
     ideals = _add_ideals(args.frames, guide, sources, cuts, holds) if guide else {}
     keys = sorted(sources)
+    sheet = getattr(args, "timing", None)
+    timing_hash = sha256(sheet) if sheet else None
+    timing = _timing(sheet, keys, clock, cuts, holds) if sheet else {}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp).resolve()
         frames = work / "frames"
         frames.mkdir()
-        originals, size = _snapshot(sources, frames, factor, ideals)
+        # A source key between output ticks can be an input without being displayed.
+        inputs = frames
+        if clock.output % fps:
+            inputs = work / "inputs"
+            inputs.mkdir()
+        originals, size = _snapshot(sources, inputs, clock, ideals)
         # Validate every inference pair before starting either backend.
-        held = {keys[-1]}
+        schedule: dict[int, tuple[int, ...]] = {}
         for left, right in pairwise(keys):
-            if (
-                right in cuts
-                or left in holds
-                or (right - left) * factor <= step
-                or originals[left].pixels == originals[right].pixels
+            count = clock.frame(right) - clock.frame(left)
+            if left in timing:
+                samples = tuple(accumulate(timing[left][:-1]))
+                if samples and originals[left].pixels == originals[right].pixels:
+                    raise ValueError(
+                        f"Timing requests motion between identical keys {left}–{right}"
+                    )
+            elif (
+                right in cuts or left in holds or originals[left].pixels == originals[right].pixels
             ):
-                held.add(left)
-            elif guide and left not in ideals and right not in ideals:
+                continue
+            else:
+                # Preserve the first drawing of a shot, explicit ideals and directed
+                # exposures. Otherwise evaluate motion even at fractional key boundaries.
+                pin = left == start or left in cuts or left in ideals or step > 1
+                skip = step if pin or not clock.interval(left, right).phase else 0
+                samples = tuple(range(skip, count, step))
+            if not samples:
+                continue
+            if guide and left not in ideals and right not in ideals:
                 raise ValueError(f"Missing approved ideal for interpolation {left}–{right}")
+            schedule[left] = samples
         records: list[Data] = []
         execution: Data = {}
         signatures = {}
-        misses: dict[int, list[_Pair]] = {}
+        misses: dict[tuple[_Interval, tuple[int, ...]], list[_Pair]] = {}
         generated = reused = 0
-        if len(held) < len(keys):
+        if schedule:
             if mlx:
                 engine = _mlx_engine(args)
                 execution = engine.info.copy()
@@ -412,36 +494,62 @@ def command(args: argparse.Namespace) -> Data:
                 raise ValueError("Pair reuse requires a pinned model. Specify --model")
             begin = perf_counter()
             for left, right in pairwise(keys):
-                if left in held:
+                if left not in schedule:
                     continue
                 a, b = originals[left], originals[right]
-                first, count = left * factor, (right - left) * factor
-                signature = fingerprint(
-                    ["rife/1", engine_id, a.digest, b.digest, first, count, step]
-                )
-                cached = _reuse_pair(args.reuse, prior, signature, frames, first, count, step)
-                signatures[left] = (signature, cached)
-                generated += (count - 1) // step
-                if cached:
-                    reused += (count - 1) // step
+                first, interval = clock.frame(left), clock.interval(left, right)
+                samples = schedule[left]
+                if clock.output % fps:
+                    signature = fingerprint(
+                        [
+                            "rife/2",
+                            engine_id,
+                            a.digest,
+                            b.digest,
+                            first,
+                            interval.span,
+                            interval.stride,
+                            interval.phase,
+                            samples,
+                        ]
+                    )
                 else:
-                    misses.setdefault(count, []).append(
+                    # Preserve the cache identity of existing integer-rate takes.
+                    count = clock.frame(right) - first
+                    signature = fingerprint(
+                        [
+                            "rife/1",
+                            engine_id,
+                            a.digest,
+                            b.digest,
+                            first,
+                            count,
+                            timing.get(left, step),
+                        ]
+                    )
+                cached = _reuse_pair(args.reuse, prior, signature, frames, first, samples)
+                signatures[left] = (signature, cached)
+                generated += len(samples)
+                if cached:
+                    reused += len(samples)
+                else:
+                    misses.setdefault((interval, samples), []).append(
                         _Pair(a.path, b.path, first, a.transparent or b.transparent)
                     )
-            for count, pairs in misses.items():
+            for (interval, samples), pairs in misses.items():
                 if mlx:
                     for pair in pairs:
-                        _generate_mlx(engine, pair, count, size, frames, step)
+                        _generate_mlx(engine, pair, interval, size, frames, samples)
                 else:
                     limit = min(16, max(1, 16000000 // (size[0] * size[1]))) if args.batch else 1
                     for offset in range(0, len(pairs), limit):
                         _generate(
                             cmd,
                             pairs[offset : offset + limit],
-                            count,
+                            interval,
                             size,
                             frames,
-                            step,
+                            samples,
                             args.batch,
                         )
             execution.update(
@@ -450,28 +558,31 @@ def command(args: argparse.Namespace) -> Data:
                 batch=args.batch,
             )
         for left, right in zip(keys, [*keys[1:], end], strict=True):
-            first, count = left * factor, (right - left) * factor
+            first, interval = clock.frame(left), clock.interval(left, right)
             a = originals[left]
-            records.append(dict(frame=first, kind="key", source=left, sha256=a.digest))
-            if left in ideals:
-                records[-1]["ideal"] = ideals[left].model_dump()
-            if count == 1:
-                continue
-            hold = left in held
-            for i in range(1, count):
+            updates = set(schedule.get(left, ()))
+            sample = first
+            for i in range(clock.frame(right) - first):
+                if i == 0 and i not in updates:
+                    if inputs != frames:
+                        shutil.copyfile(a.path, frames / a.path.name)
+                    records.append(dict(frame=first, kind="key", source=left, sha256=a.digest))
+                    if left in ideals:
+                        records[-1]["ideal"] = ideals[left].model_dump()
+                    continue
                 path = frames / f"frame-{first + i:06d}.png"
-                if hold or i % step:
-                    sample = first if hold else first + i - i % step
+                if i not in updates:
                     shutil.copyfile(frames / f"frame-{sample:06d}.png", path)
                     row: Data = dict(kind="hold", source=left, exposure=sample)
                 else:
+                    sample = first + i
                     row = dict(
                         kind="rife",
                         pair=signatures[left][0],
                         reused=signatures[left][1],
                         left=left,
                         right=right,
-                        timestep=i / count,
+                        timestep=interval.time(i),
                         alpha=a.transparent or originals[right].transparent,
                     )
                 records.append(dict(frame=first + i, sha256=sha256(path), **row))
@@ -485,29 +596,37 @@ def command(args: argparse.Namespace) -> Data:
         if guide_hash != (sha256(manifest) if manifest.is_file() else None):
             raise ValueError("Character guide changed during interpolation")
         summary: Data = dict(
-            fps=fps * factor,
-            start=start * factor,
-            endExclusive=end * factor,
-            cuts=[c * factor for c in sorted(cuts)],
+            fps=clock.output,
+            start=clock.frame(start),
+            endExclusive=clock.frame(end),
+            cuts=[clock.frame(c) for c in sorted(cuts)],
             keys=len(keys),
             on=step,
             generated=generated,
             reused=reused,
-            held=len(records) - len(keys) - generated,
+            held=sum(row["kind"] == "hold" for row in records),
+            shown_keys=sum(row["kind"] == "key" for row in records),
             review="pending",
         )
+        if sheet:
+            if sha256(sheet) != timing_hash:
+                raise ValueError("Timing sheet changed during interpolation")
+            summary.update(timing={str(k): v for k, v in timing.items()}, timing_sha256=timing_hash)
         if guide:
             summary.update(
                 character=guide.character,
                 guide_sha256=guide_hash,
                 ideals=len(ideals),
             )
+        if inputs != frames:
+            shutil.rmtree(inputs)
         save(
             work / "report.json",
             dict(
                 **summary,
                 input_fps=fps,
-                factor=factor,
+                input_keys={str(k): originals[k].digest for k in keys},
+                factor=clock.output / fps if clock.output % fps else clock.output // fps,
                 input=str(args.frames.resolve()),
                 size=size,
                 holds=sorted(holds),

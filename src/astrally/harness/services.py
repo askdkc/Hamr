@@ -22,8 +22,8 @@ SERVICES = (
     (
         "geometry",
         "in-world",
-        "world models",
-        "Local pinned mesh packets and editable primitives in SI coordinates",
+        "model; build; world models",
+        "Sculta solids, pinned mesh packets and GLB scenes with PBR, skins and animation",
     ),
     (
         "background",

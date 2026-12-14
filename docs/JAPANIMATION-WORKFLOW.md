@@ -171,6 +171,30 @@ astrally --json docs japanimation --plan band hands beat
 - 過去のコマ打ちや止めの例は間隔と強調点の参考にする。指定したコマ打ち、原画の承認、原動画の比較、立体検証、独立レビューの条件を引き継ぐ。作業票は独立レビューに渡さない。
 - 一つの条件だけを変えた試写を同じ時刻で比べる。初めて破綻が出た層と共有箇所を調べ、保存した修正版を開き直して同じ条件で全範囲を再検査する。
 
+### 制作事例から技法を引く
+
+```sh
+astrally docs japanimation --source "正解するカド"
+astrally --json docs japanimation --source s63
+astrally docs japanimation --plan cadence rife
+```
+
+`--source` は出典番号、資料名や該当箇所の一部で引く。該当する記録、その記録を参照する技法、技法を使う場面の順に返す。
+場面の括弧内（JSON の `match`）は該当した技法ID。技法の「出典」には併用した別資料の番号も残る。
+`--search` でも一致する資料があれば `sources` を追加する。技法を絞ってから `--plan` に渡す。
+
+| 制作資料で確認できること | 呼び出す作業票 | 今回のカットでの確認方法 |
+| --- | --- | --- |
+| [ジブリの作監修正](../.agents/skills/japanimation-workflow/references/sources.md#s03)と[全枚の動画検査](../.agents/skills/japanimation-workflow/references/sources.md#s04) | `--plan handoff` | 修正紙とトレスを重ね、線撮で中割りも含めて表情を追う |
+| [日本アニメーションの紙パラと見当の復元](../.agents/skills/japanimation-workflow/references/sources.md#s55) | `--plan glance line-check` | 仮に顔を重ねて奥の目を確認し、元の見当で首の軌道を再生する |
+| [東映デジタルタイムシートの原画欄と動画欄](../.agents/skills/japanimation-workflow/references/sources.md#s62) | `--plan transfer-sheet` | 空セル、保持、未着を区別し、別セルの切替コマを照合する |
+| [ケイカの人物別の打ち替え](../.agents/skills/japanimation-workflow/references/sources.md#s63)と[『正解するカド』の交互打ちとプレスコ](../.agents/skills/japanimation-workflow/references/sources.md#s64) | `--plan cadence mouth` | [混合打ちの例](../.agents/skills/japanimation-workflow/references/rife.md#混合打ち)で表示元を確認し、台詞と接点を同尺の一定打ちと比較する |
+| [『ONI』での明暗の対比](../.agents/skills/japanimation-workflow/references/sources.md#s65)と[照明の展開](../.agents/skills/japanimation-workflow/references/sources.md#s66) | `--plan sequence-light` | 基準カットと関連カットの影を並べ、意図した転換と不意の明滅を区別する |
+
+「記録」は作品やツール固有の事例。右二列はこのプロジェクトでの応用である。
+特に1/4速、作画寸法、人物とCGの分担、AI補間は今回の制作条件。出典の現場で同じ運用をしたとは限らない。
+原画や音の固定時刻を守り、採らなかった手法と理由も作業票に残す。
+
 ## 1　原画と本編を結び付ける
 
 - 登場人物、マスコット、衣装、持ち物、背景、前景、光源を列挙する。
@@ -240,6 +264,141 @@ astrally --json docs japanimation --plan band hands beat
 
 背景と小道具の動きはCG工程でタイムシートに合わせる。[Blenderのカメラと可動部の制御](MovieWorkflow.md#blender-motion)で生成した制御値は人物の作画枚数に含めない。
 
+### 骨格と分割セルで60fpsの芝居を試す
+
+`astrally docs japanimation --plan motion cel-cg` で作業票を開く。
+動きの速い手足、支持足、なびく髪などは、まず関節の軌道を納品fpsで計算して試す。
+`direct motion` は人物一人、固定した画面座標、1カット専用の試写。分割した透過セルを
+骨ごとに配置し、必要な場所だけ2本の骨で曲げる。骨格で表せない顔の向き、口形、指の交差は、
+そのコマで承認済みの絵に切り替える。隠れた面の絵を推測する処理はない。
+背景、床、道具との接触とカメラはCG側の同じ時刻で照合する。
+
+以下は腕を動かしても指先を同じ場所に置く例。肩が右へ移り、袖口が少し遅れて回る。
+実際のセルに合わせて長さ、支点、画面寸法、ハッシュと承認者を指定する。パスは
+`motion.json` のあるフォルダが基準。ハッシュは `shasum -a 256 *.png` で確認できる。
+
+```json
+{
+  "character": "lead", "size": [1920, 1080],
+  "fps": 60, "start": 0, "endExclusive": 60, "breakdown_px": 2,
+  "x": [{"frame": 0, "value": 640}, {"frame": 36, "value": 820}],
+  "y": 420,
+  "bones": [
+    {
+      "name": "arm", "length": 300,
+      "ik": {"child": "forearm", "x": 1040, "y": 660, "bend": "positive"},
+      "cels": [{"frame": 0, "path": "arm.png", "pivot": [60, 80], "z": 1,
+                "sha256": "<上腕のSHA-256>", "approved_by": "<承認者>"}]
+    },
+    {
+      "name": "forearm", "parent": "arm", "length": 260,
+      "cels": [{"frame": 0, "path": "forearm.png", "pivot": [60, 80], "z": 2,
+                "sha256": "<前腕のSHA-256>", "approved_by": "<承認者>"}]
+    },
+    {
+      "name": "cuff", "parent": "forearm", "length": 78, "angle": 85,
+      "spring": {"hz": 3, "damping": 0.65},
+      "cels": [{"frame": 0, "path": "cuff.png", "pivot": [24, 32], "z": 3,
+                "sha256": "<袖口のSHA-256>", "approved_by": "<承認者>"}]
+    }
+  ]
+}
+```
+
+```sh
+astrally direct motion keys/lead/motion.json takes/lead60
+# 原動画付きなら上のコマンドに --edit cut.json --project . を追加する
+```
+
+- **時刻と軌道**　24〜120fps、通し番号で先頭を含み末尾を含まない。画面左上から右下を正とし、
+  長さはpx、回転は右向きが0度で時計回りが正。`x`、`y`、`angle`、IK目標は定数または昇順のキー列。
+  キー間は3次エルミート曲線。両端と方向転換では速度を0にし、範囲外は端の値を保つ。
+  等速や打点にはキーに `velocity` を毎秒の変化量で指定する。350度から右回りに20度進む時は370度と記す。
+- **親子と接点**　親を先に書く。子は親の先端から始まり、`offset` と角度は親の向きが基準。
+  `ik` は親とその先端の子をまとめて制御する。子の先端が目標に届くように両方の角度を決める。
+  `bend` は子の相対角の符号で `positive` か `negative`。支持中は目標を固定し、踏み出しは目標にキーを打つ。
+  到達不能や始点と目標が重なる場合は、骨の長さや根元、投影を再確認する。
+  この2本には角度やばねを重ねない。`spring` は他の骨の絶対角を追う減衰振動で、60fpsでは毎秒240回計算する。
+  平行移動だけでは揺れない。衝突や布の物理計算は別途必要。
+- **絵と重なり**　8ビット透過RGBAの原画を骨が右向きの状態で描き、骨の根元を画像内の `pivot` に合わせる。
+  絵のある骨は初回をカット先頭に置き、差し替えるコマに同形式の行を追加する。
+  `z` の大きい順に手前、同値なら後の骨が手前。絵を付けない制御用の骨も使える。
+- **連続した袖や毛束**　`astrally[motion]` のOpenCVを使う。上腕から前腕まで一直線に描いた1枚のセルを
+  親に付け、セル行に `"skin": {"child": "forearm", "radius": 80}` を足す。子側で同じ絵を重ねない。
+  肘の左右80pxをメッシュで曲げ、その外側は各骨に固定する。曲げる範囲を画像内に収める。
+  三角形が裏返ったら、透明な余白を詰めて支点を合わせ直すか、別の原画に切り替える。
+
+`report.json` の `frames` に各関節の座標、角度、前後順、元セルの開始コマと接点誤差を記録する。
+`quality.review_frames` は両端と差し替え前後から始め、前後の位置を等速で結んだ場合に
+どこかの関節が `breakdown_px` を超えて外れるコマを順次加えた確認候補。値は線幅と見当で決める。
+`max_contact_error_px` は指定座標と骨の先端の差で、絵の中の指や床の位置は別に調べる。
+`repeated_frames` は直前と同一の出力、`updates_per_second` は先頭と出力の変化を数えた秒あたりの値。
+わずかな画素差も含むため、動作の自然さや手描き枚数の判定には使えない。
+
+人物だけで全コマを検査してから、同じ範囲とfpsの `hybrid.json` で `take` に `takes/lead60` を指定する。
+合成後にも床・道具と接点を追い、問題のある動作は原画や軌道に戻す。試写結果は `review: pending` のまま残す。
+
+### Hair dynamics
+
+`astrally docs japanimation --plan hair motion` で作業票を開く。
+[毛束の検査と修正](../.agents/skills/astrally-hair-coherence/SKILL.md)に従い、
+顔の芝居を残したまま、揺らす束だけを透過セルに分ける。下絵に同じ束を残さず、
+隠れていた部分も承認を受ける。元の髪を含む全身画像を重ねると二重に見える。
+
+次の例は `motion.json` の最上位に足す項目。頭の骨を `head` とし、80×16pxの
+毛束セルに輪郭、影、ハイライトを一緒に描いた場合を示す。実際の絵に合わせて数値を決める。
+
+```json
+{
+  "hair": [{
+    "id": "right", "bone": "head", "offset": [12, -5], "z": 3,
+    "path": "right.png", "sha256": "<セルのSHA-256>", "approved_by": "<承認者>",
+    "guide": [[0,8],[20,8],[40,8],[60,8],[80,8]], "half_widths": [8,8,8,8,8],
+    "wind_y": [{"frame": 0, "value": 0}, {"frame": 30, "value": -1200}],
+    "gravity": 100, "stiffness": 380, "damping": 9, "min_motion_px": 1,
+    "avoid": [{"bone": "head", "center": [-8, 4], "radius": 8}]
+  }]
+}
+```
+
+- `guide` はセル左上を原点とした根元から毛先への3〜128点。曲線でもよい。
+  各点の法線方向に `half_widths` の幅を両側に取り、絵全体を覆う。
+  先頭の点を骨の**始点**から骨の向きに沿って `offset` だけ移した場所に固定する。
+  遊び毛の `parent` には先に書いた主束のIDを指定。同じ骨と点数で、根元を別に固定し、
+  主束の各点の変位を追う。`z` が同じなら骨のセル、毛束の記載順に重ねる。
+- `wind_x`、`wind_y` は画面上の加速度（px/s²）の定数またはキー列。
+  `gravity` は下向きの定数。ゼロから試し、風を加える。復元力は `stiffness`、
+  余振りは `damping` で調整。伸びと曲げの柔らかさは `stretch_compliance`（初期値1e-8）と
+  `bend_compliance`（0.001）で決める。60fpsでは毎秒240回、各8反復でXPBD制約を解く。
+  先頭の姿勢で約0.25秒慣らす。風や頭の動きが変わる箇所では毛先の遅れも確認する。
+- `avoid` は骨の始点を基準にした顔や耳などの円形の侵入禁止領域。
+  各点を円の外へ戻し、出力時に点の間も調べる。指定のない領域や束同士の接触、
+  奥行き、ねじれは検査できない。前後が入れ替わる芝居は原画を追加するか3DCGで扱う。
+
+```sh
+astrally direct motion keys/lead/motion.json takes/guides --guides-only
+astrally direct motion keys/lead/motion.json takes/lead-hair
+astrally direct hair-quality Nagi60.mp4 --roi 800 144 428 360 --fps 60 --frames 120
+astrally direct hair-quality revised.mp4 --baseline Nagi60.mp4 --roi 800 144 428 360 --fps 60 --frames 120
+```
+
+原動画がある場合は両方の `motion` に同じ `--edit` と `--project` を渡す。
+`--guides-only` は素材ハッシュと幾何を検査し、座標と集計だけを保存する。
+通常の試写と動画検査には `astrally[motion]` が必要。通常の試写ではセルの被覆も調べる。
+`report.json` の `frames[].hair` と `quality.hair.clumps` で束ごとに確認する。
+弧長の相対誤差が95パーセンタイルで1%超、最大で3%超、メッシュの反転、貫通、
+頭に対する毛先の初期位置からの最大変位が `min_motion_px` 未満の場合は試写を中止する。
+意図した動きに合わせて下限を指定する。省略時は0。描いた毛根のずれは別途1px以内を目安に調べる。
+
+`hair-quality` は1カットの動画を全コマ復号する。`--roi` は左上のx、y、幅、高さ。
+同じ時刻、構図、範囲で比較する。双方向の移動量のずれが1pxを超える点と画面外の点を除き、
+移動補正後の輝度差の絶対値を平均する。`worst_frame` は最も差が大きい組の後のコマ。
+Nagi60では右の毛束のほかに頭頂と毛先も別々に調べ、44〜55コマと全区間を確認する。
+基準から30%以上の誤差低減を目安とする。移動量や細部の指標が5%超減った場合、
+有効面積が70%未満になった場合や同じ画が続く場合は `repairs` を確認する。
+背景や圧縮ノイズも数値に影響する。顔の演技、束の入れ替わりや融合、線の精細さは
+原画と保存画像を見比べ、通常速度でも確認する。数値だけで採用を決めない。
+
 ### RIFE-Metal で原画間の中割りを試す
 
 原画が決まったら、人物別に[理想形の指定と実行手順](../.agents/skills/japanimation-workflow/references/rife.md)を使う。
@@ -262,6 +421,24 @@ astrally direct inbetween keys takes/rife48 --character lead --fps 24 --factor 2
 生成した連番は候補として扱い、合成前に全コマを理想形と前後の原画に照らして検査する。
 顔つき、指、線、色、接触が一枚でも崩れたら、該当コマを描き直す。承認した理想形を追加して前後を再生成し、
 人物単体で再確認してから合成に進む。手描き枚数と補間枚数を分けて記録する。
+
+### 24fpsの原画を60fpsで試写する
+
+```sh
+astrally direct inbetween keys takes/rife60 --character lead --fps 24 --output-fps 60 --batch
+```
+
+`--output-fps` は入力fps以上120以下の整数で、`--factor` とどちらか一方を使う。
+出力番号 n の時刻は入力の n × 24 / 60 コマ。例えば連続した原画0・1・2の間で、
+出力1・2は0→1の40%・80%、出力3・4は1→2の20%・60%を使う。
+入力区間 [0,24) は出力 [0,60)。開始、終了、カット、止めは通し番号を変換して切り上げる。
+最終原画は区間末まで保持する。出力時刻の間にある通常の原画は補間の入力だけになることがある。
+先頭、カット頭、理想形、指定のコマ打ちやタイムシートで固定した絵は、元の時刻以降の最初の出力に原画を残す。
+例えば43コマ目の理想形は107.5相当なので108に置く。その後の補間率は元の時刻を基準に計算する。
+
+`keys` は入力枚数、`shown_keys` はそのまま出した原画の枚数。
+`shown_keys + generated + held` が出力枚数になる。カット、配役、音付き編集を照合し、
+合成は同じ納品fpsの編集表とCGで行う。入力fpsの原動画を固定した別レートの試写をそのまま本編集へ流用しない。
 
 ### コマ間の動きと形を調べる
 

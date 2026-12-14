@@ -37,6 +37,8 @@ def test_agent_receives_every_skill_and_production_prompts() -> None:
     assert credo in context["soul"]
     assert json.dumps(context).count(credo) == 1
     assert "Keep the production credo internal" in context["instructions"]
+    assert "On the third consecutive miss" in context["instructions"]
+    assert "history-free subagent" in context["instructions"]
     for guide in (
         context["instructions"],
         context["skills"]["astrally-cg-production"],

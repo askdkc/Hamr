@@ -1,0 +1,262 @@
+"""Local, read-only Astrally tools for an MCP client over stdio."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import Field, ValidationError
+
+from astrally.docs import astra
+from astrally.docs.production import PROMPTS, agent_context, production_root, skill_paths
+
+
+def compact(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def local(root: Path, name: str) -> Path:
+    path = root / name
+    if Path(name).is_absolute() or ".." in Path(name).parts or path.resolve() != path:
+        raise ValueError("Use a relative, unlinked path under the project root")
+    if not path.is_file():
+        raise ValueError(f"Missing project file: {name}")
+    return path
+
+
+def workflow_lookup(path: Path):
+    """Bound the memo to this session. Never cache project files or validation results."""
+    cards = {}
+
+    @lru_cache(maxsize=64)
+    def ranked(brief: str):
+        return astra.search(cards, brief)
+
+    revision = None
+
+    def lookup(brief: str, ids: list[str] | None, full: bool):
+        nonlocal cards, revision
+        info = path.stat()
+        stamp = (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        if stamp != revision:
+            cards = astra.read_cards(path)
+            ranked.cache_clear()
+            revision = stamp
+        if ids:
+            selected = astra.select(cards, ids)
+        else:
+            matches = ranked(brief)
+            if not matches:
+                return {"matches": [], "available": list(cards)}
+            selected = astra.select(cards, list(matches)[:2])
+        if full:
+            return selected
+        return {
+            key: {field: card[field] for field in ("title", "build", "check", "repair")}
+            for key, card in selected.items()
+        }
+
+    return lookup
+
+
+def check_file(path: Path) -> dict:
+    from astrally.core.spec import Spec
+    from astrally.creation import Creation, plan
+    from astrally.harness.contracts import World
+    from astrally.harness.runner import _art
+    from astrally.movie.project import read_json
+    from astrally.production import board
+
+    if path.suffix.lower() in (".yml", ".yaml"):
+        Spec.from_yaml(path)
+        return {"kind": "character"}
+    if path.suffix.lower() != ".json":
+        raise ValueError("Expected a YAML character or JSON production document")
+    data = read_json(path)
+    version = data.get("version")
+    if version == "astrally.creation/1":
+        return {"kind": "routing", **plan(Creation.model_validate(data))}
+    if version == "astrally.world/1":
+        world = World.model_validate(data)
+        pins = [
+            world.original_video,
+            *(m.mesh for m in world.models.values()),
+            *(m.albedo for m in world.materials.values()),
+        ]
+        for asset in pins:
+            if asset:
+                asset.resolve(path.parent)
+        return {
+            "kind": "world",
+            "fps": world.fps,
+            "frames": world.timeline()[-1][1].end,
+            "shots": len(world.shots),
+            "original_video": world.original_video is not None,
+            **_art(path, world, technical=True, approval=None),
+        }
+    if "digest" in data and "board" in data:
+        lock = board.checked(path)
+        design = lock.board
+        digest = lock.digest
+    elif version in ("astrally.image-board/2", "astrally.image-board/3"):
+        schema = board.TurnaroundBoard if version.endswith("/3") else board.Board
+        design = schema.model_validate(data)
+        design.check(path.parent)
+        digest = None
+    else:
+        raise ValueError("Expected a world, creation plan, image board or board lock")
+    return {
+        "kind": design.version,
+        "board_sha256": digest,
+        "panels": len(design.panels),
+        "shots": [p.id for p in design.panels if p.role == "shot"],
+        "cast": list(design.cast) if isinstance(design, board.Board) else None,
+        "art_approved": False,
+    }
+
+
+def check_files(root: Path, files: list[str]) -> dict:
+    from yaml import YAMLError
+
+    from astrally.core.errors import HamrError
+
+    results = []
+    for name in files:
+        try:
+            result = check_file(local(root, name))
+        except ValidationError as exc:
+            errors = exc.errors(include_input=False, include_url=False)
+            result = {
+                "error": [[".".join(map(str, e["loc"])), e["msg"][:240]] for e in errors[:5]],
+                "error_count": len(errors),
+            }
+        except (OSError, ValueError, HamrError, YAMLError, TypeError, AttributeError) as exc:
+            result = {"error": str(exc)[:600]}
+        results.append({"file": name, **result})
+    return {"valid": all("error" not in row for row in results), "results": results}
+
+
+def fit_summary(root: Path, lock: str, source: str) -> dict:
+    from astrally.production import board, fit
+
+    pin = local(root, lock)
+    revision = local(root, source)
+    state = board.checked(pin)
+    folder = revision.with_name(revision.name + ".fit")
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("Expected an unlinked SOURCE.fit directory")
+    if isinstance(state.board, board.Board):
+        for sheets in state.board.cast.values():
+            for key in sheets.model_dump().values():
+                capture = folder / f"{key}.png"
+                if capture.is_symlink() or not capture.is_file():
+                    raise ValueError(f"Linked or missing capture: {key}")
+    report = fit._report(state, pin.parent, revision, device="cpu")
+    rows = report["panels"]
+    quality = report.get("quality")
+    return {
+        "board_sha256": report["board_sha256"],
+        "source_sha256": report["source_sha256"],
+        "panels": len(rows),
+        "initial_fit": report["initial_fit"],
+        "exact": report["exact"],
+        "different_pixels": {
+            key: row["different_pixels"] for key, row in rows.items() if row["different_pixels"]
+        },
+        "weakest_bounds": rows[report["initial_fit"]["weakest"]]["bounds"],
+        "quality": {k: quality[k] for k in ("passed", "failed", "unmeasured", "blockers")}
+        if quality
+        else None,
+        "art_approved": False,
+    }
+
+
+def create_server(root: Path):
+    from mcp.server.fastmcp import FastMCP
+    from mcp.types import ToolAnnotations
+
+    root = root.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Expected a project directory")
+    server = FastMCP(
+        "astrally",
+        instructions=(
+            "Read the full astrally://agent/context once at production start or use "
+            "astrally agent context. Keep it out of blind review. Inventory cast and artwork "
+            "first. Tools are diagnostics only. Maintain source pins and all approval gates."
+        ),
+        log_level="WARNING",
+    )
+    readonly = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+    guides = production_root()
+    lookup = workflow_lookup(guides / ".agents/skills/astra-workflows/references/workflows.md")
+
+    @server.resource("astrally://agent/context", mime_type="application/json")
+    def context() -> str:
+        """Complete production handoff for Astra only."""
+        return compact(agent_context())
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_plan(
+        brief: Annotated[str, Field(max_length=4096)] = "",
+        ids: Annotated[list[str], Field(max_length=2)] | None = None,
+        full: bool = False,
+    ) -> str:
+        """Search an English/Japanese brief or select 1–2 workflow IDs. Full includes sources."""
+        return compact(lookup(brief, ids, full))
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_guide(name: str = "") -> str:
+        """List guide names or read one named skill, prompt, instructions or soul."""
+        paths = skill_paths(guides)
+        paths.update({key: guides / "docs" / file for key, file in PROMPTS.items()})
+        paths.update(instructions=guides / "AGENTS.md", soul=guides / "SOUL.md")
+        if not name:
+            return compact(list(paths))
+        if name not in paths or paths[name].resolve() != paths[name]:
+            raise ValueError("Unknown or linked guide. Omit name to list guides.")
+        return paths[name].read_text(encoding="utf-8")
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_check(files: Annotated[list[str], Field(min_length=1, max_length=16)]) -> str:
+        """Check relative character YAML, world/board/lock JSON or plan create-3d routing."""
+        return compact(check_files(root, files))
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_shot(lock: str, shot: str) -> str:
+        """Recheck a board lock and return its shot handoff without repeated agent context."""
+        from astrally.production.board import _target
+
+        return compact(_target(local(root, lock), shot))
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_fit(lock: str, source: str) -> str:
+        """Recompute CPU fit across SOURCE.fit captures. No receipt or approval is written."""
+        return compact(fit_summary(root, lock, source))
+
+    return server
+
+
+def serve(args: argparse.Namespace) -> int:
+    try:
+        server = create_server(args.root)
+    except ModuleNotFoundError as exc:
+        if exc.name != "mcp":
+            raise
+        print("Install Astrally's MCP extra: pip install -e '.[mcp]'", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as exc:
+        print(f"astrally mcp: {exc}", file=sys.stderr)
+        return 2
+    server.run(transport="stdio")
+    return 0
+
+
+def register(commands: argparse._SubParsersAction) -> None:
+    parser = commands.add_parser("mcp", help="Serve read-only Astra tools over stdio")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="Project directory")
+    parser.set_defaults(func=serve)

@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints
 
 from astrally.movie.project import Record, Sha, fingerprint, read_json, sha256
+from astrally.repair_policy import RECONSTRUCTION_REQUIRED, REPAIR_MISSES, reconstruction_brief
 
 from . import design
 from .inspect import assess, progress
@@ -143,6 +144,12 @@ def history(root: Path, expected: str | None = None) -> tuple[Data, list[Data]]:
     return brief, entries
 
 
+def _needs_reconstruction(entries: list[Data]) -> bool:
+    # The initial build establishes the baseline. Count only measured repairs.
+    window = entries[-(REPAIR_MISSES + 1) :]
+    return len(window) > REPAIR_MISSES and all(e["report"]["failed"] for e in window)
+
+
 def stop(brief: Data, entries: list[Data]) -> str | None:
     if not entries:
         return None
@@ -155,6 +162,8 @@ def stop(brief: Data, entries: list[Data]) -> str | None:
             return "regression"
     if report["failed"] and len(entries) >= brief["limits"]["max_rounds"]:
         return "budget_exhausted"
+    if _needs_reconstruction(entries):
+        return RECONSTRUCTION_REQUIRED
     return None
 
 
@@ -180,6 +189,13 @@ def state(root: Path, expected: str | None = None) -> Data:
         art="pending",
         motion="pending",
     )
+    if _needs_reconstruction(entries):
+        result["reconstruction"] = reconstruction_brief(
+            "Meet every frozen technical check without tuning to the holdouts.",
+            limits=brief["limits"],
+            failed=failed,
+            fit_loss=result["diagnostic_loss"],
+        )
     film = root / (latest + "-film")
     review_path = root / (latest + "-review.json")
     if film.exists() or film.with_suffix(".pin").exists() or review_path.exists():

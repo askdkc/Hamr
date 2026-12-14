@@ -9,6 +9,47 @@ asset, shot and revision. Inspect the actual result yourself. When one defect
 appears, check the whole model. Before declaring completion, show what you
 verified on the saved revision and resolve every open finding.
 
+## Zero-based repair after three consecutive misses
+
+For code and production, fix the user's observable acceptance criteria before
+editing. Track each issue across handoffs by revision, check and evidence.
+Count one miss per distinct verified repair that still fails, even with partial
+progress or a repeated user finding. Exclude the baseline, duplicate checks
+and interrupted trials. Clear the streak only on a verified pass for that issue.
+
+On the third consecutive miss, stop that strategy before another edit.
+Use a fresh session or history-free subagent for independent design. Supply
+only current requirements, necessary interfaces, safety and compatibility
+constraints, reproducible inputs, measurements and expected results. Keep
+failed plans, guesses and implementation history in a separate audit record.
+If isolation is unavailable, disclose it and work from a facts-only brief.
+
+Derive a design from requirements before consulting the old implementation.
+Compare a targeted fix, a reconstruction of the affected part and a distinct
+alternative. Never repeat an equivalent failure without new causal evidence.
+Test viable options against the same checks or matched renders, protect user
+changes and prior passes, and integrate the simplest verified solution.
+Report before/after evidence, discarded assumptions and unresolved gaps.
+Keep unmet work open. Never weaken a check or treat a reset as approval.
+
+## 3D creation workflow
+
+After artwork approval, use [component routing](.agents/skills/astrally-3d-engine-routing/SKILL.md)
+and the [3D creation workflow](docs/3D-CREATION-WORKFLOW.md).
+Plan each component with `astrally create-3d parts.json --plan`. Keep reviewed
+characters, deforming surfaces, rigs and shot work in Blender. Stage measured
+solids together with `astrally --json create-3d parts.json -o stage-01.blend`.
+Inspect the reopened revision and complete all production reviews.
+
+## Sculta modeling
+
+Use Sculta by default for procedural solids and assemblies. Author a local
+`.sculta` file and run `astrally model part.sculta -o part.glb`. Keep a
+rigged or animated scene in GLB or Blender format. Supply a compatible
+`--transfer` GLB for bind-geometry revisions. See [Sculta](docs/Sculta.md)
+for material maps, asset transfer and validation. Preserve the artwork,
+fit and review requirements for production.
+
 ## Before the first Blender run
 
 Honor an existing setup or a prior answer in the handoff or
@@ -123,10 +164,10 @@ receipt to a new revision.
 
 If **any frame is below 95%** or visual inspection fails, immediately rebuild the
 responsible layer yourself, save a new revision, recapture and recheck the whole
-step. Continue without a retry limit or waiting for another user prompt. Change
-the construction method if progress stalls. Keep all attempts. A failed CLI
-check starts this repair loop. It never completes the step. Resume an interrupted
-loop before advancing. Keep the stricter character and independent review gates.
+step. Continue autonomously under the three-miss rule above. Preserve all
+attempts. On a [blocked search](docs/WorldHarness.md#keep-progress-across-long-repairs),
+reconstruct the affected layer before resuming. Keep the stricter character
+and independent review gates.
 
 ## Mandatory character reconstruction loop
 
@@ -159,10 +200,9 @@ panels pass simultaneously. Reopen the initial stage if any panel regresses.
 
 For final matching, if even one pixel differs in any
 RGBA channel, repair the responsible 3D layer, reopen a fresh revision,
-rerender **every** view and repeat without a retry limit. Never average
+rerender **every** view and apply the three-miss rule above. Never average
 errors, relax the target, trace over the render or use art to fill holes.
-Change the construction method if progress stalls. A blocker or interrupted
-run leaves the character unfinished. Preserve evidence and resume the loop.
+A blocker or interrupted run leaves the character unfinished. Preserve evidence.
 Do not advance to animation, final rendering or delivery until all views
 match and independent visual and geometry checks pass.
 

@@ -178,6 +178,36 @@ def _art(spec, world, technical, approval):
     }
 
 
+def _scene_input(source, pin):
+    """Compile only pinned source. Never read implicit companion files in a world."""
+    import hashlib
+
+    from astrally import sculta
+    from astrally.export.scene_transfer import Glb
+
+    if source.stat().st_size > 128 * 1024 * 1024:
+        raise ValueError("scene exceeds 128 MiB")
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise ValueError("scene changed after pin verification")
+    if source.suffix.lower() == ".sculta":
+        program = sculta.executable()
+        if not program:
+            raise ValueError("Install sculta or set ASTRALLY_SCULTA")
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scene.glb"
+            sculta.evaluate(program, raw, path)
+            if path.stat().st_size > 128 * 1024 * 1024:
+                raise ValueError("compiled scene exceeds 128 MiB")
+            raw = path.read_bytes()
+    doc = Glb(raw).doc
+    if doc.get("cameras") or "KHR_lights_punctual" in doc.get("extensionsUsed", []):
+        raise ValueError("World scenes supply their own cameras and lights")
+    if len(doc.get("scenes", [])) != 1:
+        raise ValueError("Expected a single GLB scene")
+    return hashlib.sha256(raw).hexdigest(), raw
+
+
 def plan(spec, technical, approval, resolve_runtime=runtime):
     world = World.model_validate(read_json(spec))
     if world.original_video:
@@ -185,7 +215,7 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
     art = _art(spec, world, technical, approval)
     renderer, tools = resolve_runtime()
     material_rows, models, assets = {}, {}, {}
-    mat_keys, model_keys = {}, {}
+    mat_keys, model_keys, scenes = {}, {}, {}
     optics = code(
         HERE / "blender_world.py",
         HERE.parent / "scripts" / "cycles_device.py",
@@ -205,7 +235,24 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
         material_rows[n] = data
     for n, m in world.models.items():
         data = m.model_dump()
-        if m.mesh:
+        # Preserve authored UV layouts and sheet deformation. The actual
+        # generated topology participates in the model and shot cache keys.
+        mat = world.materials.get(m.material)
+        if m.geometry in {"box", "sphere"} and mat and not (mat.albedo or mat.catalog):
+            from astrally.sculta import primitive
+
+            solid = primitive(m.geometry)
+            if solid is not None:
+                data["sculta"] = solid
+        if m.geometry == "scene":
+            src = m.mesh.resolve(spec.parent)
+            if m.mesh.sha256 not in scenes:
+                digest, payload = _scene_input(src, m.mesh.sha256)
+                scenes[m.mesh.sha256] = digest
+                assets[digest] = (payload, "glb")
+            data["mesh"] = scenes[m.mesh.sha256]
+            data["source_sha256"] = m.mesh.sha256
+        elif m.mesh:
             src = m.mesh.resolve(spec.parent)
             _mesh(src)
             assets[m.mesh.sha256] = (src, "json")
@@ -216,7 +263,7 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
                 raise ValueError(f"{n}: reconstructed surface requires a plain material")
             if mat.albedo and "uv" not in packet:
                 raise ValueError(f"{n}: image-textured custom mesh needs explicit UVs")
-        model_keys[n] = fingerprint(["model/1", data, mat_keys[m.material]])
+        model_keys[n] = fingerprint(["model/1", data, mat_keys.get(m.material)])
         models[n] = data
     light = {n: lamp.model_dump() for n, lamp in world.lights.items()}
     wind = world.wind.model_dump() if world.wind else None
@@ -457,7 +504,10 @@ def _worker(renderer, temp, world, scene, build, jobs, assets, log):
     (temp / "inputs").mkdir()
     for key, (src, suffix) in assets.items():
         dest = temp / "inputs" / (key + "." + suffix)
-        shutil.copyfile(src, dest)
+        if isinstance(src, bytes):
+            dest.write_bytes(src)
+        else:
+            shutil.copyfile(src, dest)
         if sha256(dest) != key:
             raise ValueError("input changed while creating the execution snapshot")
         paths[key] = str(dest)

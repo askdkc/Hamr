@@ -121,3 +121,65 @@ def test_language_variants(query: str, scene: str, technique: str | None) -> Non
     assert scene in result["scenes"]
     if technique:
         assert technique in result["techniques"]
+
+
+@pytest.mark.parametrize(
+    ("query", "scene", "method", "source"),
+    [
+        ("作監修を原画トレスに反映する", "handoff", "line-check", "s03"),
+        ("動検で線撮を確認", "handoff", "line-check", "s04"),
+        ("紙パラで顔の形を追う", "handoff", "line-check", "s55"),
+        ("空セルの転記", "handoff", "transfer-sheet", "s62"),
+        ("２コマから１コマに打ち替える", "cadence", "mixed-exposure", "s63"),
+        ("プレスコに口パクを合わせる", "whisper", "mouth", "s64"),
+        ("カラースクリプトで明暗を設計", "sequence-light", "color-script", "s65"),
+        ("キーショットの影のつながり", "sequence-light", "key-lighting", "s66"),
+    ],
+)
+def test_production_cue_to_sheet_and_evidence(query, scene, method, source):
+    hits = search(FOLDER, query)
+    assert scene in hits["scenes"] and method in hits["techniques"]
+    sheet = plan(FOLDER, [scene])
+    assert source in sheet["techniques"][method]["出典"].split()
+    assert sheet["sources"][source]["該当箇所"]
+
+
+def test_reverse_lookup_only_follows_direct_citations():
+    from astrally.docs.japanimation import from_source
+
+    catalog = plan(FOLDER, list(read_cards(FOLDER, "scenes")))
+    for source, account in catalog["sources"].items():
+        result = from_source(FOLDER, source)
+        assert result["sources"] == {source: account}
+        methods = {k for k, v in catalog["techniques"].items() if source in v["出典"].split()}
+        assert methods == result["techniques"].keys()
+        assert result["scenes"]
+        for key, scene in catalog["scenes"].items():
+            hits = methods.intersection(scene["技法"].split())
+            assert hits == set(result["scenes"].get(key, {}).get("match", "").split())
+
+
+def test_work_title_and_source_id_cli():
+    result = cli("--source", "正解するカド")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert list(data["sources"]) == ["s64"]
+    assert "交互" in data["sources"]["s64"]["記録"]
+    assert data["scenes"]["cadence"]["match"] == "mixed-exposure"
+    assert "spacing" not in data["techniques"] and "template" not in data
+    assert "s29" in search(FOLDER, "すずめの戸締まりの雨")["sources"]
+    assert "s63" in search(FOLDER, "Ｓ６３")["sources"]
+    assert "sources" not in search(FOLDER, "s6")
+    assert "s65" not in search(FOLDER, "on").get("sources", {})
+    assert search(FOLDER, "ONIのカラースクリプト")["sources"].keys() == {"s65", "s66"}
+    assert "cadence" not in search(FOLDER, "12コマで振り向く")["scenes"]
+    assert "mixed-exposure" not in search(FOLDER, "２３コマ目")["techniques"]
+    bad = cli("--source", "s999")
+    assert bad.returncode == 2 and bad.stdout == ""
+    assert "s999" in json.loads(bad.stderr)["error"]
+
+
+def test_paper_flipping_does_not_route_to_shadows():
+    for text in ("紙パラ", "パララックス", "パラメトリック"):
+        assert "double" not in search(FOLDER, text)["scenes"]
+    assert "double" in search(FOLDER, "パラ掛け")["scenes"]

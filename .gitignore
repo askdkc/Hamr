@@ -47,3 +47,5 @@ transcripts/
 sessions/
 saves/
 *.log
+
+.DS_Store

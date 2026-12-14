@@ -77,6 +77,11 @@ def test_shared_volume(tmp_path, monkeypatch, ring):
     assert min(part["scores"].values()) >= 0.90
     assert not result["art_approved"]
     assert part["revisions"] > 1
+    if ring:
+        assert part["revisions"] == 5
+        fresh = read_json(args[2] / "part/r000004/report.json")
+        assert fresh["method"] == "independent volume 96"
+        assert fresh["previous"] is None and fresh["accepted"]
     path = Path(part["mesh"])
     runner._mesh(path)
     mesh = read_json(path)
@@ -92,6 +97,28 @@ def test_shared_volume(tmp_path, monkeypatch, ring):
     path.write_text("{}")
     with pytest.raises(ValueError, match="checkpoint"):
         reconstruct.reconstruct(*args)
+
+
+def test_failed_independent_volume_stays_blocked_on_resume(tmp_path, monkeypatch):
+    args = fixture(tmp_path)
+    folder = args[2] / "part"
+    calls = []
+
+    def rebuild(views, masks, center, span):
+        calls.append(1)
+        return reconstruct.fuse(views, masks, center, span, 20, {}), "independent test"
+
+    monkeypatch.setattr(reconstruct, "_rebuild", rebuild)
+    for _ in range(2):
+        with pytest.raises(ValueError, match="reconstruction_required"):
+            reconstruct.reconstruct(*args)
+    assert calls == [1]
+    state = read_json(folder / "state.json")
+    assert state["iteration"] == 5 and state["best"] == "r000003"
+    brief = read_json(folder / "reconstruction.json")
+    assert brief["facts"]["scores"] == state["scores"]
+    assert brief["facts"]["required_score_per_panel"] == 0.9
+    assert "mesh" not in brief["facts"] and "method" not in brief["facts"]
 
 
 def test_depth_registration_and_no_regression(tmp_path):

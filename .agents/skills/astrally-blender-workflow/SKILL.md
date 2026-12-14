@@ -5,7 +5,10 @@ description: Astrally の Blender 制作工程。MakeHuman の体型設計、Tri
 
 # Astrally の Blender 制作工程
 
-[原画の承認と照合](../../../AGENTS.md)を先に済ませる。下の工程は対象に合わせて選ぶ。
+[原画の承認と照合](../../../AGENTS.md)を先に済ませる。
+[部品ごとの担当](../astrally-3d-engine-routing/SKILL.md)を決め、寸法で定義できる部品は
+[3D creation workflow](../../../docs/3D-CREATION-WORKFLOW.md) でマスターの作業用コピーに配置する。
+下の工程は対象に合わせて選ぶ。
 例えば静止した小道具には形状検査と必要な表面処理を使う。キャラクターでは体型、表情、関節の変形を保護する。
 [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) は同梱済み。
 [blender-core](../blender-core/SKILL.md) から工程に合う専門スキルを選び、複数工程の引き継ぎには

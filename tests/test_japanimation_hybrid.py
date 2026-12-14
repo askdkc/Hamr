@@ -260,3 +260,36 @@ def test_svg_and_3d_design_handoff():
     assert "svg-3d-design" in search(folder, "SVGの題字と立体小物")["scenes"]
     cards = plan(folder, ["svg-3d-design", "cel-cg", "rife"])
     assert {"design", "guide", "book", "register"} <= cards["techniques"].keys()
+
+
+def test_native_rig_take_registers_in_hybrid(tmp_path):
+    from astrally.direct import motion
+
+    recipe = fixture(tmp_path)
+    guide = read_json(tmp_path / "keys/character.json")
+    cel = dict(guide["ideals"][0], pivot=[3, 3], z=0)
+    del cel["protect"]
+    path = tmp_path / "keys/motion.json"
+    write(
+        path,
+        dict(
+            character="lead",
+            fps=24,
+            start=10,
+            endExclusive=13,
+            size=[6, 6],
+            x=3,
+            y=3,
+            breakdown_px=1,
+            bones=[dict(name="arm", length=2, cels=[cel])],
+        ),
+    )
+    motion.command(args("motion", path, tmp_path / "rig"))
+    comp = read_json(recipe)
+    comp["characters"]["lead"]["take"] = "rig"
+    write(recipe, comp)
+    result = hybrid.command(args("hybrid", recipe, tmp_path / "output"))
+    assert result["frames"] == 3
+    with Image.open(tmp_path / "output/frames/frame-000010.png") as image:
+        assert image.getpixel((2, 4)) == (255, 10, 0)
+        assert image.getpixel((5, 4)) == (0, 30, 10)

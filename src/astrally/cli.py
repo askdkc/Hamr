@@ -45,6 +45,11 @@ def _a11y_from_args(args: argparse.Namespace) -> CLIOptions:
 
 def cmd_build(args: argparse.Namespace) -> int:
     """Build a character from a spec file or preset."""
+    if args.spec and Path(args.spec).suffix.lower() == ".sculta":
+        from astrally.model import command
+
+        return command(args)
+
     from astrally.core.builder import _resolve_forges
     from astrally.core.perf import MEMORY_TIERS, check_budget
     from astrally.core.pipeline import DEFAULT_BASE, BuildPipeline
@@ -454,12 +459,13 @@ def main() -> int:
     build_parser = subparsers.add_parser("build", help="Build a character from spec or preset")
     build_parser.add_argument(
         "spec", nargs="?", default=None,
-        help="Path to YAML spec file (optional if --preset is used)",
+        help="YAML spec or .sculta model (optional with --preset)",
     )
     build_parser.add_argument("--out", "-o", default="output/", help="Output directory")
     build_parser.add_argument("--format", "-f", choices=["vrm1", "vrm", "glb", "blend"], help="Override the spec format (default vrm1)")
     build_parser.add_argument(
-        "--base", "-b", help="Base mesh (.vrm, .fbx, .glb, .obj), builtin, portrait or mblab"
+        "--base", "-b",
+        help="Base mesh (.sculta, .vrm, .fbx, .glb, .obj), builtin, portrait or mblab"
     )
     build_parser.add_argument("--no-validate", action="store_true", help="Skip validation")
     build_parser.add_argument(
@@ -539,7 +545,9 @@ def main() -> int:
     from astrally.agent import register as register_agent
     from astrally.blender_bridge.skills import register as register_blender
     from astrally.docs.production import register as register_production_docs
+    from astrally.mcp import register as register_mcp
 
+    register_mcp(subparsers)
     register_agent(subparsers)
     register_blender(subparsers)
 
@@ -570,6 +578,11 @@ def main() -> int:
 
     from astrally.harness.cli import register as register_world
 
+    from astrally.creation import register as register_creation
+    from astrally.model import register as register_model
+
+    register_creation(subparsers)
+    register_model(subparsers)
     register_world(subparsers)
     register_catalog(subparsers)
     register_surface(subparsers)

@@ -206,12 +206,50 @@ def bind_optics(mesh, tree, shader, pigment, rows):
         links.new(mix.outputs[0], output.inputs["Surface"])
 
 
+def scene_object(obj, label, scene):
+    """Parent imported roots without rewriting authored joints, actions or materials."""
+    before = set(scene.objects)
+    actions = set(bpy.data.actions)
+    result = bpy.ops.import_scene.gltf(
+        filepath=obj["mesh"], import_pack_images=True, disable_bone_shape=True
+    )
+    children = [o for o in scene.objects if o not in before]
+    if "FINISHED" not in result or not any(o.type == "MESH" for o in children):
+        raise ValueError("No scene geometry for " + label)
+    # glTF t=0 imports at Blender frame 0. World frame 0 is Blender frame 1.
+    for action in set(bpy.data.actions) - actions:
+        if hasattr(action, "layers"):
+            curves = (curve for layer in action.layers for strip in layer.strips
+                      for bag in strip.channelbags for curve in bag.fcurves)
+        else:
+            curves = action.fcurves
+        for curve in curves:
+            for key in curve.keyframe_points:
+                key.co.x += 1
+                key.handle_left.x += 1
+                key.handle_right.x += 1
+            curve.update()
+    root = bpy.data.objects.new("Scene root", None)
+    scene.collection.objects.link(root)
+    for item in children:
+        if item.type not in {"MESH", "EMPTY", "ARMATURE"}:
+            raise ValueError("Unexpected object in scene: " + item.type)
+        item.name = "~" + label + "/" + item.name
+        if not item.parent:
+            item.parent = root
+    root.name = label
+    root.scale = obj["scale"]
+    return root
+
+
 def object_for(obj, label, materials, scene, world):
     kind = obj["geometry"]
-    if obj["wind_mode"] == "flutter":
+    if kind == "scene":
+        ob = scene_object(obj, label, scene)
+    elif obj["wind_mode"] == "flutter":
         ob = flutter_sheet(label, scene)
-    elif kind == "mesh":
-        data = json.loads(Path(obj["mesh"]).read_bytes())
+    elif kind == "mesh" or "sculta" in obj:
+        data = obj.get("sculta") or json.loads(Path(obj["mesh"]).read_bytes())
         mesh = bpy.data.meshes.new(label)
         mesh.from_pydata(data["vertices"], [], data["faces"])
         mesh.update()
@@ -232,31 +270,32 @@ def object_for(obj, label, materials, scene, world):
         make[kind]()
         ob = bpy.context.object
         ob.name = label
-    for p in ob.data.polygons:
-        p.use_smooth = obj["smooth"]
     ob.rotation_euler = rotation(obj, 0)
-    material = materials[obj["material"]]
-    if kind == "mesh" and obj["wind_mode"] != "flutter" and "colors_srgb" in data:
-        attribute = mesh.color_attributes.new(
-            name="Reconstruction", type="BYTE_COLOR", domain="POINT"
-        )
-        for point, rgb in zip(attribute.data, data["colors_srgb"], strict=True):
-            point.color_srgb = (*(c / 255 for c in rgb), 1.0)
-        material = material.copy()
-        tree = material.node_tree
-        shader = tree.nodes.get("Principled BSDF")
-        if shader and not shader.inputs["Base Color"].is_linked:
-            vertex = tree.nodes.new("ShaderNodeVertexColor")
-            vertex.layer_name = attribute.name
-            tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
-            if "optics_rgba" in data:
-                vertex.location = (-540, 300)
-                bind_optics(mesh, tree, shader, vertex.outputs["Color"], data["optics_rgba"])
-    ob.data.materials.append(material)
     flutter = obj["wind_mode"] == "flutter"
-    if flutter:
-        animate_flutter(ob, obj, world)
-    bevel(ob, obj)
+    if kind != "scene":
+        for p in ob.data.polygons:
+            p.use_smooth = obj["smooth"]
+        material = materials[obj["material"]]
+        if kind == "mesh" and obj["wind_mode"] != "flutter" and "colors_srgb" in data:
+            attribute = mesh.color_attributes.new(
+                name="Reconstruction", type="BYTE_COLOR", domain="POINT"
+            )
+            for point, rgb in zip(attribute.data, data["colors_srgb"], strict=True):
+                point.color_srgb = (*(c / 255 for c in rgb), 1.0)
+            material = material.copy()
+            tree = material.node_tree
+            shader = tree.nodes.get("Principled BSDF")
+            if shader and not shader.inputs["Base Color"].is_linked:
+                vertex = tree.nodes.new("ShaderNodeVertexColor")
+                vertex.layer_name = attribute.name
+                tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
+                if "optics_rgba" in data:
+                    vertex.location = (-540, 300)
+                    bind_optics(mesh, tree, shader, vertex.outputs["Color"], data["optics_rgba"])
+        ob.data.materials.append(material)
+        if flutter:
+            animate_flutter(ob, obj, world)
+        bevel(ob, obj)
     coupling = 0 if flutter else obj["wind"]
     pos = Vector(obj["position"])
     vel = Vector(obj["velocity_m_s"])
@@ -306,6 +345,7 @@ def build(world, destination):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.unit_settings.system = "METRIC"
+    s.render.fps = world["fps"]  # glTF converts animation seconds on import
     s.world = bpy.data.worlds.new("Astrally shared atmosphere")
     s.world.use_nodes = True
     bg = s.world.node_tree.nodes.get("Background")
@@ -355,8 +395,9 @@ def build(world, destination):
         s.timeline_markers.new(job["id"], frame=job["start"] + 1).camera = ob
         for collection, selected in ((objs, job["models"]), (lamps, job["lights"])):
             for name, item in collection.items():
-                item.hide_render = name not in selected
-                item.keyframe_insert(data_path="hide_render", frame=job["start"] + 1)
+                for member in [item, *item.children_recursive]:
+                    member.hide_render = name not in selected
+                    member.keyframe_insert(data_path="hide_render", frame=job["start"] + 1)
     s.frame_start, s.frame_end = 1, world["end"]
     s.render.fps = world["fps"]
     s.render.resolution_x, s.render.resolution_y = world["width"], world["height"]
@@ -384,6 +425,16 @@ def audit(world, scene):
     geometry = {}
     for name, row in world["models"].items():
         o = s.objects[name]
+        if row["geometry"] == "scene":
+            members = [child for child in o.children_recursive if child.type == "MESH"]
+            if not members or any(not m.data.polygons for m in members):
+                raise RuntimeError("reopened model lost scene geometry")
+            geometry[name] = {
+                "faces": sum(len(m.data.polygons) for m in members),
+                "meshes": len(members),
+                "armatures": sum(c.type == "ARMATURE" for c in o.children_recursive),
+            }
+            continue
         if o.type != "MESH" or not len(o.data.polygons) or not o.data.materials[0]:
             raise RuntimeError("reopened editable mesh/material is missing")
         if row["wind_mode"] == "flutter":
@@ -487,7 +538,13 @@ def render(world, scene, jobs):
             }
             for names, type_ in ((job["models"], "MESH"), (job["lights"], "LIGHT")):
                 visible = {o.name for o in s.objects if o.type == type_ and not o.hide_render}
-                if visible != set(names):
+                expected = {
+                    member.name
+                    for name in names
+                    for member in [s.objects[name], *s.objects[name].children_recursive]
+                    if member.type == type_
+                }
+                if visible != expected:
                     raise RuntimeError("evaluated visible recipe differs from shot exclusions")
             sample["flutter"] = {
                 name: [float(key.value) for key in s.objects[name].data.shape_keys.key_blocks[1:]]

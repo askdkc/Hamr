@@ -142,8 +142,26 @@ def test_regression_and_holdout_veto_override_lower_loss() -> None:
     assert records.stop(brief, [first, fixed, traded]) == "regression"
     rounds = int(design.LIMITS["max_rounds"])
     improving = [entry(1 / i, "front.boss") for i in range(1, rounds + 1)]
-    assert records.stop(brief, improving[:-1]) is None
+    assert records.stop(brief, improving[:3]) is None
+    assert records.stop(brief, improving[:4]) == "reconstruction_required"
+    assert records.stop(brief, [*improving[:3], fixed]) is None
+    assert records.stop(brief, [*improving[:3], improving[2]]) == "nonprogress"
     assert records.stop(brief, improving) == "budget_exhausted"
+
+
+@pytest.mark.parametrize("loss, status", [(0.01, "reconstruction_required"), (0.1, "nonprogress")])
+def test_unresolved_job_provides_clean_brief(tmp_path, monkeypatch, loss, status):
+    entries = [
+        dict(id=f"r{i:02}", pin="a" * 64, report=dict(failed=["front.boss"], fit_loss=value))
+        for i, value in enumerate([0.3, 0.2, 0.1, loss], 1)
+    ]
+    brief = {"limits": design.LIMITS, "initial": design.INITIAL}
+    monkeypatch.setattr(records, "history", lambda *args: (brief, entries))
+    result = records.state(tmp_path)
+    assert result["technical"] == "fail" and result["status"] == status
+    facts = result["reconstruction"]["facts"]
+    assert facts["failed"] == ["front.boss"] and facts["fit_loss"] == loss
+    assert "initial" not in facts
 
 
 def _camera(eye: list[float], aim: list[float], scale: float, lens: float) -> Data:

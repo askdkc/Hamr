@@ -42,8 +42,9 @@ artwork blocks production. Follow the [image board contract](../../../docs/Image
 Use OpenAI [SVG & 3D Design](plugin://svg-3d-design@openai-curated-remote)
 through `svg-3d-design:svg-3d-design` when the asset inventory calls for a vector
 design or original 3D object. Start with the requested size, references and
-protected contours. After artwork approval, route geometry through the existing
-Blender workflow. Use the plugin's physical design guide for measured fits.
+protected contours. After artwork approval, [route each component](../astrally-3d-engine-routing/SKILL.md)
+to Sculta for measured rigid forms or Blender for sculpting and deformation.
+Finish mixed assemblies in Blender. Use the plugin's physical design guide for measured fits.
 
 - For SVG, group editable paths by part, render the intended PNG size and compare
   silhouette, overlaps and transparency. Check the uncompressed SVG fits within
@@ -84,10 +85,11 @@ the registered CG above it. For every character, render all required views
 from one saved editable revision. Run `astrally board fit` and inspect each
 overlay, difference mask and CG alone. If even one pixel differs in any
 RGBA channel, repair the responsible 3D layer, reopen a fresh revision,
-rerender **every** view and repeat without a retry limit. Never average
+rerender **every** view and repeat the checks. Never average
 errors, relax the target, trace over the render or use art to fill holes.
-Change the construction method if progress stalls. A blocker or interrupted
-run leaves the character unfinished. Preserve evidence and resume the loop.
+After three consecutive failed repairs of the same issue, apply the
+[zero-based repair rule](../../../AGENTS.md#zero-based-repair-after-three-consecutive-misses).
+Preserve evidence and keep blocked work open.
 Do not advance to animation, final rendering or delivery until all views
 match and independent visual and geometry checks pass.
 

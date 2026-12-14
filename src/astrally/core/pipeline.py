@@ -142,6 +142,14 @@ class BuildPipeline:
                     )
                 output = stage / destination.name
                 args = ["--spec", str(spec_file), "--output", str(output)]
+                if base_mesh and Path(base_mesh).suffix.lower() == ".sculta":
+                    from astrally.model import compile_model
+
+                    compiled = stage / "sculta-base.glb"
+                    if compiled == output:
+                        compiled = stage / "sculta-input.glb"
+                    compile_model(Path(base_mesh), compiled, timeout=self.blender_timeout)
+                    base_mesh = compiled
                 if base_mesh:
                     args += ["--base", str(base_mesh)]
                 if max_tex > 0:

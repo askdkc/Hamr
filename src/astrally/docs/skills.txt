@@ -1,3 +1,4 @@
+astrally-3d-engine-routing
 astrally-angelo
 astrally-anime-eyes
 astrally-cg-production
@@ -22,6 +23,7 @@ fur-and-tail-grooming
 garment-pattern-generation
 garment-tailoring
 hair-dynamics
+astrally-hair-coherence
 hair-fiber-scattering
 hair-volume-modeling
 hierarchical-hair-grooming

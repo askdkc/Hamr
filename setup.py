@@ -9,6 +9,7 @@ from setuptools.command.build_py import build_py
 # between SKILL.md, the prompts and the other production documents intact.
 SKILLS = Path("src/astrally/docs/skills.txt").read_text(encoding="utf-8").splitlines()
 GUIDES = [
+    "3D-CREATION-WORKFLOW",
     "AnimeEyes",
     "AstrallyCostume",
     "AstrallyStudio",
@@ -31,6 +32,7 @@ GUIDES = [
     "PortraitTextiles",
     "PropSync",
     "ReferenceVideo",
+    "Sculta",
     "SurfaceHairBSDF",
     "SurfaceProduction",
     "Upscale",

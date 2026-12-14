@@ -13,6 +13,7 @@ from PIL import Image
 from pydantic import ValidationError
 
 from astrally.movie.project import fingerprint, read_json, sha256
+from astrally.repair_policy import REPAIR_MISSES, reconstruction_brief, stop_for_reconstruction
 
 from .comparison import THRESHOLD, MismatchError
 from .contracts import World
@@ -101,8 +102,8 @@ def edits(world, frame, residual, scale):
         model = world.models[name]
         if shift.any():
             yield ("models", name, "position"), (model.position + shift * depth * scale).tolist()
-        material = world.materials[model.material]
-        if material.color:
+        material = world.materials.get(model.material)
+        if material and material.color:
             yield tint(("materials", model.material, "color"), material.color)
     if local:
         yield exposure(np.clip(ev, -4, 4) * scale)
@@ -132,8 +133,8 @@ def edits(world, frame, residual, scale):
     for _, name, depth in ranked:
         model = world.models[name]
         path = ("models", name)
-        mat = world.materials[model.material]
-        if mat.color:
+        mat = world.materials.get(model.material)
+        if mat and mat.color:
             yield tint(("materials", model.material, "color"), mat.color)
         for sign in (1, -1):
             for axis in basis:
@@ -165,49 +166,6 @@ def _single(world, best, seen):
                 continue
             if fingerprint(candidate.model_dump()) not in seen:
                 yield candidate, dict(layer=list(path), before=before, after=value, scale=scale)
-
-
-def _combined(world, best, seen):
-    # A single parameter can be insufficient (e.g. framing and illumination).
-    rng = np.random.default_rng(0)
-    while True:
-        scale = float(2 ** rng.uniform(-5, 1.5))
-        options = list(edits(world, best["frame"], best["residual"], scale))
-        data = world.model_dump(exclude_none=True)
-        changes = []
-        for index in rng.permutation(len(options)):
-            path, value = options[index]
-            if any(c["layer"][0] == path[0] for c in changes):
-                continue
-            obj = data
-            for key in path[:-1]:
-                obj = obj[key]
-            before = obj[path[-1]]
-            if before != value:
-                changes.append(dict(layer=list(path), before=before, after=value))
-                obj[path[-1]] = value
-            if len(changes) == 2:
-                break
-        if len(changes) != 2:
-            continue
-        try:
-            candidate = World.model_validate(data)
-        except ValidationError:
-            continue
-        if fingerprint(candidate.model_dump()) not in seen:
-            yield candidate, dict(combined=changes, scale=scale)
-
-
-def proposals(world, best, seen, rejected=0):
-    """After eight misses, alternate coupled edits with the remaining single edits."""
-    combined = _combined(world, best, seen)
-    for candidate in _single(world, best, seen):
-        if rejected >= 8 and rejected % 2 == 0:
-            yield next(combined)
-            rejected += 1
-        yield candidate
-        rejected += 1
-    yield from combined
 
 
 def _quality(world, report):
@@ -259,6 +217,26 @@ def _revision(spec, row):
     return path
 
 
+def _stop(folder, original, state):
+    best = state["best"]
+    report = read_json(Path(best["report"]))
+    if report["original_sha256"] != original.original_video.sha256:
+        raise ValueError("Original changed in previous repair evidence")
+    brief = reconstruction_brief(
+        "Match the pinned original at the fixed edit times and pass visual review.",
+        original_sha256=report["original_sha256"],
+        fps=original.fps,
+        step=best["step"],
+        worst_edit_frame=best["frame"],
+        required_ssim_per_frame=THRESHOLD,
+        scores=report["scores"],
+        protected_edit_frames=best["passing_frames"],
+        lost_edit_frames=state["last"]["lost_frames"],
+        residual=best["residual"],
+    )
+    stop_for_reconstruction(folder, brief)
+
+
 def run(spec, folder, render, *, verify=False):
     """Resume the last unfinished trial. A rejected revision never becomes the base."""
     path = folder / "state.json"
@@ -269,6 +247,9 @@ def run(spec, folder, render, *, verify=False):
         else dict(trial=dict(file=spec.name, sha256=initial), attempts=0, best=None, seen=[])
     )
     original = World.model_validate(read_json(spec))
+    # Older journals have no terminal marker. Recheck their pending (possibly
+    # successful) trial and carry forward the known lower bound on misses.
+    state.setdefault("misses", state.get("rejected", 0))
     seen = set(state["seen"])
     search = None
     while True:
@@ -280,6 +261,8 @@ def run(spec, folder, render, *, verify=False):
         if world.original_video != original.original_video or world.board != original.board:
             raise ValueError("Repair changed the original or board pin")
         world.original_video.resolve(spec.parent)
+        if not verify and state.get("blocked"):
+            _stop(folder, original, state)
         try:
             result = render(source)
         except MismatchError as failure:
@@ -304,6 +287,12 @@ def run(spec, folder, render, *, verify=False):
                     raise ValueError("Original changed in previous repair evidence") from failure
                 state["best"].update(_quality(original, prior))
             decision, lost = _decision(state["best"], attempt)
+            # Passing the entire current step opens a new comparison. A better
+            # score within that step, or breaking an earlier step, is still a miss.
+            if decision == "baseline" or attempt["rank"][0] > state["best"]["rank"][0]:
+                state["misses"] = 0
+            else:
+                state["misses"] += 1
             if decision in ("baseline", "improved"):
                 state["best"] = attempt
                 state["rejected"] = 0
@@ -312,9 +301,23 @@ def run(spec, folder, render, *, verify=False):
                 state["rejected"] = state.get("rejected", 0) + 1
             state["last"] = dict(decision=decision, lost_frames=lost, report=attempt["report"])
             best = state["best"]
+            state["seen"] = sorted(seen)
+            entry = dict(
+                measurement=attempt,
+                best=best["file"],
+                decision=decision,
+                lost_frames=lost,
+                rejected=state["rejected"],
+                misses=state["misses"],
+            )
+            if state["misses"] >= REPAIR_MISSES:
+                state["blocked"] = True
+                _save(failure.path.parent / "repair.json", dict(entry, next=None))
+                _save(path, state)
+                _stop(folder, original, state)
             if search is None:
                 base = World.model_validate(read_json(_revision(spec, best)))
-                search = proposals(base, best, seen, state["rejected"])
+                search = _single(base, best, seen)
             candidate, change = next(search)
             with NamedTemporaryFile(
                 mode="w", prefix="revision-", suffix=".json", dir=spec.parent, delete=False
@@ -325,23 +328,15 @@ def run(spec, folder, render, *, verify=False):
                 file=revision.name, sha256=sha256(revision), parent=best["file"], edit=change
             )
             state["attempts"] += 1
-            state["seen"] = sorted(seen)
-            _save(
-                failure.path.parent / "repair.json",
-                dict(
-                    measurement=attempt,
-                    best=best["file"],
-                    next=state["trial"],
-                    decision=decision,
-                    lost_frames=lost,
-                    rejected=state["rejected"],
-                ),
-            )
+            _save(failure.path.parent / "repair.json", dict(entry, next=state["trial"]))
             _save(path, state)
             continue
         if sha256(source) != trial["sha256"] or sha256(spec) != initial:
             raise ValueError("World changed during repair")
         if state["attempts"]:
+            if not verify and state["misses"]:
+                state["misses"] = 0
+                _save(path, state)
             result["repair"] = dict(
                 revision=str(source.absolute()),
                 sha256=trial["sha256"],

@@ -7,6 +7,7 @@ import json
 import re
 import sys
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 
 from astrally.docs.production import production_root
@@ -46,8 +47,16 @@ def matches_cue(cue: str, text: str) -> bool:
     term = cue.casefold()
     if not term.isascii():
         return term in text
+    if "-" not in term and "." not in term and term not in text:
+        return False
     pattern = r"[-.\s]*".join(re.escape(word) for word in re.split(r"[-.]", term))
     return re.search(rf"(?<![a-z0-9_]){pattern}(?![a-z0-9_])", text) is not None
+
+
+@lru_cache(maxsize=64)
+def _cues(key: str, words: str, sources: str) -> tuple[str, ...]:
+    handles = re.findall(r"\[(@\w+)\]", sources)
+    return tuple(dict.fromkeys([key, *words.split(), *handles]))
 
 
 def search(cards: Catalog, query: str | None) -> Catalog:
@@ -57,8 +66,7 @@ def search(cards: Catalog, query: str | None) -> Catalog:
     text = unicodedata.normalize("NFKC", query or "").casefold()
     hits: Catalog = {}
     for key, card in cards.items():
-        handles = re.findall(r"\[(@\w+)\]", card["sources"])
-        cues = dict.fromkeys([key, *card["cues"].split(), *handles])
+        cues = _cues(key, card["cues"], card["sources"])
         matches = [cue for cue in cues if text and matches_cue(cue, text)]
         if matches or query is None:
             hits[key] = {"title": card["title"], "match": " ".join(matches)}

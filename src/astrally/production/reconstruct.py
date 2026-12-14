@@ -18,6 +18,7 @@ from astrally.direct.shot import Asset
 from astrally.harness.contracts import Vec
 from astrally.harness.runner import _mesh, locked
 from astrally.movie.project import Name, Record, fingerprint, read_json, sha256
+from astrally.repair_policy import REPAIR_MISSES, reconstruction_brief, stop_for_reconstruction
 
 from . import appearance as looks
 from .board import Board, TurnaroundBoard, checked, write_once
@@ -95,6 +96,14 @@ def _targets(subject, panels, root):
     return artwork, masks, np.rint(np.median(colors, axis=0)).astype(int).tolist()
 
 
+def _rebuild(views, masks, center, span):
+    """Sample the approved silhouettes at artwork scale without a seed or prior errors."""
+    density = max(masks[k].shape[1] / v.width for k, v in views.items() if not v.crop)
+    resolution = round(min(112, max(40, span * density)))
+    mesh = fuse(views, masks, center, span, resolution, {})
+    return mesh, f"independent volume {resolution}"
+
+
 def _candidate(subject, masks, base, iteration, seed):
     if not base:
         if seed:
@@ -115,19 +124,13 @@ def _candidate(subject, masks, base, iteration, seed):
         with Image.open(base / key / "coverage.png") as im:
             rendered[key] = np.asarray(im, dtype=float) / 255
     # Change topology at increasing resolutions. Alternate with local vertex fitting.
-    if iteration % 2 or (iteration > 12 and iteration % 5):
-        gain = (0.85, 0.45, 1.15, 0.25)[(iteration // 2) % 4]
-        radius = (1.0, 2.0, 4.0, 0.65)[(iteration // 3) % 4]
-        if iteration > 12:
-            rng = np.random.default_rng(iteration)
-            gain, radius = float(rng.uniform(0.1, 1.3)), float(rng.uniform(0.6, 4))
+    if iteration % 2:
+        gain, radius = (0.85, 1.0) if iteration == 1 else (0.45, 2.0)
         adjusted = deform(model, subject.views, masks, rendered, gain, radius)
         if adjusted["vertices"] != model["vertices"]:
             return adjusted, f"vertex update gain={gain} radius={radius}"
     corrections = {k: 0.45 * (masks[k] - rendered[k]) for k in masks}
     resolution = min(112, 24 + iteration * 8)
-    if iteration > 12:
-        resolution = int(np.random.default_rng(iteration).integers(56, 113))
     return fuse(
         subject.views, masks, subject.center, subject.span, resolution, corrections
     ), f"remesh {resolution}"
@@ -219,7 +222,23 @@ def _solve(name, subject, panels, root, recipe, folder, pin):
         else:
             base = None
         i = state["iteration"]
-        mesh, method = _candidate(subject, masks, base, i, seed)
+        # r000000 is the baseline. Rebuild once after three measured repairs.
+        if state.get("rebuilt"):
+            brief = reconstruction_brief(
+                "Fit every registered panel with one shared mesh.",
+                subject=name,
+                pin=pin,
+                artwork_sha256={k: panels[k].image.sha256 for k in subject.views},
+                required_score_per_panel=INITIAL_TARGET,
+                scores=state["scores"],
+                views={k: v.model_dump() for k, v in subject.views.items()},
+            )
+            stop_for_reconstruction(folder, brief)
+        if i > REPAIR_MISSES:
+            mesh, method = _rebuild(subject.views, masks, subject.center, subject.span)
+            state["rebuilt"] = True
+        else:
+            mesh, method = _candidate(subject, masks, base, i, seed)
         if method != "seed":
             mesh = calibrate(mesh, subject.views, masks, artwork, color)
         with TemporaryDirectory(dir=folder) as temp:
@@ -236,7 +255,7 @@ def _solve(name, subject, panels, root, recipe, folder, pin):
                 panel_scores=rows,
                 color=color,
                 accepted=accepted,
-                previous=state.get("best"),
+                previous=None if state.get("rebuilt") else state.get("best"),
                 minimum=min(scores.values()),
                 weakest=min(scores, key=scores.get),
                 threshold=INITIAL_TARGET,

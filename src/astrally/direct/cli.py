@@ -53,13 +53,20 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         default=1,
         help="Expose each drawing for N output frames, restarting at every key",
     )
+    tween.add_argument(
+        "--timing",
+        type=Path,
+        help="JSON mapping input keys to successive exposure lengths (1–3 output frames)",
+    )
     tween.add_argument("--reuse", type=Path, help="Reuse matching verified pairs from a prior take")
     tween.add_argument(
         "--batch",
         action="store_true",
         help="Group equal RIFE intervals (requires rife-metal --batch)",
     )
-    tween.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
+    rate = tween.add_mutually_exclusive_group()
+    rate.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
+    rate.add_argument("--output-fps", type=int, help="Sample at this rate, e.g. 24 to 60 fps")
     tween.add_argument(
         "--hold",
         type=int,
@@ -71,6 +78,24 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
     tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
     tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")
+    motion = ops.add_parser("motion", help="Sample a layered Japanimation rig at delivery fps")
+    motion.set_defaults(func=main)
+    motion.add_argument("recipe", type=Path, help="Character motion.json")
+    motion.add_argument("out", type=Path, help="New RGBA review take directory")
+    motion.add_argument("--edit", type=Path, help="Pinned single-shot Japanimation cut.json")
+    motion.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
+    motion.add_argument(
+        "--guides-only", action="store_true", help="Preflight hair geometry without painting frames"
+    )
+    quality = ops.add_parser(
+        "hair-quality", help="Measure motion-compensated hair detail across one shot"
+    )
+    quality.set_defaults(func=main)
+    quality.add_argument("clip", type=Path)
+    quality.add_argument("--roi", nargs=4, type=int, metavar=("X", "Y", "W", "H"), required=True)
+    quality.add_argument("--baseline", type=Path, help="Same shot and clock before the change")
+    quality.add_argument("--fps", type=int, required=True)
+    quality.add_argument("--frames", type=int, required=True)
     hybrid = ops.add_parser("hybrid", help="Composite registered RGBA takes with Cycles plates")
     hybrid.set_defaults(func=main)
     hybrid.add_argument("recipe", type=Path, help="Japanimation hybrid.json")
@@ -184,6 +209,14 @@ def main(args: argparse.Namespace) -> int:
             from . import rife
 
             result = rife.command(args)
+        elif op == "motion":
+            from . import motion
+
+            result = motion.command(args)
+        elif op == "hair-quality":
+            from . import hair_quality
+
+            result = hair_quality.command(args)
         elif op == "hybrid":
             from . import hybrid
 

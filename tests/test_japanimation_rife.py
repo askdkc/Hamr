@@ -51,6 +51,8 @@ if fault == "error":
     sys.exit("metalUnavailable")
 if fault == "change":
     Path("keys/frame-000040.png").write_bytes(b"changed")
+if fault == "timing":
+    Path("timing.json").write_text("{}")
 if fault == "missing":
     sys.exit(0)
 for t in reversed(steps):
@@ -303,3 +305,147 @@ def test_cast_edit_requires_matching_guide_even_without_flag(engine: Path):
     result = cli(engine, "--edit", "cut.json")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["generated"] == 5
+
+
+def test_mixed_ideal_and_holds(engine: Path):
+    guide = character_keys(engine)
+    (engine / "keys/character.json").write_text(json.dumps(guide))
+    sheet = engine / "timing.json"
+    sheet.write_text('{"40": [2, 1], "43": [3]}')
+    result = cli(engine, "--fps", "24", "--character", "lead", "--timing", sheet.name)
+    assert result.returncode == 0, result.stderr
+    report = json.loads((engine / "take/report.json").read_text())
+    assert report["timing_sha256"] == sha256(sheet)
+    assert report["timing"] == json.loads(sheet.read_text())
+    rows = report["frames"]
+    assert [r["kind"] for r in rows] == ["key", "hold", "rife", "key", "hold", "hold", "key"]
+    assert rows[2]["timestep"] == 2 / 3
+    assert rows[3]["sha256"] == guide["ideals"][0]["sha256"]
+    assert [r["exposure"] for r in rows if r["kind"] == "hold"] == [40, 43, 43]
+    assert report["review"] == "pending"
+
+
+def test_mixed_timing_cache_and_fps(engine: Path):
+    for frame in (10, 13, 16, 19):
+        key(engine, frame, (frame, 20, 30))
+    model = engine / "weights.rmw"
+    model.write_bytes(b"model")
+    sheet = engine / "timing.json"
+    sheet.write_text('{"10":[2,1,3],"13":[3,2,1]}')
+    options = (
+        "--fps",
+        "24",
+        "--factor",
+        "2",
+        "--on",
+        "3",
+        "--timing",
+        sheet.name,
+        "--model",
+        model.name,
+    )
+    result = cli(engine, *options)
+    assert result.returncode == 0, result.stderr
+    take = engine / "take"
+    report = json.loads((take / "report.json").read_text())
+    assert [r["frame"] for r in report["frames"] if r["kind"] == "rife"] == [22, 23, 29, 31, 35]
+    assert report["frames"][-1]["exposure"] == 38
+    take.rename(engine / "old")
+    sheet.write_text('{"10":[1,2,3],"13":[3,2,1]}')
+    result = cli(engine, *options, "--reuse", "old")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((take / "report.json").read_text())
+    assert report["reused"] == 3 and report["execution"]["pairs"] == 1
+    assert [r["frame"] for r in report["frames"] if r.get("reused")] == [29, 31, 35]
+
+
+@pytest.mark.parametrize(
+    ("sheet", "extra"),
+    [
+        ("{}", []),
+        ('{"40":[2,1],"40":[3]}', []),
+        ('{"40":[true,2]}', []),
+        ('{"40":[1.0,2]}', []),
+        ('{"40":[0,3]}', []),
+        ('{"40":[2,1,3]}', []),
+        ('{"43":[1]}', []),
+        ('{"41":[3]}', []),
+        ('{"46":[1]}', []),
+        ('{"40":[3]}', ["--hold", "40"]),
+        ('{"40":[3]}', ["--cut", "43"]),
+    ],
+)
+def test_invalid_timing_never_starts_inference(engine: Path, sheet, extra):
+    for frame in (40, 43, 46):
+        key(engine, frame, (frame, 20, 30))
+    (engine / "timing.json").write_text(sheet)
+    result = cli(engine, "--fps", "24", "--timing", "timing.json", *extra)
+    assert result.returncode == 1 and "Traceback" not in result.stderr
+    assert not (engine / "take").exists()
+    assert not (engine / "calls").exists()
+
+
+def test_timing_changed_during_run(engine: Path, monkeypatch: pytest.MonkeyPatch):
+    key(engine, 40, (10, 20, 30))
+    key(engine, 46, (40, 20, 30))
+    (engine / "timing.json").write_text('{"40":[2,1,3]}')
+    monkeypatch.setenv("RIFE_TEST", "timing")
+    result = cli(engine, "--fps", "24", "--timing", "timing.json")
+    assert result.returncode == 1 and "Timing sheet changed" in result.stderr
+    assert not (engine / "take").exists()
+
+
+def test_timing_cannot_bridge_inserted_ideal(engine: Path):
+    guide = character_keys(engine)
+    (engine / "keys/character.json").write_text(json.dumps(guide))
+    (engine / "timing.json").write_text('{"40":[2,1,3]}')
+    result = cli(engine, "--fps", "24", "--timing", "timing.json")
+    assert result.returncode == 1 and "totaling 3" in result.stderr
+    assert not (engine / "calls").exists()
+
+
+def test_exact_24_to_60_sampling_with_fractional_keys(engine: Path):
+    for i in range(24):
+        key(engine, i, (i, 0, 0))
+    result = cli(engine, "--fps", "24", "--output-fps", "60")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((engine / "take/report.json").read_text())
+    assert (report["start"], report["endExclusive"], report["fps"]) == (0, 60, 60)
+    assert (report["keys"], report["shown_keys"], report["generated"], report["held"]) == (
+        24,
+        13,
+        46,
+        1,
+    )
+    for n, row in enumerate(report["frames"]):
+        left, phase = divmod(n * 24, 60)
+        if phase and left < 23:
+            assert row["kind"] == "rife" and row["left"] == left
+            assert row["timestep"] == phase / 60
+        else:
+            assert row["source"] == left
+
+
+def test_fractional_ideal_and_end_are_preserved(engine: Path):
+    guide = character_keys(engine)
+    (engine / "keys/character.json").write_text(json.dumps(guide))
+    result = cli(engine, "--fps", "24", "--output-fps", "60")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((engine / "take/report.json").read_text())
+    assert (report["start"], report["endExclusive"]) == (100, 118)
+    rows = report["frames"]
+    assert rows[8]["ideal"] == guide["ideals"][0]
+    assert rows[8]["sha256"] == guide["ideals"][0]["sha256"]
+    assert rows[9]["timestep"] == 0.2
+
+
+def test_fractional_cuts_holds_and_invalid_rates(engine: Path):
+    for i in (1, 3, 5, 7):
+        key(engine, i, (i, 0, 0))
+    for rate in ("0", "23", "121"):
+        assert cli(engine, "--fps", "24", "--output-fps", rate).returncode == 1
+    result = cli(engine, "--fps", "24", "--output-fps", "60", "--cut", "3", "--hold", "3")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((engine / "take/report.json").read_text())
+    assert (report["start"], report["endExclusive"], report["cuts"]) == (3, 20, [8])
+    assert [row["source"] for row in report["frames"][:10]] == [1] * 5 + [3] * 5

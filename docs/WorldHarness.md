@@ -284,15 +284,23 @@ Studio proof stills follow edit order within each shot.
 Within a comparison, reject any trial that drops a previously passing frame
 below 0.95. Among the remaining trials prefer the highest minimum score, then
 more passing frames, then the higher mean. The comparison still requires every
-frame to pass. After eight consecutive rejected probes, alternate two-layer
-edits with the remaining single edits. A new best revision resets that count.
-After the single edits run out, keep trying combined edits. Eight controls
-when the search widens. There is no limit on repair attempts.
+frame to pass. Count failed revisions in `misses` for the current comparison.
+The first measurement sets the baseline. An improved score still counts as a
+miss when the step fails. A lost frame or regression to an earlier step counts
+against the current target. Reaching a later step starts a new baseline.
+
+After three consecutive misses, the search saves `reconstruction.json` beside
+`state.json` and stops before proposing another edit. Repeating the command
+keeps the block in place. Give the measurements and fixed requirements to a
+[fresh designer](../AGENTS.md#zero-based-repair-after-three-consecutive-misses)
+along with the original brief and approved references. Keep the journal and
+edit history separate. Run a genuinely revised source through the same checks
+with the original pins, edit times and thresholds. Preserve the prior cache.
 
 Read `decision`, `lost_frames` (absolute edit frames) and `rejected` in each
 `repair.json`. The journal also records the latest decision in `last`.
 For example, a change from [0.95, 0.70] to [0.94, 0.92] loses the first
-frame despite improving the minimum. The next trial uses the earlier revision.
+frame despite improving the minimum. Retain the earlier revision.
 
 Inspect the actual original, capture and difference at the weakest frame
 and any lost frames. Check the wide composition, a close detail and the
@@ -307,8 +315,7 @@ The source stays intact. Each attempted world is a new JSON beside it.
 Inspect `repair.json` beside each failed comparison, and the final result's
 `repair.revision` and `repair.journal`. Run again with the same source and
 cache to resume. Verify and review recheck the selected revision without
-making edits. The search has no retry cap or guarantee of convergence. Stop
-with Ctrl-C to inspect a plateau or change the construction. Missing assets,
+making edits. Interrupt with Ctrl-C to inspect a trial. Missing assets,
 changed pins, rendering errors and invalid evidence require correction.
 A new production revision with a cast needs fresh registered captures and
 its own exact fit receipt before rendering. Never carry forward old evidence.
