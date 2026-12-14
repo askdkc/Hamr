@@ -1,15 +1,10 @@
 # Astrally MCP for Astra
 
-From an Astrally checkout with a virtual environment, install the optional SDK
-once and start Codex with the project server enabled for this session.
+Run `astrally` in your project folder. It starts Codex with that folder as
+the Astrally MCP root for this session only. Normal Codex sessions are unchanged.
+The macOS installer includes the SDK. For a manual install, use
+`python -m pip install -e '.[mcp]'` from the checkout with the Codex CLI on PATH.
 
-```sh
-uv pip install --python .venv/bin/python -e '.[mcp]'
-./tools/astrally-codex
-```
-
-Use `./tools/astrally-codex mcp get astrally` to inspect the session configuration.
-The launcher points to this checkout and leaves global client settings alone.
 Other MCP clients can launch the same process over stdio. Replace both example
 paths with absolute paths. Choose a trusted project directory for the root.
 

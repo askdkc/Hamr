@@ -1,8 +1,10 @@
 """Exercise the bootstrap and session launcher without installing system tools."""
 
+import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,21 +41,24 @@ cp builder "$3/tools/setup-macos.sh"
         assert output.strip() == f"{checkout}/tools/setup-macos.sh --skip-brew --extras"
 
 
-def test_codex_uses_checkout_tools(tmp_path):
-    checkout = tmp_path / "CG Production"
-    tools = checkout / "tools"
-    tools.mkdir(parents=True)
-    launcher = shutil.copy(ROOT / "tools/astrally-codex", tools)
-    command = checkout / ".venv/bin/astrally"
-    script(command, "exit 0")
-    script(tmp_path / "codex", 'pwd; command -v astrally; printf "%s\\n" "$@"')
+def test_session_uses_current_project_and_installed_python(tmp_path):
+    project = tmp_path / 'CG "作品"'
+    project.mkdir()
+    script(tmp_path / "codex", 'pwd; printf "%s\\n" "$@"')
+    env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}")
     result = subprocess.check_output(
-        [launcher, "mcp", "get", "astrally"],
-        cwd=tmp_path,
-        env=dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}"),
-        text=True,
+        [sys.executable, "-I", "-m", "astrally.cli"], cwd=project, env=env, text=True
     ).splitlines()
-    assert result[:3] == [str(checkout), str(command), "-c"]
-    assert f'command="{command}"' in result[3]
-    assert f'["mcp", "--root", "{checkout}"]' in result[3]
-    assert result[4:] == ["mcp", "get", "astrally"]
+    assert result[:2] == [str(project), "-c"]
+    assert len(result) == 3
+    config = result[2]
+    assert config.startswith("mcp_servers.astrally={required=true,")
+    command, args = config.split("command=", 1)[1].split(",args=", 1)
+    assert json.loads(command) == sys.executable
+    assert json.loads(args[:-1]) == ["-I", "-m", "astrally.cli", "mcp", "--root", str(project)]
+
+    for args in (["version"], ["--help"], ["mcp", "--help"]):
+        output = subprocess.check_output(
+            [sys.executable, "-I", "-m", "astrally.cli", *args], cwd=project, env=env, text=True
+        )
+        assert "mcp_servers.astrally" not in output

@@ -123,4 +123,17 @@ if [ "$extras" = yes ]; then
     astrally upscale setup
 fi
 astrally --json check-env --metal
-echo "Setup complete. From $PWD run ./tools/astrally-codex"
+# Make the project installation available in other folders without replacing another CLI.
+bin="$HOME/.local/bin"
+mkdir -p "$bin"
+if [ ! -e "$bin/astrally" ] && [ ! -L "$bin/astrally" ]; then
+    ln -s "$PWD/.venv/bin/astrally" "$bin/astrally"
+elif [ ! "$bin/astrally" -ef "$PWD/.venv/bin/astrally" ]; then
+    echo "Kept existing $bin/astrally. Use $PWD/.venv/bin/astrally for this build."
+    exit 0
+fi
+case ":$PATH:" in
+    *":$bin:"*) ;;
+    *) echo 'Add this to your shell profile: export PATH="$HOME/.local/bin:$PATH"' ;;
+esac
+echo "Setup complete. Run astrally in your project folder."

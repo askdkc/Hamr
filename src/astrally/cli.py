@@ -434,9 +434,14 @@ def cmd_docs_audit(args: argparse.Namespace) -> int:
 
 def main() -> int:
     """Main entry point."""
+    if len(sys.argv) == 1:
+        from astrally.launcher import launch
+
+        return launch()
+
     parser = argparse.ArgumentParser(
         prog="astrally",
-        description="Astrally CG Production",
+        description="Run astrally without arguments to start Codex with Astrally MCP.",
     )
 
     # ── Global accessibility flags ───────────────────────────────────

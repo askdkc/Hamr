@@ -50,6 +50,11 @@ when available. Set `DEVELOPER_DIR` to select another Xcode. At the first
 Blender prompt, choose `i` for an existing bridge or `s` for local jobs.
 [Interactive MCP and add-ons](#blender-scenes-and-avatars) are optional.
 
+Setup links `~/.local/bin/astrally` to the checkout if that name is free.
+Keep the checkout in place and add `~/.local/bin` to your PATH.
+Run `astrally` in any project to open Codex with that folder as the MCP root.
+Use `astrally --help` for the command list.
+
 ### Verify the installation
 
 ```sh
@@ -118,7 +123,7 @@ create the environment with `uv venv --python 3.12 --seed` in place of
 `python -m pip install -e '.[dev]'`.
 
 For [Astra MCP](../.agents/skills/astra-workflows/references/mcp.md), run
-`python -m pip install -e '.[mcp]'` and launch `./tools/astrally-codex` with
+`python -m pip install -e '.[mcp]'` and run `astrally` in your project folder with
 the Codex CLI on PATH. For CLI use alone, ask Astra to “Run `astrally agent context`,
 then create a moonlit harbor artboard for my approval.”
 

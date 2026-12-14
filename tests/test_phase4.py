@@ -189,11 +189,12 @@ body:
         assert result in (0, 1, 2)
 
     def test_cli_main_no_args(self):
-        """CLI with no args should show help and return 1."""
+        """Only the bare command starts a Codex session."""
         from astrally.cli import main
-        with patch("sys.argv", ["astrally"]):
-            result = main()
-        assert result == 1  # No command = help + exit 1
+
+        with patch("sys.argv", ["astrally"]), patch("astrally.launcher.launch") as launch:
+            assert main() == launch.return_value
+            launch.assert_called_once_with()
 
 
 # ── Spec-to-JSON Pipeline ─────────────────────────────────────────────────────
