@@ -3,13 +3,43 @@
 import json
 import os
 import subprocess
+from argparse import Namespace
+from pathlib import Path
 
 import pytest
 
 from hamr.blender_bridge.runner import resolve_blender
-from hamr.master.cli import select
+from hamr.master.cli import BUNDLED, execute, select
 from hamr.master.schema import Asset, Fit, Select
 from hamr.movie.project import fingerprint, sha256
+
+
+def test_gym_master_package_and_recipe():
+    name = "gym-fitness-ladies"
+    folder = BUNDLED[name]
+    asset = Asset.model_validate_json((folder / "asset.json").read_bytes())
+    assert asset.source_sha256 == sha256(folder / "master.blend")
+    example_path = Path(__file__).parents[1] / "examples" / "body-masters" / f"{name}.json"
+    fit = Fit.model_validate_json(example_path.read_bytes())
+    assert fit.master.id == asset.id == name
+    assert fit.master.revision == asset.revision
+    assert fit.master.pin == fingerprint(asset.document())
+    fit.validate_for(asset)
+
+
+@pytest.mark.blender
+def test_gym_master_install(tmp_path):
+    args = Namespace(operation="install", template="gym-fitness-ladies", library=tmp_path)
+    result = execute(args)
+    root = tmp_path / args.template / result["revision"]
+    info = json.loads((root / "observed.json").read_bytes())
+    body = info["invariants"]["meshes"]["Anatomy"]
+    assert body["vertices"] == body["bound"] == 10582
+    assert len(body["keys"]) == 9 and body["uv"]
+    assert info["evaluated"]["1"] == info["evaluated"]["25"]
+    assert info["evaluated"]["1"]["Anatomy"] != info["evaluated"]["13"]["Anatomy"]
+    with pytest.raises(ValueError, match="revision exists"):
+        execute(args)
 
 
 def example():

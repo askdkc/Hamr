@@ -1,0 +1,16 @@
+{
+  "version": "astrally.master-fit/1",
+  "master": {
+    "id": "gym-fitness-ladies",
+    "revision": "1.0.0",
+    "pin": "024ce6e8cf9c4e85116577318fabe94f51c86f303a1468d9b3a1d3814c9e4a80"
+  },
+  "values": {
+    "shoulder_width": 0.018,
+    "core_width": 0.012,
+    "hip_width": 0.008,
+    "thigh_depth": 0.022,
+    "calf_depth": 0.018
+  },
+  "reference": null
+}

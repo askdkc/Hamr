@@ -17,17 +17,21 @@ from hamr.production.records import save
 
 from .schema import Asset, Fit
 
+BUNDLED = {"gym-fitness-ladies": Path(__file__).with_name("data") / "gym-fitness-ladies"}
+
 
 def register(sub):
     pars = sub.add_parser("master", help="Register and fit reusable, pinned local body masters")
     ops = pars.add_subparsers(dest="operation", required=True)
-    for op in ("register", "list", "fit", "verify", "schema"):
+    for op in ("install", "register", "list", "fit", "verify", "schema"):
         p = ops.add_parser(op)
         p.set_defaults(func=main)
         if op == "schema":
             p.add_argument("kind", choices=["asset", "fit"])
             continue
         p.add_argument("--library", type=Path, required=True)
+        if op == "install":
+            p.add_argument("template", choices=sorted(BUNDLED), help="Bundled body master")
         if op == "register":
             p.add_argument("descriptor", type=Path)
             p.add_argument("--scene", type=Path, required=True)
@@ -109,9 +113,15 @@ def execute(args):
                 )
             )
         return {"masters": rows}
-    if op == "register":
-        asset = Asset.model_validate(read_json(args.descriptor))
-        src = args.scene.resolve(strict=True)
+    if op in {"install", "register"}:
+        if op == "install":
+            folder = BUNDLED[args.template]
+            asset = Asset.model_validate(read_json(folder / "asset.json"))
+            check(asset.id == args.template, "bundled master id mismatch")
+            src = folder / "master.blend"
+        else:
+            asset = Asset.model_validate(read_json(args.descriptor))
+            src = args.scene.resolve(strict=True)
         check(
             src.suffix == ".blend" and source_digest(src) == asset.source_sha256,
             "invalid .blend source or SHA-256",

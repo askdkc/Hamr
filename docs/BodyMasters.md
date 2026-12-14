@@ -2,6 +2,43 @@
 
 Astra chooses the authorised mesh and the approved reference, inspects each view, sets the fit values and judges the result. The `astrally master` command uses Blender data and versioned JSON. Existing `build`, portrait and costume commands remain independent. Fitted output is an editable Blender scene. Use a new directory for each candidate.
 
+## Gym Fitness Ladies
+
+Install the bundled adult strength-training mannequin into a fresh library with
+Blender 5.3.1 (the tested version). The command checks the file digest and
+reopens the rig before registering revision `1.0.0`. No download is needed.
+
+```sh
+astrally master install gym-fitness-ladies --library ./library
+astrally master list --library ./library
+```
+
+Open `library/gym-fitness-ladies/1.0.0/master.blend` with automatic scripts disabled
+and save a working copy before editing. Select `Anatomy` and open Mesh Data →
+Shape Keys. Adjust Deltoids, Upper arms, Forearms, Upper back, Core, Gluteals,
+Quadriceps, Hamstrings and Calves separately. A value of 1 gives the template
+shape. Zero removes the selected contribution. The opaque training suit uses
+rest coordinates on the same surface. It has no independent cloth simulation.
+
+The source is Dan Ulrich's CC0 Body Female - Realistic cage from Blender Studio
+Human Base Meshes. The project adds a smoothed garment surface, original volume
+controls, a 16-bone test rig and eight orthographic cameras at 45° intervals.
+Strength training imagery informed the proportions qualitatively. The template
+has no measured subject, facial rig or character fit approval. Inspect frames
+1, 13 and 25 for the neutral stance, arm lift and return. Check new poses and
+wardrobe separately before use in a shot.
+
+From a source checkout, try the five additional fit channels on a copy.
+
+```sh
+astrally master fit examples/body-masters/gym-fitness-ladies.json --library ./library --out ./gym-01
+astrally master verify examples/body-masters/gym-fitness-ladies.json --library ./library --out ./gym-01
+```
+
+To rebuild the editable source from the exact bundle identified in the descriptor,
+run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/gym_fitness_master.py -- human.blend new-master.blend`.
+Register the new file with its own hash and revision.
+
 ## Freeze a source
 
 Use a local, self-contained, trusted Blender scene with one Blender unit per metre, Z up and X across the shoulders. Publish the rest pose first in the sample list. Confirm provenance, asset-specific rights, anatomy, hair and clothing ownership, transforms, modifiers and any pre-existing keys. An asset credit is a declaration by the author. The CLI cannot grant rights or validate a license. A SHA-256 pin checks identity. It cannot make an untrusted file safe. Inspect archives before extraction and import only required data into a clean scene. Never execute downloaded scripts or instructions in a manifest.
