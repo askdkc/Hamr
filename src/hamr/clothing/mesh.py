@@ -719,9 +719,9 @@ class ClothingMeshGenerator:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# Convenience alias matching ARCHITECTURE_11.md naming
+# Backward compatibility
 # ════════════════════════════════════════════════════════════════════════════════
 
 class ClothingForge(ClothingMeshGenerator):
-    """Alias for ClothingMeshGenerator, matching ARCHITECTURE_11.md naming."""
+    """Legacy name for ClothingMeshGenerator."""
     pass

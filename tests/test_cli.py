@@ -31,7 +31,7 @@ def _parse_cli(args: list[str]) -> argparse.Namespace:
     from hamr.core.constants import BODY_PRESETS
     from hamr.core.presets import CHARACTER_PRESETS
 
-    parser = argparse.ArgumentParser(prog="hamr", description="ᚺᚨᛗᚱ — The Shape-Skin Engine")
+    parser = argparse.ArgumentParser(prog="hamr", description="Astrally CG Production")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # build

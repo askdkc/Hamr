@@ -1,10 +1,7 @@
 """
-ᚺᚨᛗᚱ — The Shape-Skin Engine
+Astrally CG Production
 
-Open-source parametric 3D anime character forge.
-Linux-native, headless-first, agent-orchestrated, VRM 1.0.
-
-"Every vertex, every slider, every algorithm is yours."
+The hamr package provides character generation and VRM export for Astrally.
 
 Modules:
     core        — Spec parser, models, validation, constants, pipeline

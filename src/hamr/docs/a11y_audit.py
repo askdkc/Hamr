@@ -396,7 +396,7 @@ def _build_real_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="hamr",
-        description="ᚺᚨᛗᚱ — The Shape-Skin Engine",
+        description="Astrally CG Production",
     )
     # Global accessibility flags
     parser.add_argument("--no-color", action="store_true",
@@ -598,7 +598,7 @@ def format_audit_report(results: list[A11yAuditResult]) -> str:
     """
     lines: list[str] = []
     lines.append("=" * 70)
-    lines.append("  ᚺᚨᛗᚱ Accessibility & Compliance Audit Report")
+    lines.append("  Astrally Accessibility & Compliance Audit Report")
     lines.append("=" * 70)
     lines.append("")
 

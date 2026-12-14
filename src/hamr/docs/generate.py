@@ -145,7 +145,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="hamr",
-        description="ᚺᚨᛗᚱ — The Shape-Skin Engine",
+        description="Astrally CG Production",
     )
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
@@ -594,47 +594,14 @@ def generate_preset_guide() -> str:
 # ── README Generator ──────────────────────────────────────────────────────────
 
 def generate_readme() -> str:
-    """Generate a complete README.md for the Hamr project.
-
-    Includes project overview with Norse-themed description, installation
-    instructions, quick start guide, CLI reference, architecture overview,
-    preset guide, and development setup.
-
-    Returns:
-        A complete README.md Markdown string.
-    """
-    from hamr import __version__, __author__
+    """Generate the character tools guide in the documentation output directory."""
+    from hamr import __version__
 
     lines = [
-        "<div align=\"center\">",
+        "# Astrally character tools",
         "",
-        "# ᚺᚨᛗᚱ Hamr",
-        "",
-        "### *The Shape-Skin Engine*",
-        "",
-        "**Open-source parametric 3D anime character forge**",
-        "",
-        "Linux-native · Headless-first · Agent-orchestrated · VRM 1.0",
-        "",
-        f"[![Version](https://img.shields.io/badge/version-{__version__}-blue)]()",
-        "[![Python](https://img.shields.io/badge/python-3.11%2B-blue)]()",
-        "[![Blender](https://img.shields.io/badge/blender-3.4%2B-orange)]()",
-        "[![License: MIT](https://img.shields.io/badge/license-MIT-green)]()",
-        "",
-        "</div>",
-        "",
-        "---",
-        "",
-        f"**Hamr** (Old Norse: *hamr* — the shape-skin, the second body) is the open-source",
-        "alternative to VRoid Studio. It creates parametric 3D anime characters headlessly,",
-        "driven by YAML specs and agent commands, and exports VRM 1.0 avatars ready for",
-        "VRChat, Resonite, and any VRM-compatible platform.",
-        "",
-        "No GUI. No Windows dependency. No closed-source lock-in.",
-        "",
-        "*Every vertex, every slider, every algorithm is yours.*",
-        "",
-        "---",
+        f"Astrally uses the Hamr package (version {__version__}) to build 3D characters "
+        "from YAML specifications and export VRM avatars.",
         "",
         "## ✨ Features",
         "",
@@ -656,7 +623,7 @@ def generate_readme() -> str:
         "",
         "```bash",
         "# Install",
-        "pip install hamr",
+        "python -m pip install .",
         "",
         "# Build from a spec",
         "astrally build my_character.yaml --out output/",
@@ -703,10 +670,6 @@ def generate_readme() -> str:
         "## 📜 License",
         "",
         "MIT License — see [LICENSE](LICENSE) for details.",
-        "",
-        "*Every vertex, every slider, every algorithm is yours.*",
-        "",
-        "ᚺᚨᛗᚱ — *hamr* — the shape you wear",
         "",
     ])
 
@@ -868,8 +831,8 @@ def generate_readme_dev() -> list[str]:
         "",
         "```bash",
         "# Clone",
-        "git clone https://github.com/hrabanazviking/Hamr.git",
-        "cd Hamr",
+        "git clone https://github.com/askdkc/astrally.git",
+        "cd astrally",
         "",
         "# Install dev dependencies",
         'pip install -e ".[dev]"',
@@ -899,7 +862,7 @@ def generate_all(output_dir: str = "docs") -> None:
       - cli_reference.md
       - architecture.md
       - preset_guide.md
-      - README.md (in the project root)
+      - README.md (character tools guide)
 
     Args:
         output_dir: Directory to write documentation files into.
