@@ -1,9 +1,72 @@
 # Hamr movie workflow
+
+## BlenderのカメラワークをAstraに依頼する
+
+[映像制作の依頼テンプレート](CameraRequest.md)をコピーして【 】を埋め、絵と一緒にAstraへ渡します。
+必要なカット数だけ「映像の流れ」の欄を複製し、不要な納品物は削除します。
+元映像の再現には動画のパスも必要です。新規撮影では「元映像　なし」とし、レンズなどを
+「おまかせ」にできます。どちらも、何をいつ見せたいかを絵のIDと全編のフレーム番号で指定します。
+
+```sh
+astrally docs prompts camera > camera-brief.md
+```
+
+編集したファイルをチャットに添付するか、次のようにJSONを標準入力から読むエージェントへ渡します。
+`PROGRAM ARG` は使用するエージェントの起動コマンドと引数に置き換えます。
+
+```sh
+astrally agent run --task "$(cat camera-brief.md)" -- PROGRAM ARG
+```
+
+`task` が今回の依頼です。`agent_context.camera_request` には記入前のひな形が入ります。
+依頼文に書いたローカルファイルは自動で転送されません。Astraが読めるパスを使ってください。
+このひな形は制作の指示書です。表示コマンド自体はカメラ解析やレンダリングを実行しません。
+
+### 記入例1　夜の港をドローンで撮った映像を再現する
+
+以下は架空の素材を使った記入例です。実際の再現ではカット点と時刻を原動画で確認します。
+
+> 元映像は `/project/harbor/flight.mov` の全編、8秒、24 fps、3840×2160。
+> 絵A `art/bridge.png` の橋桁の厚みと、絵B `art/tower.png` のカーテンウォールの縦の光を守る。
+> 図面で橋脚の間隔は32 m。塔の骨組み、窓ごとの照明、対岸のビル群、波立つ水面を別々に組む。
+>
+> **上昇 [0, 96)　絵A → B**　手前の橋桁に隠れた塔へ向かって上昇する。
+> 遠くの稜線は水平に保つ。48フレーム目で塔の頂部が橋桁を越える。
+> 橋桁が画面下へ抜けたところで低い弦の音を残して切る。
+>
+> **旋回 [96, 192)　絵B**　塔の縦の光を中央に残し、右へ回り込む。
+> 144フレーム目に塔の脇から対岸の灯りが現れる。減速して水面の反射まで見せる。
+> 波音に合わせて弦の余韻を消す。検証動画はワイヤーを走る光から窓が点灯して夜景に変わる。
+
+### 記入例2　原画から室内の移動撮影を設計する
+
+> 新規撮影。元映像はなし。5秒、24 fps、1920×1080。絵C `art/door.png` の暗い戸口から、
+> 絵D `art/desk.png` の机に届いた手紙へ視線を誘導する。机の高さは設計上75 cm。
+>
+> **横移動 [0, 120)　絵C → D**　カメラは床から1.2 m、35 mm固定。
+> 左手前の柱にピントを合わせて始め、右へ80 cm移動する。奥の窓枠は右端に残す。
+> 60フレーム目に柱の陰から赤い封蝋が見えたら、紙の音を入れ、84フレーム目までに封蝋へピントを送る。
+> 96フレーム目で止まり、最後の24フレームは封蝋の刻印を読める大きさで保つ。
+
+### 制作への引き継ぎ
+
+- [アートワーク](ImageBoard.md#required-artwork)を確認し、各絵の演出と残す細部を `direction` と `preserve` に記録します。
+  [カメラの検証](WorldHarness.md#camera-motion-and-depth)では、手前・主役・奥の目印をカットの全区間で追います。
+- 元映像の途中から再現する場合は、対象区間を切り出して承認を受け、先頭がフレーム0になるように固定します。
+  再現時は[原動画との照合](WorldHarness.md#step-comparison)を各工程で実施します。
+  編集可能なworldでは `astrally world run` を使用します。Blenderの
+  [トラッキングツール](../.agents/skills/blender-video-editing/SKILL.md#solve-a-camera-in-a-live-window)には
+  Clip Editorを開いたウィンドウが必要です。複雑な軌跡やロールはBlender側のキーに残します。
+- worldの `beat.frame` は全編の通し番号です。映画編集の `shot.direction` に動きとつなぎを、
+  `recipe.camera_start` と `camera_end` に始点と終点の構図を記します。音の `recipe.sound_frame` は
+  カット内の番号です。例えば後半のカットで144フレーム目に音を入れる場合は `144 - 96 = 48` です。
+  承認済みの音源は維持し、自動作曲する場合は編集プロジェクトの作成前にマスターを用意します。
+
+## Start production
+
 After artwork approval, use the [artwork-to-3D surface pass](SurfaceProduction.md#artwork-to-3d)
 during model generation. Inspect the generated Metal lighting study for
 each character and object before accepting the shaded model.
-
-
 
 Begin new productions with the [mandatory artwork pass](ImageBoard.md#required-artwork) before planning shots or preparing editorial inputs.
 

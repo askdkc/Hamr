@@ -20,7 +20,7 @@ def cli(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_agent_receives_every_skill_and_both_prompts() -> None:
+def test_agent_receives_every_skill_and_production_prompts() -> None:
     expected = {
         path.parent.name: path.read_text(encoding="utf-8")
         for path in (ROOT / ".agents/skills").glob("*/SKILL.md")
@@ -45,6 +45,7 @@ def test_agent_receives_every_skill_and_both_prompts() -> None:
         assert "https://github.com/ahujasid/mcp-for-blender#quickstart" in guide
     assert context["skills"] == expected
     assert context["prompts"] == (ROOT / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8")
+    assert context["camera_request"] == (ROOT / "docs/CameraRequest.md").read_text(encoding="utf-8")
     assert context["instructions"] == (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert context == json.loads(cli("agent", "context").stdout)
     assert context == json.loads(cli("world", "services").stdout)["agent_context"]
@@ -68,4 +69,16 @@ def test_read_production_guides() -> None:
     assert json.loads(cli("--json", "docs", "skills").stdout) == list(context["skills"])
     assert cli("docs", "skills", name).stdout == context["skills"][name]
     assert cli("docs", "prompts").stdout == context["prompts"]
+    assert cli("docs", "prompts", "walkthrough").stdout == context["prompts"]
     assert cli("docs", "skills", "../unknown").returncode == 2
+
+
+def test_camera_request_template() -> None:
+    args = ("docs", "prompts", "camera")
+    path = ROOT / "docs/CameraRequest.md"
+    template = path.read_text(encoding="utf-8")
+    assert cli(*args).stdout == template
+    assert cli(*args, "--path").stdout.strip() == str(path)
+    assert json.loads(cli("--json", *args).stdout) == {"path": str(path), "content": template}
+    assert json.loads(cli("--json", *args, "--path").stdout) == {"path": str(path)}
+    assert cli("docs", "prompts", "../unknown").returncode == 2

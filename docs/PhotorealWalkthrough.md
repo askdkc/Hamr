@@ -2,12 +2,15 @@
 
 新しくシーンを作るときは「新規制作」の【 】を置き換えて使います。初版の映像があるときは「初版の改善」を使い、初版と編集可能なシーンを指定します。アニメ調やゲーム調が意図された作品には適用しません。
 
+元映像のカメラを再現する場合や、絵と時刻を指定して撮影を任せる場合は、[Blenderの映像制作依頼](CameraRequest.md)を使います。[空撮と室内撮影の記入例](MovieWorkflow.md)も参照できます。
+
 出典は [@nana_ai_diary の投稿](https://x.com/nana_ai_diary/status/2131940146027303335) です。以下の2本はユーザー提供の日本語版です。
 
 Pythonパッケージには、この文書と制作スキルが含まれます。以下のコマンドはリポジトリの外でも使えます。ファイルを直接開く場合は末尾に `--path` を付けます。
 
 ```sh
 astrally docs prompts
+astrally docs prompts camera
 astrally docs skills
 astrally docs skills astrally-cinematic-review
 ```
@@ -20,7 +23,7 @@ astrally docs skills astrally-cinematic-review
 astrally agent run --task "初版の構図とテンポを維持して質感を改善する" -- PROGRAM ARG
 ```
 
-`PROGRAM ARG` をJSONを標準入力から読むエージェントの実行コマンドと引数に置き換えます。エージェントには `task` と `agent_context` が渡ります。`agent_context.skills` はスキル名をキーにした全 `SKILL.md` の本文です。制作指示は `instructions`、制作理念と演出手順は `soul`、プロンプト集は `prompts` に入ります。起動先は明示したコマンドだけです。ブラインドレビュー担当には画像と評価基準だけを渡します。
+`PROGRAM ARG` をJSONを標準入力から読むエージェントの実行コマンドと引数に置き換えます。エージェントには `task` と `agent_context` が渡ります。`agent_context.skills` はスキル名をキーにした全 `SKILL.md` の本文です。制作指示は `instructions`、制作理念と演出手順は `soul`、ウォークスルーのプロンプト集は `prompts`、映像制作の依頼テンプレートは `camera_request` に入ります。起動先は明示したコマンドだけです。ブラインドレビュー担当には画像と評価基準だけを渡します。
 
 `board handoff`、`world services`、`world plan`、`world run`、`surface plan`、映画の `prompt` と `handoff` の出力にも `agent_context` が付きます。画面やショットの検証用ハッシュは制作指示と分けて扱います。
 

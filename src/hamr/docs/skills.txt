@@ -62,3 +62,4 @@ blender-time-of-day
 blender-video-editing
 blender-weather-fx
 blender-workflow-recipes
+japanimation-workflow

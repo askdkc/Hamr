@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+PROMPTS = {"walkthrough": "PhotorealWalkthrough.md", "camera": "CameraRequest.md"}
+
 
 def production_root() -> Path:
     module = Path(__file__).resolve()
@@ -37,7 +39,8 @@ def agent_context() -> dict[str, object]:
             name: path.read_text(encoding="utf-8") for name, path in skill_paths(root).items()
         },
         "soul": (root / "SOUL.md").read_text(encoding="utf-8"),
-        "prompts": (root / "docs/PhotorealWalkthrough.md").read_text(encoding="utf-8"),
+        "prompts": (root / "docs" / PROMPTS["walkthrough"]).read_text(encoding="utf-8"),
+        "camera_request": (root / "docs" / PROMPTS["camera"]).read_text(encoding="utf-8"),
     }
 
 
@@ -54,7 +57,7 @@ def show(args: argparse.Namespace) -> int:
                 raise ValueError(f"Unknown skill: {args.name}. Run astrally docs skills.")
             path = skills[args.name]
         else:
-            path = root / "docs" / "PhotorealWalkthrough.md"
+            path = root / "docs" / PROMPTS[args.name]
         content = path.read_text(encoding="utf-8")
         if args.json:
             result = {"path": str(path)}
@@ -75,7 +78,14 @@ def show(args: argparse.Namespace) -> int:
 def register(commands: argparse._SubParsersAction) -> None:
     skills = commands.add_parser("skills", help="List production skills or read one by name")
     skills.add_argument("name", nargs="?")
-    prompts = commands.add_parser("prompts", help="Read the two Japanese walkthrough prompts")
+    prompts = commands.add_parser("prompts", help="Read Japanese production prompts")
+    prompts.add_argument(
+        "name",
+        nargs="?",
+        choices=PROMPTS,
+        default="walkthrough",
+        help="Walkthrough prompts (default) or a Blender camera request template",
+    )
     for command in (skills, prompts):
         command.add_argument("--path", action="store_true", help="Print file paths only")
         command.set_defaults(func=show)

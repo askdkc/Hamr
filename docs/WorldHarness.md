@@ -163,6 +163,10 @@ and the shot lighting. Preserve intentional differences in finish.
 
 ## Camera motion and depth
 
+Use the [Blender camera request](CameraRequest.md) to collect artwork, timing
+and shot direction. The [movie workflow](MovieWorkflow.md) shows an aerial
+match and an original indoor move, including the conversion to local cues.
+
 Before animating, name a near edge, the subject detail to follow and a distant
 landmark. Specify what the move reveals, when it happens and the intended
 end framing. Use the approved artwork and the actual shot clock. Apply this

@@ -331,7 +331,8 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     recipe["evidence"] = [evidence]
     data["shots"][1]["recipe"] = recipe
     write_json(project, data)
-    compiled = cli("prompt", project, "--shot", "reply")["shots"][0]
+    prompt = cli("prompt", project, "--shot", "reply")
+    compiled = prompt["shots"][0]
     assert compiled["observations"] == [evidence]
     candidate = cli("render", project, "--shot", "reply")["shots"][1]["candidate"]
     args = [
@@ -354,6 +355,7 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     brief = read_json(bundle / "brief.json")
     assert brief["prompt"] == compiled["prompt"]
     assert "astrally-cinematic-review" in brief["agent_context"]["skills"]
+    assert brief["agent_context"]["camera_request"] == prompt["agent_context"]["camera_request"]
     assert brief["compiled"]["observations"] == [evidence]
     assert brief["review"] == decision
     edit = data["shots"][1]["recipe"]

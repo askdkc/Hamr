@@ -9,6 +9,14 @@ Use this skill before planning a new film or revising a cut. Apply it across
 Blender, Metal and Three.js. A request to maintain tools, prepare prompts or
 inspect existing evidence alone does not start a production or render.
 
+For requests to match footage or direct a Blender camera from artwork, use the
+[Japanese camera request](../../../docs/CameraRequest.md) and its
+[worked examples](../../../docs/MovieWorkflow.md). Treat `agent_context.camera_request`
+as a blank form. Apply only the user's chosen mode and deliverables. Keep each
+artwork ID with its timed action, camera move, reveal, sound and landing.
+Pin the original before matching footage. For an original move, use approved
+art and timed direction without requiring a video.
+
 ## Decide what must survive
 
 Read the project's `SOUL.md` first when present. Record the intended look,
