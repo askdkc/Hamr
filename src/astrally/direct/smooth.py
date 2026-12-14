@@ -18,7 +18,9 @@ from .encode import picture_sequence
 from .shutter import expose
 
 
-def read_edit(path: Path, project: Path, start: int, end: int) -> Data:
+def read_edit(
+    path: Path, project: Path, start: int, end: int, *, include_cast: bool = False
+) -> Data:
     plan = read_json(path)
     camera_path = project / plan["camera"]
     camera = read_json(camera_path)
@@ -28,6 +30,7 @@ def read_edit(path: Path, project: Path, start: int, end: int) -> Data:
     if (plan["start"], plan["endExclusive"]) != (start, end) or len(camera["frames"]) < end:
         raise ValueError("Sequence and edit ranges differ")
     cuts = []
+    cast = {}
     previous = None
     for frame in range(start, end):
         view = camera["frames"][frame]
@@ -35,6 +38,9 @@ def read_edit(path: Path, project: Path, start: int, end: int) -> Data:
             raise ValueError(f"Camera out of sync at {frame}")
         if frame != start and view["shot"] != previous:
             cuts.append(frame)
+        if include_cast and "castByShot" in plan:
+            shot = str(view["shot"])
+            cast[shot] = plan["castByShot"][shot]
         previous = view["shot"]
     return dict(
         fps=plan["fps"],
@@ -42,6 +48,7 @@ def read_edit(path: Path, project: Path, start: int, end: int) -> Data:
         original_video=pin,
         camera_sha256=sha256(camera_path),
         edit_sha256=sha256(path),
+        **({"castByShot": cast} if cast else {}),
     )
 
 

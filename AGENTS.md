@@ -35,7 +35,11 @@ in force. Treat a tool result as evidence for its specific check only.
 
 ## Japanese frame-by-frame animation
 
-For Japanese-style frame-by-frame animation, use the
+For Japanese-style frame-by-frame animation, animate characters only. Give the
+in-between pass approved ideal cels for each character. Route backgrounds,
+camera, spatial relationships and physical interactions through the
+[CG production workflow](.agents/skills/astrally-cg-production/SKILL.md).
+Use the
 [JAPANIMATION WORKFLOW skill](.agents/skills/japanimation-workflow/SKILL.md)
 and its [production workflow](docs/JAPANIMATION-WORKFLOW.md).
 

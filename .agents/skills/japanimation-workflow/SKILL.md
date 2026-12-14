@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Plan 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Plan 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -9,6 +9,12 @@ Before production, read [the workflow and case record](../../../docs/JAPANIMATIO
 Use the existing [production instructions](../../../AGENTS.md), [direction](../../../SOUL.md)
 and [cinematic review](../astrally-cinematic-review/SKILL.md). Keep exceptions scoped to the
 authorized production. Keep the production credo internal.
+
+Animate **characters only**, one transparent cel sequence per character. Preserve the
+hand-drawn performance, including intentional exaggeration, line work and timing.
+Use the [CG workflow](../astrally-cg-production/SKILL.md) for the world, backgrounds,
+camera, props, effects, lighting and physical contact. Treat environment and camera
+cards as CG handoff instructions. For a background-only cut go straight to CG.
 
 Aim for **1/4 speed** relative to the original acting plan. At the same fps, allow about
 four times as long for each move (12 frame intervals become 48). Apply this once.
@@ -28,13 +34,21 @@ gestures. Check the clean acting at normal playback speed before adding blur.
    Use the [continuity guide](references/continuity.md) to chart spacing before in-betweening
    and compare each visible track with its intended arc, timing and contacts after cleanup.
    For automatic in-betweens or higher-fps trials, follow the [RIFE-Metal pass](references/rife.md).
-   Run `astrally direct inbetween KEYS NEW_TAKE --edit cut.json` on registered PNG keys
-   before exposure. For an original cut use `--fps 24` and mark cuts and holds.
+   After key approval, pick the indispensable shapes (理想形) from the approved character
+   art and draw them at the exact poses and frames needed. Pin each registered RGBA cel,
+   its hash, approver and protected features in `KEYS/character.json`. Require one such
+   endpoint for every AI pair. Stop if missing. Run
+   `astrally direct inbetween KEYS NEW_TAKE --character ID --edit cut.json` before exposure.
+   For an original cut use `--fps 24` and mark cuts and holds. Never send backgrounds or
+   composites to the interpolator. Compare every candidate with the ideal and adjacent
+   keys. Redraw failures and rerun with corrected breakdowns before compositing.
    Inspect the generated frames separately and keep them out of the hand-drawn count.
    For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
    Preserve intentional accents. Review flagged intervals and boundaries at speed even when
    the measurements meet the chosen limits.
-4. Register the camera and layers. At movie assembly, follow the [motion blur pass](references/shutter.md).
+4. Match the reviewed cels to the CG camera, edit clock, ground and prop contacts,
+   occlusion mattes, cast shadows and reflections. Recheck the composite at speed.
+   Return drift in the world to CG and acting defects to drawing. At movie assembly, follow the [motion blur pass](references/shutter.md).
    Run `astrally direct smooth` on the clean composites for a separate 90° trial when smoother
    motion is requested. Use the pinned edit where applicable. Protect ink, contacts and drawn
    smears. For required Apple GPU runs use `--shutter-backend metal`. In `report.json` check

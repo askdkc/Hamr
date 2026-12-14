@@ -42,6 +42,7 @@ from PIL import Image
 
 args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 out = Path(args["-o"])
+args["bounds"] = [Image.open(args[key]).getbbox() for key in ("-0", "-1")]
 with open("calls", "a") as f:
     print(json.dumps(args), file=f)
 steps = args["--timesteps"].split(",")
@@ -165,3 +166,140 @@ def test_reject_bad_clock_missing_cut_and_missing_executable(engine: Path):
         assert cli(engine, "--fps", "24", *option).returncode == 1
         assert not (engine / "take").exists()
     assert not (engine / "calls").exists()
+
+
+def character_cel(path: Path, x: int) -> Path:
+    im = Image.new("RGBA", (32, 18))
+    im.paste((x, 40, 90, 255), (x, 3, x + 5, 15))
+    im.save(path)
+    return path
+
+
+def character_keys(root: Path):
+    folder = root / "keys"
+    folder.mkdir()
+    character_cel(folder / "frame-000040.png", 2)
+    character_cel(folder / "frame-000046.png", 14)
+    ideal = character_cel(folder / "turn.png", 8)
+    return dict(
+        character="lead",
+        ideals=[
+            dict(
+                frame=43,
+                path=ideal.name,
+                sha256=sha256(ideal),
+                approved_by="director",
+                protect="奥の目の形と前髪の重なり",
+            )
+        ],
+    )
+
+
+def test_ideal_is_an_input_on_both_sides_and_never_redrawn(engine: Path):
+    guide = character_keys(engine)
+    manifest = engine / "keys/character.json"
+    manifest.write_text(json.dumps(guide))
+    result = cli(engine, "--fps", "24", "--character", "lead", "--factor", "2")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((engine / "take/report.json").read_text())
+    assert (report["character"], report["guide_sha256"]) == ("lead", sha256(manifest))
+    assert (report["keys"], report["ideals"], report["generated"]) == (3, 1, 10)
+    assert report["execution"]["pairs"] == 2 and report["review"] == "pending"
+    rows = report["frames"]
+    assert rows[5]["right"] == rows[7]["left"] == 43
+    assert rows[6]["ideal"] == guide["ideals"][0] and rows[6]["kind"] == "key"
+    original = engine / "keys/turn.png"
+    assert (engine / "take/frames/frame-000086.png").read_bytes() == original.read_bytes()
+    calls = [json.loads(line) for line in (engine / "calls").read_text().splitlines()]
+    # The real CLI receives premultiplied color and alpha separately.
+    assert [c["bounds"] for c in calls] == [
+        [[2, 3, 7, 15], [8, 3, 13, 15]],
+        [[2, 3, 7, 15], [8, 3, 13, 15]],
+        [[8, 3, 13, 15], [14, 3, 19, 15]],
+        [[8, 3, 13, 15], [14, 3, 19, 15]],
+    ]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing",
+        "empty",
+        "wrong_id",
+        "changed",
+        "duplicate",
+        "outside",
+        "conflict",
+        "hold",
+        "cut",
+        "opaque",
+        "invisible",
+        "uncovered",
+        "blank_note",
+    ],
+)
+def test_invalid_character_handoff_stops_before_inference(engine: Path, fault: str):
+    guide = character_keys(engine)
+    ideal = guide["ideals"][0]
+    options = ["--fps", "24", "--character", "lead"]
+    if fault == "empty":
+        guide["ideals"] = []
+    elif fault == "wrong_id":
+        guide["character"] = "partner"
+    elif fault == "changed":
+        character_cel(engine / "keys/turn.png", 9)
+    elif fault == "duplicate":
+        guide["ideals"].append(ideal)
+    elif fault == "outside":
+        ideal["frame"] = 47
+    elif fault == "conflict":
+        ideal["frame"] = 40
+    elif fault == "hold":
+        options.extend(["--hold", "40"])
+    elif fault == "cut":
+        options.extend(["--cut", "46"])
+    elif fault == "opaque":
+        key(engine, 46, (1, 2, 3, 255))
+    elif fault == "invisible":
+        path = engine / "keys/turn.png"
+        Image.new("RGBA", (32, 18)).save(path)
+        ideal["sha256"] = sha256(path)
+    elif fault == "uncovered":
+        character_cel(engine / "keys/frame-000050.png", 17)
+    elif fault == "blank_note":
+        ideal["protect"] = "   "
+    if fault != "missing":
+        (engine / "keys/character.json").write_text(json.dumps(guide))
+    result = cli(engine, *options)
+    assert result.returncode == 1 and "Traceback" not in result.stderr
+    assert not (engine / "take").exists()
+    assert not (engine / "calls").exists()
+
+
+def test_cast_edit_requires_matching_guide_even_without_flag(engine: Path):
+    guide = character_keys(engine)
+    video = engine / "video"
+    video.write_bytes(b"original")
+    pin = dict(file=video.name, sha256=sha256(video))
+    frames = [dict(frame=i, shot=5) for i in range(47)]
+    (engine / "camera.json").write_text(json.dumps(dict(original_video=pin, frames=frames)))
+    edit = dict(
+        start=40,
+        endExclusive=47,
+        fps=24,
+        camera="camera.json",
+        original_video=pin,
+        castByShot={"5": ["lead"]},
+    )
+    (engine / "cut.json").write_text(json.dumps(edit))
+    assert "character.json" in cli(engine, "--edit", "cut.json").stderr
+    path = engine / "keys/character.json"
+    path.write_text(json.dumps(dict(guide, character="partner")))
+    assert "shot 5" in cli(engine, "--edit", "cut.json").stderr
+    assert not (engine / "calls").exists()
+    key_path = engine / "keys/frame-000040.png"
+    guide["ideals"][0].update(frame=40, path=key_path.name, sha256=sha256(key_path))
+    path.write_text(json.dumps(guide))
+    result = cli(engine, "--edit", "cut.json")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["generated"] == 5

@@ -51,6 +51,17 @@ def test_combined_cut_preserves_priority_and_deduplicates_evidence() -> None:
     assert any("cgworld.jp" in item["url"] for item in result["sources"].values())
 
 
+def test_character_plan_hands_off_ideals_and_cg_separately() -> None:
+    result = cli("--plan", "rife", "wide")
+    assert result.returncode == 0, result.stderr
+    sheet = json.loads(result.stdout)
+    assert "キャラクターのみ" in sheet["template"]
+    assert "理想形" in sheet["template"] and "3DCG" in sheet["template"]
+    assert "character.json" in sheet["scenes"]["rife"]["作画"]
+    assert "--character ID" in sheet["scenes"]["rife"]["撮影"]
+    assert "3DCG" in sheet["scenes"]["wide"]["作画"]
+
+
 def test_technique_without_scene_is_selective() -> None:
     result = plan(FOLDER, ["hands"])
     assert result["scenes"] == {}
@@ -99,6 +110,7 @@ def test_broken_links_fail_before_output(tmp_path: Path) -> None:
         ("各コマの変化がスムーズに見えない", "continuity", "spacing"),
         ("連番にモーションブラーを適用", "smooth", "shutter"),
         ("RIFE-Metalで原画の中割りと高FPS化", "rife", "spacing"),
+        ("キャラクターの理想形を渡す", "rife", None),
         ("輪郭がちらついて微振動がある", "boil", "register"),
         ("金田パース", "perspective", "smear"),
         ("猫の四足歩行", "pet", "paws"),

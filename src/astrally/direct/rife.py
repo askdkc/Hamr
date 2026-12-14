@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import hashlib
 import math
 import os
@@ -10,13 +11,15 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from PIL import Image
+from pydantic import Field
 
-from astrally.movie.project import sha256
+from astrally.movie.project import Approved, Record, Text, read_json, sha256
 
 from .backends import Data, save
 from .smooth import read_edit
@@ -157,6 +160,51 @@ def _generate_mlx(engine, a, b, count, size, transparent, dest, first):
         im.save(dest / f"frame-{first + i:06d}.png")
 
 
+class Ideal(Approved):
+    frame: int = Field(ge=0)
+    protect: Text
+
+
+class CharacterGuide(Record):
+    character: Text
+    ideals: list[Ideal] = Field(min_length=1)
+
+
+def _character_guide(manifest: Path, character: str | None, cast: Data) -> CharacterGuide | None:
+    if character is None and not cast and not manifest.exists() and not manifest.is_symlink():
+        return None  # Standalone diagnostics and older unlabelled sequences.
+    guide = CharacterGuide.model_validate(read_json(manifest))
+    if character is not None and guide.character != character:
+        raise ValueError(f"Expected character {character} in {manifest}")
+    for shot, members in cast.items():
+        if not isinstance(members, list) or guide.character not in members:
+            raise ValueError(f"Character {guide.character} is not in shot {shot}")
+    return guide
+
+
+def _add_ideals(
+    folder: Path, guide: CharacterGuide, sources: dict[int, Path], cuts: set[int], holds: set[int]
+) -> dict[int, Ideal]:
+    """Add approved cels as inference endpoints without retiming the original keys."""
+    keys = sorted(sources)
+    ideals = {}
+    for ideal in guide.ideals:
+        frame = ideal.frame
+        if frame in ideals or not keys[0] <= frame <= keys[-1]:
+            raise ValueError(f"Duplicate or out-of-range ideal at {frame}")
+        source = folder / ideal.path
+        if frame in sources:
+            if source != sources[frame]:
+                raise ValueError(f"Ideal conflicts with existing key at {frame}")
+        else:
+            pos = bisect.bisect_left(keys, frame)
+            if keys[pos - 1] in holds or keys[pos] in cuts:
+                raise ValueError(f"Ideal interrupts a hold or cut at {frame}")
+            sources[frame] = source
+        ideals[frame] = ideal
+    return ideals
+
+
 @dataclass(frozen=True)
 class _Key:
     path: Path
@@ -166,23 +214,28 @@ class _Key:
 
 
 def _snapshot(
-    paths: list[Path], frames: Path, factor: int
+    sources: dict[int, Path], frames: Path, factor: int, ideals: dict[int, Ideal]
 ) -> tuple[dict[int, _Key], tuple[int, int]]:
     """Copy originals unchanged. Detect holds even if PNG compression or hidden RGB differs."""
     originals = {}
     size = None
-    for source in paths:
+    for number, source in sources.items():
         if source.is_symlink() or not source.is_file():
             raise ValueError(f"Missing or linked artwork: {source}")
-        number = int(source.stem[6:])
         path = frames / f"frame-{number * factor:06d}.png"
         shutil.copyfile(source, path)
         im = _png(path, size)
         size = im.size
-        alpha = im.mode == "RGBA" and im.getchannel("A").getextrema() != (255, 255)
+        bounds = im.getchannel("A").getextrema() if im.mode == "RGBA" else (255, 255)
+        if ideals and (bounds[0] != 0 or (number in ideals and bounds[1] == 0)):
+            raise ValueError(f"Expected a transparent character cel with visible ideal: {source}")
+        digest = sha256(path)
+        if number in ideals and digest != ideals[number].sha256:
+            raise ValueError(f"Approved ideal changed at frame {number}")
+        alpha = bounds != (255, 255)
         visible = im.convert("RGBa" if alpha else "RGB")
         pixels = hashlib.sha256(visible.tobytes()).digest()
-        originals[number] = _Key(path, sha256(path), pixels, alpha)
+        originals[number] = _Key(path, digest, pixels, alpha)
     assert size is not None
     return originals, size
 
@@ -198,7 +251,7 @@ def command(args: argparse.Namespace) -> Data:
         raise FileExistsError("Use a new take directory")
     keys = [int(p.stem[6:]) for p in paths]
     start, end = keys[0], keys[-1] + 1
-    edit = read_edit(args.edit, args.project, start, end) if args.edit else {}
+    edit = read_edit(args.edit, args.project, start, end, include_cast=True) if args.edit else {}
     fps = edit.get("fps", args.fps)
     factor = args.factor
     if type(fps) is not int or not 24 <= fps <= 120 or factor < 1 or fps * factor > 120:
@@ -209,13 +262,28 @@ def command(args: argparse.Namespace) -> Data:
     holds = set(args.hold)
     if cuts - set(keys[1:]) or holds - set(keys[:-1]):
         raise ValueError("Each cut needs a new shot key and each hold needs a following key")
+    sources = dict(zip(keys, paths, strict=True))
+    manifest = args.frames / "character.json"
+    guide_hash = sha256(manifest) if manifest.is_file() else None
+    guide = _character_guide(manifest, args.character, edit.get("castByShot", {}))
+    ideals = _add_ideals(args.frames, guide, sources, cuts, holds) if guide else {}
+    keys = sorted(sources)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp).resolve()
         frames = work / "frames"
         frames.mkdir()
-        originals, size = _snapshot(paths, frames, factor)
-        records = []
+        originals, size = _snapshot(sources, frames, factor, ideals)
+        # Validate every inference pair before starting either backend.
+        held = {keys[-1]}
+        for left, right in pairwise(keys):
+            if right in cuts or left in holds or originals[left].pixels == originals[right].pixels:
+                held.add(left)
+            elif (
+                guide and (right - left) * factor > 1 and left not in ideals and right not in ideals
+            ):
+                raise ValueError(f"Missing approved ideal for interpolation {left}–{right}")
+        records: list[Data] = []
         execution: Data = {}
         engine = None
         generated = 0
@@ -223,11 +291,13 @@ def command(args: argparse.Namespace) -> Data:
             first, count = left * factor, (right - left) * factor
             a = originals[left]
             records.append(dict(frame=first, kind="key", source=left, sha256=a.digest))
+            if left in ideals:
+                records[-1]["ideal"] = ideals[left].model_dump()
             if count == 1:
                 continue
-            b = originals.get(right, a)
-            hold = right in cuts or left in holds or a.pixels == b.pixels
+            hold = left in held
             if not hold:
+                b = originals[right]
                 if engine is None:
                     if mlx:
                         engine = _mlx_engine(args)
@@ -254,7 +324,7 @@ def command(args: argparse.Namespace) -> Data:
                 path = frames / f"frame-{first + i:06d}.png"
                 if hold:
                     shutil.copyfile(a.path, path)
-                    row = dict(kind="hold", source=left)
+                    row: Data = dict(kind="hold", source=left)
                 else:
                     row = dict(
                         kind="rife",
@@ -264,14 +334,16 @@ def command(args: argparse.Namespace) -> Data:
                         alpha=a.transparent or b.transparent,
                     )
                 records.append(dict(frame=first + i, sha256=sha256(path), **row))
-        if args.edit and read_edit(args.edit, args.project, start, end) != edit:
+        if args.edit and read_edit(args.edit, args.project, start, end, include_cast=True) != edit:
             raise ValueError("Edit changed during interpolation")
         if sorted(args.frames.glob("frame-*.png")) != paths or any(
             sha256(path) != originals[k].digest or sha256(originals[k].path) != originals[k].digest
-            for k, path in zip(keys, paths, strict=True)
+            for k, path in sources.items()
         ):
             raise ValueError("Artwork changed during interpolation")
-        summary = dict(
+        if guide_hash != (sha256(manifest) if manifest.is_file() else None):
+            raise ValueError("Character guide changed during interpolation")
+        summary: Data = dict(
             fps=fps * factor,
             start=start * factor,
             endExclusive=end * factor,
@@ -281,6 +353,12 @@ def command(args: argparse.Namespace) -> Data:
             held=len(records) - len(keys) - generated,
             review="pending",
         )
+        if guide:
+            summary.update(
+                character=guide.character,
+                guide_sha256=guide_hash,
+                ideals=len(ideals),
+            )
         save(
             work / "report.json",
             dict(

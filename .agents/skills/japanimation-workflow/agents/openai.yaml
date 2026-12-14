@@ -1,4 +1,4 @@
 interface:
   display_name: "JAPANIMATION WORKFLOW"
-  short_description: "Plan and verify frame-by-frame anime production"
-  default_prompt: "Use $japanimation-workflow to plan and verify this hand-drawn anime sequence."
+  short_description: "Preserve character acting with approved cels and 3DCG backgrounds"
+  default_prompt: "Use $japanimation-workflow to pin approved character shapes for in-betweens and hand the world to CG."

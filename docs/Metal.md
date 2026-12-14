@@ -51,11 +51,13 @@ MLX explicitly requires GPU access whenever inference or a kernel runs.
 
 ```sh
 uv pip install --python .venv/bin/python -e '.[mlx,motion]'
-.venv/bin/astrally direct inbetween keys takes/mlx --fps 24 --backend mlx
-.venv/bin/astrally direct smooth takes/mlx/frames takes/exposed --fps 24 --shutter-backend mlx
+.venv/bin/astrally direct inbetween keys takes/mlx --character lead --fps 24 --backend mlx
+# Review the character cels and composite them with the CG passes into composites/.
+.venv/bin/astrally direct smooth composites takes/exposed --fps 24 --shutter-backend mlx
 ```
 
-Use an opaque, even-sized sequence for the second command. Carry the same cuts
+Prepare transparent character keys and [approved ideal cels](../.agents/skills/japanimation-workflow/references/rife.md)
+in `keys/character.json`. Use an opaque, even-sized composite sequence for the second command. Carry the same cuts
 or pinned edit into both commands. The MLX interpolator reads the local
 `rife-v4.25.rmw` from the `rife-metal` installation on `PATH` or `--model PATH`.
 Run `source .venv/bin/activate` to select the fork installed by

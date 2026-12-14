@@ -41,6 +41,11 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     ops = group.add_subparsers(dest="operation", required=True)
     tween = ops.add_parser("inbetween", help="Fill Japanimation keyframe gaps with RIFE")
     _sequence(tween, "Directory of sparse frame-NNNNNN.png artwork on the input timeline")
+    tween.add_argument(
+        "--character",
+        metavar="ID",
+        help="Require this character's approved ideal cels in KEYS/character.json",
+    )
     tween.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
     tween.add_argument(
         "--hold",
