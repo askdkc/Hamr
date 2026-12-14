@@ -1,5 +1,5 @@
 """
-Tests for Blender compatibility verification (hamr.blender_bridge.compat).
+Tests for Blender compatibility verification (astrally.blender_bridge.compat).
 
 These tests are pure-Python — they mock ``subprocess.run`` and do not
 require ``bpy`` or a Blender installation.  Mark any test that *does*
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hamr.blender_bridge.compat import (
+from astrally.blender_bridge.compat import (
     MINIMUM_BLENDER,
     SUPPORTED_BLENDER_VERSIONS,
     BlenderCompatResult,
@@ -159,19 +159,19 @@ class TestCheckBlenderAvailable:
         result = check_blender_available("/nonexistent/path/to/blender_xyz")
         assert result is False
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_mock_available(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(returncode=0, stdout="Blender 3.4.1\n")
         assert check_blender_available("blender") is True
 
-    @patch("hamr.blender_bridge.runner.shutil.which", return_value=None)
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.runner.shutil.which", return_value=None)
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_mock_file_not_found(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_run.side_effect = FileNotFoundError()
         assert check_blender_available("blender") is False
 
-    @patch("hamr.blender_bridge.runner.shutil.which", return_value=None)
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.runner.shutil.which", return_value=None)
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_mock_timeout(self, mock_run: MagicMock, mock_which: MagicMock) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd=["blender"], timeout=10)
         assert check_blender_available("blender") is False
@@ -185,7 +185,7 @@ class TestCheckBlenderAvailable:
 class TestGetBlenderVersion:
     """Tests for get_blender_version with mocked subprocess."""
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_parse_standard_output(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -198,7 +198,7 @@ class TestGetBlenderVersion:
         assert v.patch == 1
         assert v.version_string == "3.4.1"
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_parse_with_hash(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -208,17 +208,17 @@ class TestGetBlenderVersion:
         assert v is not None
         assert v.version_string == "4.0.0"
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_nonzero_exit(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="error")
         assert get_blender_version("blender") is None
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_file_not_found(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = FileNotFoundError()
         assert get_blender_version("blender") is None
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_timeout(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = subprocess.TimeoutExpired(cmd=["blender"], timeout=10)
         assert get_blender_version("blender") is None
@@ -232,7 +232,7 @@ class TestGetBlenderVersion:
 class TestCheckBlenderCompat:
     """Tests for check_blender_compat."""
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_returns_compat_result(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Blender 3.4.1\n", stderr=""
@@ -243,7 +243,7 @@ class TestCheckBlenderCompat:
         assert result.version is not None
         assert result.version.version_string == "3.4.1"
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_unavailable_blender(self, mock_run: MagicMock) -> None:
         """When Blender is not found, result should reflect that."""
         mock_run.side_effect = FileNotFoundError()
@@ -254,7 +254,7 @@ class TestCheckBlenderCompat:
         assert result.meets_minimum_version is False
         assert len(result.errors) > 0
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_meets_minimum(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Blender 3.4.1\n", stderr=""
@@ -262,7 +262,7 @@ class TestCheckBlenderCompat:
         result = check_blender_compat("blender")
         assert result.meets_minimum_version is True
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_below_minimum(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Blender 2.93.0\n", stderr=""
@@ -270,7 +270,7 @@ class TestCheckBlenderCompat:
         result = check_blender_compat("blender")
         assert result.meets_minimum_version is False
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_unparseable_version(self, mock_run: MagicMock) -> None:
         """If version string cannot be parsed, result should have errors."""
         mock_run.return_value = MagicMock(
@@ -282,7 +282,7 @@ class TestCheckBlenderCompat:
         assert result.version is None
         assert len(result.errors) > 0
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_v4_has_features(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Blender 4.0.0\n", stderr=""
@@ -293,7 +293,7 @@ class TestCheckBlenderCompat:
         assert result.supports_vrm_export is True
         assert result.supports_eevee is True
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_has_warnings_for_vrm(self, mock_run: MagicMock) -> None:
         """VRM export should always emit a warning about addon dependency."""
         mock_run.return_value = MagicMock(
@@ -312,7 +312,7 @@ class TestCheckBlenderCompat:
 class TestGetBlenderInfo:
     """Tests for get_blender_info."""
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_returns_dict_with_version(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0,
@@ -326,14 +326,14 @@ class TestGetBlenderInfo:
         assert "blender_available" in info
         assert info["blender_available"] is True
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_unavailable_returns_dict(self, mock_run: MagicMock) -> None:
         mock_run.side_effect = FileNotFoundError()
         info = get_blender_info("/no/blender")
         assert isinstance(info, dict)
         assert info["blender_available"] is False
 
-    @patch("hamr.blender_bridge.compat.subprocess.run")
+    @patch("astrally.blender_bridge.compat.subprocess.run")
     def test_compat_result_included(self, mock_run: MagicMock) -> None:
         mock_run.return_value = MagicMock(
             returncode=0, stdout="Blender 4.0.0\n", stderr=""

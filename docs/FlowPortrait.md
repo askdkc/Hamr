@@ -3,9 +3,9 @@
 Use the portrait base and the packaged example from the Hamr checkout.
 
 ```sh
-.venv/bin/hamr build examples/moonrelay-flow.yaml --base portrait -f blend -o output/flow-demo
-.venv/bin/hamr build examples/moonrelay-flow.yaml --base portrait -f vrm -o output/flow-demo
-.venv/bin/hamr build examples/moonrelay-flow.yaml --base portrait -f glb -o output/flow-demo
+.venv/bin/astrally build examples/moonrelay-flow.yaml --base portrait -f blend -o output/flow-demo
+.venv/bin/astrally build examples/moonrelay-flow.yaml --base portrait -f vrm -o output/flow-demo
+.venv/bin/astrally build examples/moonrelay-flow.yaml --base portrait -f glb -o output/flow-demo
 ```
 
 For the newer woven crown, satin finish and opt-in lid controls, see [Camellia v2](CamelliaReview.md).
@@ -26,7 +26,7 @@ To isolate shape, use `fringe: layered` with the default finish and bloom. Next 
 
 ## Editing and export
 
-- In the saved Blender portrait, unhide **Swept locks** to edit the 30 sparse paths. They are construction curves. The mesh and the dense **Scalp** groom are separate baked objects. Editing these paths does not live-update either one. `hamr.scripts.swept.read_locks` reads back edited control polygons for a refit.
+- In the saved Blender portrait, unhide **Swept locks** to edit the 30 sparse paths. They are construction curves. The mesh and the dense **Scalp** groom are separate baked objects. Editing these paths does not live-update either one. `astrally.scripts.swept.read_locks` reads back edited control polygons for a refit.
 - The `Hair` mesh material reads `AlongLock` (U follows arc length, V wraps the cross section), `LockProfile` (width, taper and per-lock phase), `Comb` and `Paint`. The UV tangent follows the deformed geometry. The shader treats the key direction as an artistic constant. Adjust **Eye plus key** and **Side light** for a different studio orientation.
 - **Projection scale** and **Orthographic** use simple scene drivers. The fine striations fade as the projected section narrows. The approximation assumes a horizontal field of view and square pixels. Inspect unusual camera fits or portrait aspect ratios manually. The broader clumps and curved glints remain visible. The separate **Hair fibres** material keeps its hair BSDF.
 - With bloom enabled, the compositor uses two colour AOVs, **Lock light** and **Lock coverage**. A threshold isolates the strongest glints. The coverage mask clips the 4 and 16 pixel spreads back to the visible hair. Radius is in output pixels. This setup was exercised in Blender 5.3.1, Cycles CPU. It uses scene compositor effects when available, with a node group fallback for earlier Blender 5 versions.

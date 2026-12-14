@@ -19,7 +19,7 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 
-from hamr.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import resolve_blender
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,10 +65,10 @@ class TestBlenderEnvironment:
         """VRM export addon should be installed."""
         if "VRM=False" in blender_check.stdout:
             pytest.skip("Optional VRM add-on is not installed")
-        from hamr.blender_bridge.runner import run_inline_script
+        from astrally.blender_bridge.runner import run_inline_script
         result = run_inline_script("""
 import bpy
-from hamr.scripts.build_avatar import _enable, addon_names
+from astrally.scripts.build_avatar import _enable, addon_names
 _enable(addon_names()["vrm_addon"], "VRM")
 assert "vrm" in dir(bpy.ops.export_scene)
 """)
@@ -78,10 +78,10 @@ assert "vrm" in dir(bpy.ops.export_scene)
         """MB-Lab addon should be installed."""
         if "MBLAB=False" in blender_check.stdout:
             pytest.skip("Optional MB-Lab add-on is not installed")
-        from hamr.blender_bridge.runner import run_inline_script
+        from astrally.blender_bridge.runner import run_inline_script
         result = run_inline_script("""
 import bpy
-from hamr.scripts.build_avatar import _enable, addon_names
+from astrally.scripts.build_avatar import _enable, addon_names
 _enable(addon_names()["mblab_addon"], "MB-Lab")
 assert "init_character" in dir(bpy.ops.mbast)
 """)
@@ -99,7 +99,7 @@ class TestBuildScriptInBlender:
         result = subprocess.run(
             [resolve_blender(), "--background", "--python-expr",
              f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
-             "from hamr.scripts.build_avatar import MB_LAB_BONE_MAP, TURBOSQUID_BONE_MAP; "
+             "from astrally.scripts.build_avatar import MB_LAB_BONE_MAP, TURBOSQUID_BONE_MAP; "
              "print(f'MBLAB_BONES={len(MB_LAB_BONE_MAP)}'); "
              "print(f'TURBO_BONES={len(TURBOSQUID_BONE_MAP)}')"],
             capture_output=True, text=True, timeout=60,
@@ -112,7 +112,7 @@ class TestBuildScriptInBlender:
         result = subprocess.run(
             [resolve_blender(), "--background", "--python-expr",
              f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
-             "from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP; "
+             "from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP; "
              "print(f'MBLAB_EXPR={len(MB_LAB_EXPRESSION_MAP)}'); "
              "print(f'TURBO_EXPR={len(TURBOSQUID_EXPRESSION_MAP)}')"],
             capture_output=True, text=True, timeout=60,
@@ -125,7 +125,7 @@ class TestBuildScriptInBlender:
         result = subprocess.run(
             [resolve_blender(), "--background", "--python-expr",
              f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
-             "from hamr.scripts.build_avatar import ("
+             "from astrally.scripts.build_avatar import ("
              "parse_args, _classify_material, _hex_to_hsv, _validate_vrm); "
              "print('IMPORTS_OK=True')"],
             capture_output=True, text=True, timeout=60,
@@ -137,7 +137,7 @@ class TestBuildScriptInBlender:
         result = subprocess.run(
             [resolve_blender(), "--background", "--python-expr",
              f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
-             "from hamr.scripts.build_avatar import _classify_material; "
+             "from astrally.scripts.build_avatar import _classify_material; "
              "print(f'SKIN={_classify_material(\"Body_MAT\")}'); "
              "print(f'EYE={_classify_material(\"Eye_Iris\")}'); "
              "print(f'HAIR={_classify_material(\"Hair_Long\")}'); "
@@ -157,7 +157,7 @@ class TestBuildScriptArgParsing:
     """The build script's parse_args function should work outside Blender."""
 
     def test_parse_args_full(self):
-        from hamr.scripts.build_avatar import parse_args
+        from astrally.scripts.build_avatar import parse_args
         args = parse_args([
             "--spec", "spec.json",
             "--output", "out.vrm",
@@ -170,14 +170,14 @@ class TestBuildScriptArgParsing:
         assert args["max_tex"] == 1024
 
     def test_parse_args_minimal(self):
-        from hamr.scripts.build_avatar import parse_args
+        from astrally.scripts.build_avatar import parse_args
         args = parse_args(["--spec", "spec.json", "--output", "out.vrm"])
         assert args["spec"] == "spec.json"
         assert args["base"] is None
         assert args["max_tex"] == 0
 
     def test_parse_args_defaults(self):
-        from hamr.scripts.build_avatar import parse_args
+        from astrally.scripts.build_avatar import parse_args
         args = parse_args([])
         assert args["spec"] is None
         assert args["output"] is None
@@ -191,8 +191,8 @@ class TestPipelineIntegration:
 
     def test_spec_to_json_file(self, tmp_path):
         """Spec can be written to JSON for Blender consumption."""
-        from hamr.core.pipeline import BuildPipeline
-        from hamr.core.spec import Spec
+        from astrally.core.pipeline import BuildPipeline
+        from astrally.core.spec import Spec
 
         spec_content = """
 name: Integration Test
@@ -228,7 +228,7 @@ export:
 
     def test_pipeline_build_missing_spec_returns_failure(self, tmp_path):
         """Pipeline should return a failure result for missing spec file."""
-        from hamr.core.pipeline import BuildPipeline
+        from astrally.core.pipeline import BuildPipeline
 
         pipeline = BuildPipeline()
         result = pipeline.build(
@@ -240,7 +240,7 @@ export:
 
     def test_pipeline_validate_valid_spec(self, tmp_path):
         """Pipeline validate_only should accept valid specs."""
-        from hamr.core.pipeline import BuildPipeline
+        from astrally.core.pipeline import BuildPipeline
 
         spec_file = tmp_path / "valid.yaml"
         spec_file.write_text("""
@@ -265,7 +265,7 @@ class TestEnvironmentCheck:
 
     def test_check_environment_returns_blender(self):
         """check_environment should find Blender on the Pi."""
-        from hamr.core.pipeline import BuildPipeline
+        from astrally.core.pipeline import BuildPipeline
 
         pipeline = BuildPipeline()
         env = pipeline.check_environment()
@@ -276,7 +276,7 @@ class TestEnvironmentCheck:
 
     def test_check_environment_finds_build_script(self):
         """check_environment should find the build script."""
-        from hamr.core.pipeline import BuildPipeline
+        from astrally.core.pipeline import BuildPipeline
 
         pipeline = BuildPipeline()
         env = pipeline.check_environment()
@@ -291,14 +291,14 @@ class TestVRMValidation:
 
     def test_validate_missing_file_raises(self):
         """_validate_vrm should raise ValueError for missing file."""
-        from hamr.scripts.build_avatar import _validate_vrm
+        from astrally.scripts.build_avatar import _validate_vrm
 
         with pytest.raises(ValueError):
             _validate_vrm("/nonexistent/path/avatar.vrm")
 
     def test_validate_too_small_file_raises(self, tmp_path):
         """_validate_vrm should raise ValueError for files that are too small."""
-        from hamr.scripts.build_avatar import _validate_vrm
+        from astrally.scripts.build_avatar import _validate_vrm
 
         tiny_file = tmp_path / "tiny.vrm"
         tiny_file.write_bytes(b"not a real vrm file")
@@ -307,7 +307,7 @@ class TestVRMValidation:
 
     def test_validate_non_glb_header_raises(self, tmp_path):
         """_validate_vrm should raise ValueError for files without glTF magic."""
-        from hamr.scripts.build_avatar import _validate_vrm
+        from astrally.scripts.build_avatar import _validate_vrm
 
         # Create a file with correct size but wrong magic number
         fake_file = tmp_path / "fake.vrm"
@@ -322,24 +322,24 @@ class TestVRMValidation:
 class TestCLIIntegration:
     """Test CLI commands that don't need Blender output."""
 
-    def test_hamr_version_command(self):
-        """hamr version should print version."""
+    def test_astrally_version_command(self):
+        """astrally version should print version."""
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "version"],
+            [sys.executable, "-m", "astrally.cli", "version"],
             capture_output=True, text=True, timeout=10,
             cwd=str(ROOT),
         )
         assert result.returncode == 0, result.stderr
         assert "0.8.0" in result.stdout
 
-    def test_hamr_list_presets_command(self):
-        """hamr list-presets should show presets."""
+    def test_astrally_list_presets_command(self):
+        """astrally list-presets should show presets."""
         import sys
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT / "src")
 
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "list-presets"],
+            [sys.executable, "-m", "astrally.cli", "list-presets"],
             capture_output=True, text=True, timeout=10,
             cwd=str(ROOT),
             env=env,
@@ -347,8 +347,8 @@ class TestCLIIntegration:
         assert result.returncode == 0, result.stderr
         assert "athletic-slender" in result.stdout
 
-    def test_hamr_validate_valid_spec(self, tmp_path):
-        """hamr validate should accept valid spec."""
+    def test_astrally_validate_valid_spec(self, tmp_path):
+        """astrally validate should accept valid spec."""
         import sys
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT / "src")
@@ -364,7 +364,7 @@ body:
     base_hex: "#E8B87A"
 """)
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "validate", str(spec_file)],
+            [sys.executable, "-m", "astrally.cli", "validate", str(spec_file)],
             capture_output=True, text=True, timeout=10,
             cwd=str(ROOT),
             env=env,

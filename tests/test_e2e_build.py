@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.blender_bridge.e2e import (
+from astrally.blender_bridge.e2e import (
     E2EBuildConfig,
     E2EBuildResult,
     E2E_TEST_SPECS,
@@ -190,7 +190,7 @@ class TestE2ETestSpecs:
 
     def test_all_spec_names_are_valid_presets(self):
         """All E2E_TEST_SPECS reference valid CHARACTER_PRESETS keys."""
-        from hamr.core.presets import CHARACTER_PRESETS
+        from astrally.core.presets import CHARACTER_PRESETS
         for name, config in E2E_TEST_SPECS.items():
             assert config.spec_name in CHARACTER_PRESETS, (
                 f"E2E_TEST_SPECS[{name!r}].spec_name={config.spec_name!r} "
@@ -658,7 +658,7 @@ class TestBlenderBuildE2E:
     @pytest.fixture(autouse=True)
     def check_blender(self):
         """Skip all tests in this class if Blender is not available."""
-        from hamr.blender_bridge.compat import check_blender_available
+        from astrally.blender_bridge.compat import check_blender_available
         if not check_blender_available():
             pytest.skip("Blender not available — skipping Blender E2E tests")
 
@@ -669,7 +669,7 @@ class TestBlenderBuildE2E:
         Blender headless and produce output. It uses the chibi preset
         (lightweight) for speed.
         """
-        from hamr.blender_bridge.e2e import execute_blender_build
+        from astrally.blender_bridge.e2e import execute_blender_build
 
         config = E2EBuildConfig(
             spec_name="chibi_cute",

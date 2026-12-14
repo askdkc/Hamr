@@ -252,7 +252,7 @@ def chart(root):
 def scene(root):
     import bpy
 
-    api = runpy.run_path(str(ROOT / "src/hamr/costume/craft.py"))
+    api = runpy.run_path(str(ROOT / "src/astrally/costume/craft.py"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.world = bpy.data.worlds.new("studio")

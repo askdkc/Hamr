@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.movie.media import assemble, inspect_clip, verify
+from astrally.movie.media import assemble, inspect_clip, verify
 
 pytestmark = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"

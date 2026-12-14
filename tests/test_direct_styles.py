@@ -6,8 +6,8 @@ import wave
 
 import pytest
 
-from hamr.direct import cli, sandbox, style_edit
-from hamr.movie.project import sha256
+from astrally.direct import cli, sandbox, style_edit
+from astrally.movie.project import sha256
 
 
 def project_at(root, name):

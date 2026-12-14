@@ -35,7 +35,7 @@ def _clip(path: Path, *, cut: bool) -> Path:
 
 def _run(path: Path, out: Path, *options: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "hamr.reference_video", str(path), str(out), *options],
+        [sys.executable, "-m", "astrally.reference_video", str(path), str(out), *options],
         text=True,
         capture_output=True,
         timeout=30,
@@ -48,7 +48,7 @@ def _report(path: Path, out: Path, *options: str) -> dict[str, Any]:
     result = _run(path, out, *options)
     assert result.returncode == 0, result.stderr
     report: dict[str, Any] = json.loads((out / "analysis.json").read_text(encoding="utf-8"))
-    assert report["schema"] == "hamr.reference_video.v1"
+    assert report["schema"] == "astrally.reference_video.v1"
     assert report["source"]["sha256"] == original == hashlib.sha256(path.read_bytes()).hexdigest()
     assert report["measured"]["decoded_frames"] == 20
     with Image.open(out / "storyboard.png") as sheet:

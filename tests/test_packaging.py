@@ -9,13 +9,13 @@ Validates:
   - CLI entry point is callable
 """
 
-import importlib
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src" / "hamr"
+SRC = ROOT / "src" / "astrally"
 
 
 # ── pyproject.toml ──────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ class TestPyprojectToml:
     def test_pyproject_has_required_fields(self, pyproject):
         """pyproject.toml must have name, version, description, requires-python."""
         proj = pyproject["project"]
-        assert proj["name"] == "hamr"
+        assert proj["name"] == "astrally"
         assert isinstance(proj["version"], str)
         assert isinstance(proj["description"], str)
         assert "requires-python" in proj
@@ -57,8 +57,8 @@ class TestPyprojectToml:
 
     def test_pyproject_version_matches_init(self, pyproject):
         """Version in pyproject.toml must match __version__ in __init__.py."""
-        import hamr
-        assert pyproject["project"]["version"] == hamr.__version__
+        import astrally
+        assert pyproject["project"]["version"] == astrally.__version__
 
     def test_pyproject_has_dependencies(self, pyproject):
         """pyproject.toml must list numpy and Pillow as dependencies."""
@@ -74,10 +74,8 @@ class TestPyprojectToml:
         assert "dev" in opt
 
     def test_pyproject_has_scripts_entry_point(self, pyproject):
-        """Expose Astrally and retain the legacy Hamr command."""
-        scripts = pyproject["project"]["scripts"]
-        assert scripts["astrally"] == "hamr.cli:main"
-        assert scripts["hamr"] == "hamr.cli:legacy_main"
+        """Install only the Astrally console script."""
+        assert pyproject["project"]["scripts"] == {"astrally": "astrally.cli:main"}
 
     def test_pyproject_has_classifiers(self, pyproject):
         """pyproject.toml must have MIT and Beta classifiers."""
@@ -100,13 +98,25 @@ class TestPyprojectToml:
         assert bs["build-backend"] == "setuptools.build_meta"
 
 
-# ── PEP 561 type marker ─────────────────────────────────────────────────────
+@pytest.mark.parametrize(
+    "package,shader",
+    [
+        ("astrally.direct", "character.metal"),
+        ("astrally.surface", "hair_cloth_metal.metal"),
+        ("astrally.surface", "fiber_reflection.metal"),
+        ("astrally.surface", "metal_curves.metal"),
+        ("astrally.surface", "native_materials.metal"),
+    ],
+)
+def test_packaged_metal_sources(package, shader):
+    assert files(package).joinpath(shader).is_file()
+
 
 class TestPyTyped:
     """Validate PEP 561 py.typed marker file."""
 
     def test_py_typed_exists(self):
-        """src/hamr/py.typed must exist for PEP 561 type checking."""
+        """src/astrally/py.typed must exist for PEP 561 type checking."""
         assert (SRC / "py.typed").is_file(), "PEP 561 marker py.typed is missing"
 
     def test_py_typed_is_empty_or_minimal(self):
@@ -124,40 +134,40 @@ class TestInitExports:
     """Validate __init__.py public API exports."""
 
     @pytest.fixture()
-    def hamr_module(self):
-        import hamr
-        return hamr
+    def astrally_module(self):
+        import astrally
+        return astrally
 
-    def test_init_has_all(self, hamr_module):
+    def test_init_has_all(self, astrally_module):
         """__init__.py must define __all__."""
-        assert hasattr(hamr_module, "__all__"), "hamr must define __all__"
-        assert isinstance(hamr_module.__all__, list), "__all__ must be a list"
+        assert hasattr(astrally_module, "__all__"), "astrally must define __all__"
+        assert isinstance(astrally_module.__all__, list), "__all__ must be a list"
 
-    def test_all_includes_spec(self, hamr_module):
+    def test_all_includes_spec(self, astrally_module):
         """__all__ must include Spec."""
-        assert "Spec" in hamr_module.__all__
+        assert "Spec" in astrally_module.__all__
 
-    def test_all_includes_character_spec(self, hamr_module):
+    def test_all_includes_character_spec(self, astrally_module):
         """__all__ must include CharacterSpec."""
-        assert "CharacterSpec" in hamr_module.__all__
+        assert "CharacterSpec" in astrally_module.__all__
 
-    def test_all_includes_build_pipeline(self, hamr_module):
+    def test_all_includes_build_pipeline(self, astrally_module):
         """__all__ must include BuildPipeline."""
-        assert "BuildPipeline" in hamr_module.__all__
+        assert "BuildPipeline" in astrally_module.__all__
 
-    def test_all_includes_get_version(self, hamr_module):
+    def test_all_includes_get_version(self, astrally_module):
         """__all__ must include get_version."""
-        assert "get_version" in hamr_module.__all__
+        assert "get_version" in astrally_module.__all__
 
-    def test_get_version_returns_version(self, hamr_module):
+    def test_get_version_returns_version(self, astrally_module):
         """get_version() must return __version__."""
-        assert hamr_module.get_version() == hamr_module.__version__
-        assert isinstance(hamr_module.get_version(), str)
+        assert astrally_module.get_version() == astrally_module.__version__
+        assert isinstance(astrally_module.get_version(), str)
 
-    def test_all_entries_are_importable(self, hamr_module):
-        """Every name in __all__ must be importable from the hamr module."""
-        for name in hamr_module.__all__:
-            assert hasattr(hamr_module, name), f"__all__ lists {name!r} but it's not an attribute"
+    def test_all_entries_are_importable(self, astrally_module):
+        """Every name in __all__ must be importable from the astrally module."""
+        for name in astrally_module.__all__:
+            assert hasattr(astrally_module, name), f"__all__ lists {name!r} but it's not an attribute"
 
 
 # ── CLI entry point ─────────────────────────────────────────────────────────
@@ -166,13 +176,13 @@ class TestCLIEntryPoint:
     """Validate the CLI entry point is callable."""
 
     def test_cli_main_is_callable(self):
-        """hamr.cli:main must be a callable function."""
-        from hamr.cli import main
-        assert callable(main), "hamr.cli:main must be callable"
+        """astrally.cli:main must be a callable function."""
+        from astrally.cli import main
+        assert callable(main), "astrally.cli:main must be callable"
 
     def test_cli_main_returns_int(self):
-        """hamr.cli:main must return an int exit code or have no annotation."""
-        from hamr.cli import main
+        """astrally.cli:main must return an int exit code or have no annotation."""
+        from astrally.cli import main
         # main() takes no args (argparse is internal); just verify it's callable
         # and that it can be used as an entry point
         assert callable(main), "main must be callable"

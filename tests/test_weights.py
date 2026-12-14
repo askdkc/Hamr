@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.weights — Weight Paint Engine.
+Tests for astrally.rigs.weights — Weight Paint Engine.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.rigs.weights import (
+from astrally.rigs.weights import (
     SMOOTH_REGIONS,
     WeightPaintEngine,
     WeightPaintReport,

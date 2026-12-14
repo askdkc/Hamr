@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from hamr import Spec, SpecValidationError
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.scripts.flow import layered_locks, woven_locks
+from astrally import Spec, SpecValidationError
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.scripts.flow import layered_locks, woven_locks
 
 ROOT = Path(__file__).resolve().parents[1]
 PRESET = ROOT / "examples" / "camellia-v2.yaml"
@@ -40,8 +40,8 @@ def test_invalid_portrait_accent_is_not_silently_ignored(key):
 def test_eye_controls_do_independent_work():
     result = run_inline_script("""
 import numpy as np
-from hamr.scripts.portrait import Surface,eye,face_y,eyelashes
-from hamr.scripts.lid_art import rouge
+from astrally.scripts.portrait import Surface,eye,face_y,eyelashes
+from astrally.scripts.lid_art import rouge
 
 for width in (.83,1.,1.18):
     x,z=np.meshgrid(np.linspace(-4,4,41),np.linspace(89,94,41))
@@ -100,7 +100,7 @@ def test_camellia_cli_and_nine_view_review(tmp_path):
         [
             sys.executable,
             "-m",
-            "hamr.cli",
+            "astrally.cli",
             "build",
             str(PRESET),
             "--base",

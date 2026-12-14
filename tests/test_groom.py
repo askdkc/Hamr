@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from hamr import BuildPipeline, Spec, SpecValidationError
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.export.vrm_validator import VRMValidator, parse_vrm_bytes
+from astrally import BuildPipeline, Spec, SpecValidationError
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.export.vrm_validator import VRMValidator, parse_vrm_bytes
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/tsubaki-groom.yaml"
 
@@ -58,7 +58,7 @@ scene = bpy.context.scene
 assert scene.cycles_curves.shape == "THICK"
 assert scene.cycles.samples == 512 and scene.cycles.use_adaptive_sampling
 assert scene.cycles.denoiser == "OPENIMAGEDENOISE"
-from hamr.scripts.cycles_device import metal_devices
+from astrally.scripts.cycles_device import metal_devices
 if metal_devices():
     assert scene.cycles.device == 'GPU' and scene.cycles.denoising_use_gpu
 objects = bpy.data.collections["Groom"].objects

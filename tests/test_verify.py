@@ -3,8 +3,8 @@
 # =============================================================================
 
 import pytest
-from hamr.core.constants import VRM_25_BONE_NAMES
-from hamr.rigs.verify import (
+from astrally.core.constants import VRM_25_BONE_NAMES
+from astrally.rigs.verify import (
     MB_LAB_NAMES_TO_VRM,
     VRM_BONE_HIERARCHY,
     RigReport,

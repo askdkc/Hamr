@@ -7,9 +7,9 @@ import shutil
 import pytest
 from PIL import Image
 
-from hamr.blender_bridge.runner import resolve_blender, run_blender_script
-from hamr.movie.project import read_json, sha256
-from hamr.production import board, mechanism
+from astrally.blender_bridge.runner import resolve_blender, run_blender_script
+from astrally.movie.project import read_json, sha256
+from astrally.production import board, mechanism
 
 
 def inputs(root):

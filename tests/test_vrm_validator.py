@@ -14,8 +14,8 @@ import struct
 
 import pytest
 
-from hamr.core.constants import VRM_25_BONE_NAMES
-from hamr.export.vrm_validator import (
+from astrally.core.constants import VRM_25_BONE_NAMES
+from astrally.export.vrm_validator import (
     VRMValidationResult,
     VRMValidator,
     extract_json_chunk,

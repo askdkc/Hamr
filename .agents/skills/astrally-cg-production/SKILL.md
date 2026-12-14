@@ -110,23 +110,23 @@ For a new subject, freeze a brief with reference provenance, camera/view roles (
 
 ## Execute the casket benchmark when relevant
 
-The local `hamr.production` fixture builds **Nocturne**, an original deep teal jewelry casket with a hinged lid and pearls. From the checkout use `source .venv/bin/activate`, then confirm the available commands with `--help`. Choose a fresh directory for a new brief. For an existing job, inspect `status` first and verify any existing evidence before resuming.
+The local `astrally.production` fixture builds **Nocturne**, an original deep teal jewelry casket with a hinged lid and pearls. From the checkout use `source .venv/bin/activate`, then confirm the available commands with `--help`. Choose a fresh directory for a new brief. For an existing job, inspect `status` first and verify any existing evidence before resuming.
 
 ```sh
-python -m hamr.production --help
+python -m astrally.production --help
 job=output/nocturne-study-01
-python -m hamr.production init "$job"
+python -m astrally.production init "$job"
 ```
 
-If initialization fails, diagnose it before continuing. Keep the returned `reference` digest outside the job. Check `brief.json` against the request. Use `python -m hamr.production run "$job" --one` for a single inspection round or the following commands for the bounded loop.
+If initialization fails, diagnose it before continuing. Keep the returned `reference` digest outside the job. Check `brief.json` against the request. Use `python -m astrally.production run "$job" --one` for a single inspection round or the following commands for the bounded loop.
 
 ```sh
-python -m hamr.production run "$job"
-python -m hamr.production status "$job"
-python -m hamr.production verify "$job"
+python -m astrally.production run "$job"
+python -m astrally.production status "$job"
+python -m astrally.production verify "$job"
 ```
 
-Use `python -m hamr.production verify "$job" --pin "$reference"` with the separately retained reference hash when available. Keep the `run` result as well as `status`. The run result can request manual diagnosis even if the stored state says `repair`.
+Use `python -m astrally.production verify "$job" --pin "$reference"` with the separately retained reference hash when available. Keep the `run` result as well as `status`. The run result can request manual diagnosis even if the stored state says `repair`.
 
 Nocturne cannot fit an arbitrary photograph, certify a character or simulate a garment. The commands below apply only to this benchmark.
 
@@ -135,7 +135,7 @@ Nocturne cannot fit an arbitrary photograph, certify a character or simulate a g
 1. [Register the references](references/registration.md). Read `brief.json` and check the fixed cameras, measured dimensions, fit view and holdouts. Never use the candidate as its own target.
 2. [Inspect geometry and motion](references/geometry-motion.md). Examine each relevant revision’s `scene.blend`, `views.png`, `overlays.png` and `report.json` in `r01/`, `r02/` and subsequent directories without saving over them. Match every defect to a view or frame and the saved asset.
 3. [Compare and repair](references/repair-review.md). Let `run` perform its bounded iterations. At a blocker, diagnose the actual failed check and protect prior passes. Preserve the best revision and unresolved defects when the budget ends. For a fitted draft, inspect the finish and decide whether the optional atelier pass is warranted.
-4. When status is `awaiting_motion_proof`, run `python -m hamr.production finish "$job"` for the motion proof in `rNN-film/`. [Check materials, optics and timing](references/light-and-motion.md) on the selected revision and decoded movie.
-5. Report integrity, technical results, likeness, motion and art direction separately. When `awaiting_independent_review`, set `review_file` to the independent reviewer’s JSON file and submit it with `python -m hamr.production review "$job" "$review_file"`. Keep required human decisions pending until received. Recheck `status` and `verify` after each handoff. A nonzero verification result means the evidence needs investigation. Integrity checks alone cannot grant artistic approval.
+4. When status is `awaiting_motion_proof`, run `python -m astrally.production finish "$job"` for the motion proof in `rNN-film/`. [Check materials, optics and timing](references/light-and-motion.md) on the selected revision and decoded movie.
+5. Report integrity, technical results, likeness, motion and art direction separately. When `awaiting_independent_review`, set `review_file` to the independent reviewer’s JSON file and submit it with `python -m astrally.production review "$job" "$review_file"`. Keep required human decisions pending until received. Recheck `status` and `verify` after each handoff. A nonzero verification result means the evidence needs investigation. Integrity checks alone cannot grant artistic approval.
 
 Return the selected revision, paths to editable and rendered evidence, measured improvements, remaining gates, N/A reasons and the next concrete repair if blocked. The proof stays local. No publication is implied.

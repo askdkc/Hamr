@@ -6,10 +6,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from hamr.harness import repair
-from hamr.harness.comparison import MismatchError
-from hamr.harness.contracts import World
-from hamr.movie.project import read_json, sha256
+from astrally.harness import repair
+from astrally.harness.comparison import MismatchError
+from astrally.harness.contracts import World
+from astrally.movie.project import read_json, sha256
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/world/terrace.json"
 

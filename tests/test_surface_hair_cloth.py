@@ -3,9 +3,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.movie.project import sha256
-from hamr.surface import groom_ir as gr
-from hamr.surface import hair_cloth as hc
+from astrally.movie.project import sha256
+from astrally.surface import groom_ir as gr
+from astrally.surface import hair_cloth as hc
 
 
 def small():
@@ -125,7 +125,7 @@ def test_native_projection_matches_reference_for_disjoint_contacts():
 
     if os.environ.get("RUN_METAL_CONTACT") != "1":
         pytest.skip("Metal device proof is opt-in")
-    from hamr.surface.hair_cloth_gpu import Projector
+    from astrally.surface.hair_cloth_gpu import Projector
 
     h = np.array([[0.0, 0.0, 0.004], [0.01, 0.005, 0.001], [0.21, 0.11, 0.002]])
     c = np.array(

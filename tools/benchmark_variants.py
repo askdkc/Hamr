@@ -7,13 +7,13 @@ import tempfile
 import time
 from pathlib import Path
 
-from hamr.export.vrm_validator import parse_vrm_bytes
+from astrally.export.vrm_validator import parse_vrm_bytes
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/minimal.yaml"
 
 
 def run(*args: str | Path) -> None:
-    subprocess.run([sys.executable, "-m", "hamr.cli", "--quiet", *args], check=True)
+    subprocess.run([sys.executable, "-m", "astrally.cli", "--quiet", *args], check=True)
 
 
 def benchmark(root: Path, count: int = 32, repeats: int = 5) -> None:

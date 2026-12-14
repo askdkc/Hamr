@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hamr"
+name = "astrally"
 version = "0.8.0"
-description = "Hamr — The Shape-Skin Engine. Open-source parametric 3D anime character forge."
+description = "Astrally CG Production"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -49,26 +49,26 @@ dev = [
 ]
 
 [project.scripts]
-astrally = "hamr.cli:main"
-hamr = "hamr.cli:legacy_main"
+astrally = "astrally.cli:main"
 
 [project.urls]
-repository = "https://github.com/VolmarrShield/Hamr"
-issues = "https://github.com/VolmarrShield/Hamr/issues"
-documentation = "https://github.com/VolmarrShield/Hamr#readme"
+repository = "https://github.com/askdkc/astrally"
+issues = "https://github.com/askdkc/astrally/issues"
+documentation = "https://github.com/askdkc/astrally#readme"
 
 [tool.setuptools.package-data]
-"hamr.docs" = ["skills.txt"]
-"hamr.scripts" = ["*.m", "*.metal"]
-"hamr.harness" = ["*.html"]
-"hamr.direct" = ["*.mm", "*.metal", "*.cpp"]
-"hamr.production" = ["*.html", "*.cpp", "data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
-"hamr.eyes" = ["data/*.json"]
-"hamr.master" = ["data/*/asset.json", "data/*/master.blend"]
-"hamr.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
+"astrally.docs" = ["skills.txt"]
+"astrally.scripts" = ["*.m", "*.metal"]
+"astrally.harness" = ["*.html"]
+"astrally.direct" = ["*.mm", "*.metal", "*.cpp"]
+"astrally.production" = ["*.html", "*.cpp", "data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
+"astrally.eyes" = ["data/*.json"]
+"astrally.master" = ["data/*/asset.json", "data/*/master.blend"]
+"astrally.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["astrally", "astrally.*"]
 exclude = ["private", "private.*", "*.private", "*.private.*"]
 
 [tool.setuptools.exclude-package-data]

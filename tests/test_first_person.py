@@ -1,5 +1,5 @@
 """
-Tests for hamr.export.first_person — VRM 1.0 First-Person Annotations.
+Tests for astrally.export.first_person — VRM 1.0 First-Person Annotations.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.export.first_person import (
+from astrally.export.first_person import (
     FirstPersonConfig,
     FP_AUTO,
     FP_BOTH,
@@ -300,7 +300,7 @@ class TestConfigureFirstPersonBlender:
 
     def test_raises_without_bpy(self):
         """configure_first_person raises RuntimeError without bpy."""
-        from hamr.export.first_person import BLENDER_AVAILABLE
+        from astrally.export.first_person import BLENDER_AVAILABLE
         if not BLENDER_AVAILABLE:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 configure_first_person("armature", ["mesh"])

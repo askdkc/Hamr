@@ -12,9 +12,9 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from hamr.costume.analysis import Result, Review, judge
-from hamr.costume.route import STEPS, SUBTYPES, plan
-from hamr.costume.schema import Brief, load
+from astrally.costume.analysis import Result, Review, judge
+from astrally.costume.route import STEPS, SUBTYPES, plan
+from astrally.costume.schema import Brief, load
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIEF = ROOT / "examples/costume/brief.json"

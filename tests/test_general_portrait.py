@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hamr import Spec
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.core.portrait_spec import resolve
-from hamr.scripts.portrait_hair import design
+from astrally import Spec
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.core.portrait_spec import resolve
+from astrally.scripts.portrait_hair import design
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/portrait-reference.yaml"
@@ -110,7 +110,7 @@ def test_paths_topology_and_side_controls():
 @pytest.mark.blender
 def test_cli_image_recipe_is_not_a_fixed_avatar(tmp_path):
     launcher = (
-        [os.environ["HAMR_CLI"]] if "HAMR_CLI" in os.environ else [sys.executable, "-m", "hamr.cli"]
+        [os.environ["ASTRALLY_CLI"]] if "ASTRALLY_CLI" in os.environ else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("base", "bob", "jaw", "eye"):
         data = copy.deepcopy(REF)

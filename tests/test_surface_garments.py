@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.costume.route import plan
-from hamr.costume.schema import load
-from hamr.movie.project import sha256
-from hamr.surface.catalog import get, templates
-from hamr.surface.garments import assemble, construction_plan, write_brief
+from astrally.costume.route import plan
+from astrally.costume.schema import load
+from astrally.movie.project import sha256
+from astrally.surface.catalog import get, templates
+from astrally.surface.garments import assemble, construction_plan, write_brief
 
 IDS = [x["id"] for x in templates("garment")]
 HERE = Path(__file__).resolve().parents[1]
@@ -224,7 +224,7 @@ def test_installed_cli_accepts_the_generated_brief_when_requested(tmp_path):
 
 
 def test_render_contract_material_handoff_in_blender(tmp_path):
-    from hamr.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import resolve_blender
 
     cli = os.environ.get("ASTRALLY_TEST_CLI")
     if not cli or os.environ.get("RUN_BLENDER") != "1":

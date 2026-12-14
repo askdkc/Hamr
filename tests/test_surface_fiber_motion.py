@@ -7,12 +7,12 @@ import subprocess
 import numpy as np
 import pytest
 
-from hamr.movie.project import sha256
-from hamr.surface import fiber_calibration as calibration
-from hamr.surface import fiber_contact as contact
-from hamr.surface import fiber_stage as study
-from hamr.surface import fiber_video as video
-from hamr.surface import master
+from astrally.movie.project import sha256
+from astrally.surface import fiber_calibration as calibration
+from astrally.surface import fiber_contact as contact
+from astrally.surface import fiber_stage as study
+from astrally.surface import fiber_video as video
+from astrally.surface import master
 
 
 def test_crossing_with_clear_endpoints_and_one_pinned_end():
@@ -197,7 +197,7 @@ def test_movie_roundtrip_and_corrupt_plate(tmp_path, monkeypatch):
 
 def test_signed_contrast_rejects_superimposed_lines(monkeypatch):
     pytest.importorskip("cv2")
-    from hamr.surface import fiber_contrast as fc
+    from astrally.surface import fiber_contrast as fc
 
     monkeypatch.setattr(video, "DIM", (128, 128))
     center = fc.project(np.array([[0.0, 0.0, 0.0]]), 0.06)
@@ -215,7 +215,7 @@ def test_signed_contrast_rejects_superimposed_lines(monkeypatch):
 
 
 def test_metal_event_layout_and_constant_radiance():
-    from hamr.surface.fiber_gpu import cosine_grid, packet
+    from astrally.surface.fiber_gpu import cosine_grid, packet
 
     model = dict(
         version="astrally.fiber-reflection-net/1",
@@ -239,8 +239,8 @@ def test_metal_event_layout_and_constant_radiance():
 def test_metal_neural_and_importance_match_reference():
     import os
 
-    from hamr.surface.fiber_gpu import cosine_grid, scatter
-    from hamr.surface.fiber_scattering import predict
+    from astrally.surface.fiber_gpu import cosine_grid, scatter
+    from astrally.surface.fiber_scattering import predict
 
     if os.getenv("RUN_SURFACE_NATIVE_MATERIALS") != "1":
         pytest.skip("requires native Metal")

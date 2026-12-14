@@ -191,8 +191,8 @@ Start with a finished PCM master. Plan cuts in frames, give each shot a source a
 
 ```sh
 source .venv/bin/activate
-python -m hamr.movie --help
-python -m hamr.movie prompt examples/tidegate.movie.json --shot reveal
+python -m astrally.movie --help
+python -m astrally.movie prompt examples/tidegate.movie.json --shot reveal
 ```
 
 The last command reads just the JSON. It returns the prompt, separate sound and subtitle cues, applied controls, reviewer checklist, reference attribution and a deterministic digest. It needs no footage or renderer. All commands are local. There is no provider SDK, network submission, credential lookup or paid generation in this module.
@@ -202,21 +202,21 @@ The last command reads just the JSON. It returns the prompt, separate sound and 
 Use a fresh directory for each demo. The `demo` command copies the project and Hamr character YAML and writes an original four-note score and two stems. Use Blender on the shell path or Hamr's `BLENDER_PATH`. FFmpeg with libx264 and ffprobe must be on the shell path.
 
 ```sh
-python -m hamr.movie demo examples/lantern-cue.movie.json output/first-cut --character examples/tsubaki.yaml
+python -m astrally.movie demo examples/lantern-cue.movie.json output/first-cut --character examples/tsubaki.yaml
 P=output/first-cut/movie.json
-python -m hamr.movie plan "$P"
-python -m hamr.movie render "$P"
+python -m astrally.movie plan "$P"
+python -m astrally.movie render "$P"
 ```
 
 [Lantern Cue](../examples/lantern-cue.movie.json) makes an orbiting wave and a closer nod. [Tidegate](../examples/tidegate.movie.json) combines three original shot recipes with the native C++ lake renderer. Use a C++17 toolchain and the checkout's Makefile for the latter.
 
 ```sh
 make -C native/hamr-shot
-python -m hamr.movie demo examples/tidegate.movie.json output/ferry --character examples/tsubaki.yaml
+python -m astrally.movie demo examples/tidegate.movie.json output/ferry --character examples/tsubaki.yaml
 P=output/ferry/movie.json
-python -m hamr.movie prompt "$P"
-python -m hamr.movie plan "$P"
-python -m hamr.movie render "$P"
+python -m astrally.movie prompt "$P"
+python -m astrally.movie plan "$P"
+python -m astrally.movie render "$P"
 ```
 
 The first render builds one reusable, editable `.blend` with Hamr's builtin clothed rig. Blender applies staging, camera, joints and face keys at render time. This uses the starter's limited appearance controls. Editing the cached rig breaks its checksum. Keep hand edits in a separate copy and import the resulting clip. Native shots render to private numbered PPM files, which are checked, encoded and discarded. No Blender installation is required for an import-only or native-only project.
@@ -226,17 +226,17 @@ The first render builds one reusable, editable `.blend` with Hamr's builtin clot
 Give a separate reviewer the clip, the request JSON under the reported workspace, and its master and stem WAV windows. The clips are intentionally silent. Inspect the entire motion, edges of the cut, and the relevant frame on the master. For each shot use the exact `candidate` displayed by `plan`, the reviewer's name, their actual findings and a zero-based frame within the shot. The following is a command template. Set the shell variables from that review.
 
 ```sh
-python -m hamr.movie review "$P" "$SHOT" accept --candidate "$TOKEN" --by "$REVIEWER" --frame "$FRAME" --note "$FINDING"
-python -m hamr.movie handoff "$P" "$SHOT"
+python -m astrally.movie review "$P" "$SHOT" accept --candidate "$TOKEN" --by "$REVIEWER" --frame "$FRAME" --note "$FINDING"
+python -m astrally.movie handoff "$P" "$SHOT"
 ```
 
-Use `reject` in place of `accept` for a failed take. A rejection can withdraw an acceptance and excludes the same decoded frame sequence even if renamed. Edit the source, camera or performance and run `python -m hamr.movie render "$P" --shot "$SHOT"`. A revised brief using the same pixels needs fresh review. The original review remains on file. The CLI rejects the producer's own reviewer label. This is an honor system for collaborators with filesystem access. It does not authenticate people.
+Use `reject` in place of `accept` for a failed take. A rejection can withdraw an acceptance and excludes the same decoded frame sequence even if renamed. Edit the source, camera or performance and run `python -m astrally.movie render "$P" --shot "$SHOT"`. A revised brief using the same pixels needs fresh review. The original review remains on file. The CLI rejects the producer's own reviewer label. This is an honor system for collaborators with filesystem access. It does not authenticate people.
 
 The default `technical` profile is for engineering checks and blocking. After **every** current take has been accepted, run
 
 ```sh
-python -m hamr.movie assemble "$P"
-python -m hamr.movie verify "$P"
+python -m astrally.movie assemble "$P"
+python -m astrally.movie verify "$P"
 ```
 
 Both commands return a path, file SHA-256, ordered candidate tokens and a decoded proof. Assembly uses lossless intra H.264 in MOV with the original 16-bit PCM audio. Verification checks all presentation timestamps and durations, decoded frame hashes in order, channels, sample count and PCM hash. Export is refused on missing, changed, pending, rejected or failed takes. A verified cached cut is reused. An older export stays in history, so always get the current path from `verify`.
@@ -252,10 +252,10 @@ ffmpeg -nostdin -v error -xerror -n -i "$CUT" -map 0:v -map 0:a -c:v libx264 -pr
 Set the top-level `"profile": "release"` on a working copy of the project. Pick the review requirements before accepting the shots. The profile alone preserves existing takes. A revised direction, control image or source scene changes that shot's candidate token. Only a change to render inputs or the renderer requires new pixels.
 
 ```sh
-python -m hamr.movie rehearse "$P" > screening.json
+python -m astrally.movie rehearse "$P" > screening.json
 CUT=$(python -c 'import json; print(json.load(open("screening.json"))["cut"]["path"])')
-python -m hamr.movie diagnose "$CUT"
-python -m hamr.movie checklist portrait_motion > portrait-capture.json
+python -m astrally.movie diagnose "$CUT"
+python -m astrally.movie checklist portrait_motion > portrait-capture.json
 ```
 
 A rehearsal requires accepted takes and produces a verified MOV under `rehearsals/`. Its version 1 form starts at `NOT_REVIEWED`. Copy the file named by `template` to a new file outside the workspace.
@@ -289,8 +289,8 @@ PY
 The `evidence` value links to a timed observation on that shot. Keep a suspected cause separate from the observation. Choose `REJECT` for a failed review. Use `APPROVE` only with complete evidence, no unreviewed requirements and no open severe findings. Submit either decision with
 
 ```sh
-python -m hamr.movie assemble "$P" --review review.json
-python -m hamr.movie verify "$P"
+python -m astrally.movie assemble "$P" --review review.json
+python -m astrally.movie verify "$P"
 ```
 
 Hamr stores matching submissions in `state.json` under `release_reviews`. A negative decision blocks further release of that screening, even if an older copy remains on disk. On the same screening, carry each serious finding forward with the same severity, observation and evidence key, `status` set to `resolved`, the actual fix and verification result. To repair footage, reject the specific take, change its inputs and repeat the affected shot review and cut rehearsal within budget. An old report cannot authorize a changed candidate even when the cut pixels happen to match. A successful release copies the exact rehearsed bytes into `releases/`. Use the current path returned by `verify`.
@@ -315,7 +315,7 @@ For the optional [nine-view policy](https://github.com/icesixgod/awesome-astra-b
 If you have a Hamr `tools/portrait_orbit.py` report, let the importer draft those fields from the actual camera matrices. The first argument is the project root. Both input paths are relative to it.
 
 ```sh
-python -m hamr.movie nine-view output/camellia-v2 review/V2-orbit/cameras.json builds/V2/tsubaki.blend
+python -m astrally.movie nine-view output/camellia-v2 review/V2-orbit/cameras.json builds/V2/tsubaki.blend
 ```
 
 This read-only command checks the saved scene digest, the eight `az000.png` through `az315.png` views and `overhead.png`, including view orientation, scale, pivot and camera distance. It uses the exporter's orthographic convention and allows 0.00001 absolute error in matrix entries for Blender rounding. It leaves every `approved_by` blank. After reviewing the assets, supply their actual approvals and merge the returned `camera_report`, `rebuilt` and `nine_view` fields into `rebuild`. Hamr rechecks the report and files during planning. Crops such as `roots` and the hairless `gray` controls cannot supply the untextured hair pass.
@@ -354,7 +354,7 @@ An approval object has `path`, the complete lowercase `sha256` and `approved_by`
 
 Approval to use a reference is distinct from approving the edited take. The `handoff` command copies accepted motion, first/middle/last stills, character YAML, approved images, exact WAV slices, prompt and cues into a portable offline directory. This is the exchange point for a local model or another artist. Bring their finished silent clip back through `import` for a new review.
 
-The sample boundary for frame `f` is `floor(f * rate / fps)`. Each slice uses the two absolute boundaries so fractional lengths cannot accumulate drift. `python -m hamr.movie align reference.wav observed.wav` measures waveform lag in roughly half-second windows. Positive lag means the observed track is late. Use matching clocks, channel counts and lengths of at least 250 ms. Silence, ambiguous matches, poor correlation and delays beyond ±100 ms can fail the measurement. It cannot judge lip motion or correct drift.
+The sample boundary for frame `f` is `floor(f * rate / fps)`. Each slice uses the two absolute boundaries so fractional lengths cannot accumulate drift. `python -m astrally.movie align reference.wav observed.wav` measures waveform lag in roughly half-second windows. Positive lag means the observed track is late. Use matching clocks, channel counts and lengths of at least 250 ms. Silence, ambiguous matches, poor correlation and delays beyond ±100 ms can fail the measurement. It cannot judge lip motion or correct drift.
 
 ## Direct a shot with a recipe
 
@@ -373,8 +373,8 @@ Only the compiled `controls` drive local generation, slicing and timing. The `pr
 Use the independent local reference analyzer on footage you can use. Inspect the report and stills, then select one measured window. For a clip with cuts at 0.5 and 1 second,
 
 ```sh
-python -m hamr.reference_video "$CUT" output/review-window --cut 0.5 --cut 1
-python -m hamr.movie evidence output/review-window/analysis.json "$CUT" s002 --by "$REVIEWER" --note "$FINDING"
+python -m astrally.reference_video "$CUT" output/review-window --cut 0.5 --cut 1
+python -m astrally.movie evidence output/review-window/analysis.json "$CUT" s002 --by "$REVIEWER" --note "$FINDING"
 ```
 
 Place the returned object in the target `recipe.evidence` list. The command checks the source digest and preserves the report's time base and half-open PTS interval, including variable-rate sources. The observation appears in the compiled brief and changes the review token. This does not authorize copying source footage into the edit or reconstruct a private author prompt.
@@ -385,17 +385,17 @@ This workflow draws on [Slopcore](https://github.com/obie/slopcore) and [Escape 
 
 The sibling `movie.json.work/` folder contains `state.json`, snapshots under `assets/`, exact `audio/` slices, shot `requests/`, editable `scenes/`, silent `clips/`, reviewed `handoffs/` and `exports/`. Edit the source JSON and assets outside this folder. Keep the workspace with the project. A local lock serializes workers per project. Each job reserves its budget before executing. Job keys include relevant source parameters, tool identity and native binary bytes where applicable. Cut or brief changes invalidate only the affected approvals when the underlying media is reusable.
 
-After a failed or interrupted attempt, inspect the recorded error and artifacts. For a known incomplete job with no published result, run `python -m hamr.movie render "$P" --shot "$SHOT" --retry`. An unregistered existing output or a changed clip stops the workflow. Preserve it for inspection and restore the corresponding trusted workspace backup. No automatic resubmission, substitution, trimming or silence padding occurs.
+After a failed or interrupted attempt, inspect the recorded error and artifacts. For a known incomplete job with no published result, run `python -m astrally.movie render "$P" --shot "$SHOT" --retry`. An unregistered existing output or a changed clip stops the workflow. Preserve it for inspection and restore the corresponding trusted workspace backup. No automatic resubmission, substitution, trimming or silence padding occurs.
 
 ## Reproduce the checks
 
 ```sh
 RUN_BLENDER=1 RUN_NATIVE_SHOT=1 python -m pytest -q -rs tests/test_movie_*.py
-python -m ruff check src/hamr/movie tests/test_movie_*.py
+python -m ruff check src/astrally/movie tests/test_movie_*.py
 ```
 
 On the Apple Silicon checkout with Blender 5.3.1 and FFmpeg 9.1, both two-second demos decoded to 48 distinct video frames at 384×216 and 24 fps, with exactly 96,000 mono samples at 48 kHz. Decoded PCM SHA-256 was `b693d023c3dd2c2434b4621bdcb7a2a7fb72ed1deeb91f83044702a7437c0330`. A repeated wide take in Lantern Cue was rejected. Assembly stopped until the second shot alone was replaced with the closer move and reviewed. After a camera adapter extension, both approved takes were rendered again and the assembled MOV reproduced SHA-256 `0f838d3f1416062de6aa1ab20ea4c64b0e8d7fa4bf1aec527a5e6de20511e37b`. File hashes can vary across renderer builds.
 
 Tidegate exercised absolute native frames 12–23. Rebuilding the C++ binary invalidated only the lake job. The archived technical run used native SHA-256 `99e165dc8cccb92d1cc996a5e081b1a1b8a677dc9c20ec1a0706d69cdd1b6985`. The three-shot master MOV had SHA-256 `67bbe425ec14501824ea6cb98cafbe301f6baad23b79d13fa38d7946fac02316`. The manual reference analysis placed the lake at PTS 6144–12288 on a 1/12288 time base. Both viewing copies retained the original PCM digest with zero measured lag across all four windows.
 
-Read-only checks on the Tidegate preview measured −19.11 LUFS and −4.07 dBTP without audio timestamp gaps. The Moonrelay turn comparison decoded to 32 frames at 12 fps and had no sound track. Inspect it with `python -m hamr.movie diagnose output/moonrelay-flow/review/Turn.mp4 --allow-no-audio`. Neither the comparison nor the nine-view orbit is a release approval.
+Read-only checks on the Tidegate preview measured −19.11 LUFS and −4.07 dBTP without audio timestamp gaps. The Moonrelay turn comparison decoded to 32 frames at 12 fps and had no sound track. Inspect it with `python -m astrally.movie diagnose output/moonrelay-flow/review/Turn.mp4 --allow-no-audio`. Neither the comparison nor the nine-view orbit is a release approval.

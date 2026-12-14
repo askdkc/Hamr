@@ -42,7 +42,7 @@ integration allows scene changes. Check the active scene with a read-only query
 before editing. If the user declines, keep using the local renderer and skip MCP
 operations. Record the choice in the production handoff.
 
-The interactive `astrally` and `hamr` commands ask when they first need Blender.
+The interactive `astrally` command asks when it first needs Blender.
 Enter stops for setup and leaves the question open. Choosing installed or skip
 saves `installed` or `skip` in `$XDG_CONFIG_HOME/astrally/blender-mcp` (default
 `~/.config/astrally/blender-mcp`). Remove that preference to ask again. It records

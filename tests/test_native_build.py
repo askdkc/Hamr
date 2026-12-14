@@ -8,18 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from hamr.blender_bridge.runner import check_blender_available, run_inline_script
-from hamr.core.constants import VRM_25_BONE_NAMES
-from hamr.core.pipeline import BuildPipeline
-from hamr.export.vrm_validator import VRMValidator, parse_vrm_bytes
-from hamr.rigs.verify import VRM_BONE_HIERARCHY
+from astrally.blender_bridge.runner import check_blender_available, run_inline_script
+from astrally.core.constants import VRM_25_BONE_NAMES
+from astrally.core.pipeline import BuildPipeline
+from astrally.export.vrm_validator import VRMValidator, parse_vrm_bytes
+from astrally.rigs.verify import VRM_BONE_HIERARCHY
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/minimal.yaml"
 
 
 def cli(*args):
     return subprocess.run(
-        [sys.executable, "-m", "hamr.cli", "--json", *args],
+        [sys.executable, "-m", "astrally.cli", "--json", *args],
         capture_output=True,
         text=True,
         timeout=90,
@@ -41,7 +41,7 @@ def test_invalid_override_cannot_reuse_old_output(tmp_path):
 
 
 def test_mac_bundle_and_override(tmp_path, monkeypatch):
-    from hamr.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import resolve_blender
 
     bundle = tmp_path / "Blender 5.app"
     binary = bundle / "Contents/MacOS/Blender"
@@ -54,7 +54,7 @@ def test_mac_bundle_and_override(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setenv("PATH", str(tmp_path))
     installed = Path("/Applications/Blender.app/Contents/MacOS/Blender")
-    monkeypatch.setattr("hamr.blender_bridge.runner.os.access", lambda p, mode: p == installed)
+    monkeypatch.setattr("astrally.blender_bridge.runner.os.access", lambda p, mode: p == installed)
     assert resolve_blender() == str(installed)
 
 

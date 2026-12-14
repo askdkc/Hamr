@@ -2,7 +2,7 @@
 # Hamr Quick Start — Minimal Character Spec
 # =============================================================================
 # The simplest possible spec. Just a name and the defaults.
-# Run with: hamr build examples/minimal.yaml --out output/
+# Run with: astrally build examples/minimal.yaml --out output/
 #
 # The forge fills in everything else.
 # =============================================================================

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from hamr.harness.score import Note, Score, render, theme
+from astrally.harness.score import Note, Score, render, theme
 
 
 def _note(**fields: Any) -> Note:

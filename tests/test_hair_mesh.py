@@ -1,5 +1,5 @@
 """
-Tests for hamr.hair.mesh — Hair mesh generation (Phase 11 T2).
+Tests for astrally.hair.mesh — Hair mesh generation (Phase 11 T2).
 
 Pure-Python geometry functions are tested directly.
 Blender-dependent code (HairMeshGenerator, create_hair_material) is
@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import pytest
 
-from hamr.hair.mesh import (
+from astrally.hair.mesh import (
     HAIR_MESH_STYLES,
     _REQUIRED_STYLE_KEYS,
     HAIR_LENGTH_SCALE,

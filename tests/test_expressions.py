@@ -1,5 +1,5 @@
 """
-Tests for hamr.face.expressions — VRM 1.0 Expression Blend Shape Binding.
+Tests for astrally.face.expressions — VRM 1.0 Expression Blend Shape Binding.
 
 Phase 12, Task T5 — The Forge Worker tests the face.
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.face.expressions import (
+from astrally.face.expressions import (
     VRM_EXPRESSIONS,
     VRM_EXPRESSION_COUNT,
     SHAPE_KEY_ALIASES,
@@ -555,7 +555,7 @@ class TestApplyExpressionBindingsBlender:
 
     def test_raises_runtime_error_without_bpy(self):
         """apply_expression_bindings raises RuntimeError if bpy is unavailable."""
-        from hamr.face.expressions import apply_expression_bindings
+        from astrally.face.expressions import apply_expression_bindings
         bindings = {
             "happy": ExpressionBinding("happy", [("smile", 1.0)]),
         }

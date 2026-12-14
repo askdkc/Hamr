@@ -10,11 +10,11 @@ import pytest
 from PIL import Image
 from test_mechanism import BUILD, inputs
 
-from hamr.blender_bridge.runner import resolve_blender, run_blender_script
-from hamr.direct.shot import Recipe
-from hamr.movie.project import read_json, sha256
-from hamr.production import board, eye_traces, motion
-from hamr.production.inbetween import Track, sample_controls
+from astrally.blender_bridge.runner import resolve_blender, run_blender_script
+from astrally.direct.shot import Recipe
+from astrally.movie.project import read_json, sha256
+from astrally.production import board, eye_traces, motion
+from astrally.production.inbetween import Track, sample_controls
 
 REST = (
     BUILD.split("for i in range(3):")[0]
@@ -212,7 +212,7 @@ def test_custom_channels_and_limits(tmp_path):
 @pytest.mark.skipif(not shutil.which(resolve_blender()), reason="Blender required")
 def test_blink_and_cast_fit(tmp_path, monkeypatch, capsys):
     """Synthetic independent test files, never production fit receipts."""
-    from hamr.production import fit
+    from astrally.production import fit
 
     script = tmp_path / "rest.py"
     script.write_text(REST)
@@ -291,8 +291,8 @@ def test_blink_and_cast_fit(tmp_path, monkeypatch, capsys):
 def test_timed_comparison(tmp_path):
     import subprocess
 
-    from hamr.direct.shot import _compare_motion
-    from hamr.harness.comparison import MismatchError
+    from astrally.direct.shot import _compare_motion
+    from astrally.harness.comparison import MismatchError
 
     def clip(name, pattern, frames):
         path = tmp_path / name

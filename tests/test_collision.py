@@ -8,7 +8,7 @@ Phase 12 (Yggdrasil): The roots drink from geometry.
 import pytest
 from dataclasses import fields
 
-from hamr.rigs.collision import (
+from astrally.rigs.collision import (
     COLLIDER_REGIONS,
     CollisionMeshResult,
     CollisionMeshGenerator,
@@ -433,7 +433,7 @@ class TestCollisionMeshGenerator:
 
     def test_generator_requires_bpy(self):
         """CollisionMeshGenerator.generate() should raise RuntimeError without bpy."""
-        from hamr.rigs.collision import BLENDER_AVAILABLE
+        from astrally.rigs.collision import BLENDER_AVAILABLE
         if BLENDER_AVAILABLE:
             pytest.skip("bpy is available — cannot test RuntimeError path")
         gen = CollisionMeshGenerator()
@@ -442,7 +442,7 @@ class TestCollisionMeshGenerator:
 
     def test_create_collider_sphere_requires_bpy(self):
         """CollisionMeshGenerator.create_collider_sphere() raises without bpy."""
-        from hamr.rigs.collision import BLENDER_AVAILABLE
+        from astrally.rigs.collision import BLENDER_AVAILABLE
         if BLENDER_AVAILABLE:
             pytest.skip("bpy is available — cannot test RuntimeError path")
         gen = CollisionMeshGenerator()
@@ -457,7 +457,7 @@ class TestCollisionMeshGeneratorWithoutBpy:
         """generate() should raise RuntimeError if bpy is unavailable."""
         # This test works regardless of whether bpy is available
         # by checking the guard directly
-        import hamr.rigs.collision as collision_mod
+        import astrally.rigs.collision as collision_mod
         original_available = collision_mod.BLENDER_AVAILABLE
         try:
             collision_mod.BLENDER_AVAILABLE = False
@@ -469,7 +469,7 @@ class TestCollisionMeshGeneratorWithoutBpy:
 
     def test_create_collider_sphere_raises_without_bpy(self):
         """create_collider_sphere() should raise RuntimeError without bpy."""
-        import hamr.rigs.collision as collision_mod
+        import astrally.rigs.collision as collision_mod
         original_available = collision_mod.BLENDER_AVAILABLE
         try:
             collision_mod.BLENDER_AVAILABLE = False

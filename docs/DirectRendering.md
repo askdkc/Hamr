@@ -48,13 +48,13 @@ procedural mobile as test geometry. No upstream films, audio or style library
 are bundled. Both projects default to 144 frames at 24 fps and 640 × 360.
 
 ```sh
-.venv/bin/python -m hamr.cli direct sandbox init shots/mobile --template night-shift
-.venv/bin/python -m hamr.cli direct sandbox init shots/looks --template cpp-3d-styles
+.venv/bin/python -m astrally.cli direct sandbox init shots/mobile --template night-shift
+.venv/bin/python -m astrally.cli direct sandbox init shots/looks --template cpp-3d-styles
 # Review each project's native code before running.
-.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/rough --trust-source
-.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/detail --shot detail --trust-source
-.venv/bin/python -m hamr.cli direct sandbox run shots/mobile takes/still --shot detail --frame 3 --trust-source
-.venv/bin/python -m hamr.cli direct sandbox run shots/looks takes/compare --trust-source
+.venv/bin/python -m astrally.cli direct sandbox run shots/mobile takes/rough --trust-source
+.venv/bin/python -m astrally.cli direct sandbox run shots/mobile takes/detail --shot detail --trust-source
+.venv/bin/python -m astrally.cli direct sandbox run shots/mobile takes/still --shot detail --frame 3 --trust-source
+.venv/bin/python -m astrally.cli direct sandbox run shots/looks takes/compare --trust-source
 ```
 
 - Edit the ordered shots in `edit.json`. Each has a unique name, a length
@@ -88,9 +88,9 @@ containing `include/ozz` and `lib`. Other templates need no ozz installation.
 ```sh
 tools/build-ozz.sh
 export OZZ_ROOT="$PWD/build/ozz/sdk"
-.venv/bin/python -m hamr.cli direct sandbox init shots/hinge --template ozz
+.venv/bin/python -m astrally.cli direct sandbox init shots/hinge --template ozz
 # Inspect the generated native sources before running.
-.venv/bin/python -m hamr.cli direct sandbox run shots/hinge takes/hinge-01 --trust-source
+.venv/bin/python -m astrally.cli direct sandbox run shots/hinge takes/hinge-01 --trust-source
 ```
 
 The diagnostic is a two-joint strip with a weighted bend. For a production
@@ -98,7 +98,7 @@ asset, use the approved bind mesh from the [surface pass](SurfaceProduction.md#a
 and author the rig for that exact vertex order. Start a fresh project.
 
 ```sh
-.venv/bin/python -m hamr.cli direct sandbox init shots/pose --template ozz \
+.venv/bin/python -m astrally.cli direct sandbox init shots/pose --template ozz \
   --mesh model/surface.mesh.json --rig model/rig.json
 ```
 
@@ -239,7 +239,7 @@ astrally direct verify "$take"
 ```
 
 The command checks the snapshot of the scene, shared packet, source files
-under `hamr.direct`, both sets of frames and proof files, editable blend and
+under `astrally.direct`, both sets of frames and proof files, editable blend and
 sheet against the reviewed manifest. Changes to the source or frozen artifacts
 require a new pair. The initial authoring file outside the take stays editable.
 `review.json` and `selection.json` lock the visual choice. A deferral is
@@ -296,7 +296,7 @@ likeness scoring, mesh import, character animation or external simulation.
 
 ## Implementation and fidelity
 
-[scene.py](../src/hamr/direct/scene.py) emits one internal numeric packet
+[scene.py](../src/astrally/direct/scene.py) emits one internal numeric packet
 per render interval. Its 128 float4 slots contain camera/time (0–1), light
 and look (2–9), ridge spans and elevations (10–54), boulders (55–78),
 reeds (79–86), and pines (87–126). Slot 127 is reserved. Between mock and
@@ -304,8 +304,8 @@ full render the frame clock, framing, material inputs and anchors stay fixed.
 The raster size, bloom radius in pixels and sample count change. Four and
 twelve samples per pixel have different meanings for the two integrators.
 
-[host.mm](../src/hamr/direct/host.mm) compiles the bundled
-[shore.metal](../src/hamr/direct/shore.metal) at runtime and executes it
+[host.mm](../src/astrally/direct/host.mm) compiles the bundled
+[shore.metal](../src/astrally/direct/shore.metal) at runtime and executes it
 directly on the local device. The first kernel computes camera rays, one
 reflected ray, directional waves with a Schlick Fresnel term, weathered
 stone intersections, layered mist and cutout vegetation. Linear RGBA16Float
@@ -313,7 +313,7 @@ highlights go through MPSImageGaussianBlur. The final kernel composites
 bloom, converts to sRGB and writes to a shared RGBA8 texture for PPM readback.
 The executable takes no scene-supplied shader through the public CLI.
 
-[cycles.py](../src/hamr/direct/cycles.py) builds independent mesh geometry,
+[cycles.py](../src/astrally/direct/cycles.py) builds independent mesh geometry,
 material nodes, animated water normals, reed shape keys and CPU Cycles
 lighting. The compositor uses denoising and glare. The sky has a warm
 dawn gradient, and a separate restrained specular light limits the sun path.

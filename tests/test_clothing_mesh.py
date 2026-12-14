@@ -1,5 +1,5 @@
 """
-Tests for hamr.clothing.mesh — Clothing mesh generation (Phase 11 T3).
+Tests for astrally.clothing.mesh — Clothing mesh generation (Phase 11 T3).
 
 Pure-Python pattern/région/computation functions are tested directly.
 Blender-dependent code (ClothingMeshGenerator, create_clothing_material) is
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.clothing.mesh import (
+from astrally.clothing.mesh import (
     CLOTHING_PATTERNS,
     BODY_REGION_VERTEX_GROUPS,
     UV_REGION_MAP,
@@ -542,7 +542,7 @@ class TestClothingMeshGeneratorIntegration:
 
     def test_generate_tshirt(self):
         """Generate tshirt clothing mesh inside Blender."""
-        from hamr.core.models import ClothingSpec
+        from astrally.core.models import ClothingSpec
 
         spec = ClothingSpec(name="Test Tee", type="tshirt")
         gen = ClothingMeshGenerator()

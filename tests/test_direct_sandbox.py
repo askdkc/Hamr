@@ -6,7 +6,7 @@ import subprocess
 import pytest
 from PIL import Image
 
-from hamr.direct import sandbox
+from astrally.direct import sandbox
 
 
 def test_isolated_project(tmp_path):
@@ -69,7 +69,7 @@ def test_effect_sequence(tmp_path):
 
 
 def test_ocean_template(tmp_path):
-    from hamr.direct import cli
+    from astrally.direct import cli
 
     parser = argparse.ArgumentParser()
     cli.register(parser.add_subparsers())

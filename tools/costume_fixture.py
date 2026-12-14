@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-CRAFT = HERE / "src/hamr/costume/craft.py"
+CRAFT = HERE / "src/astrally/costume/craft.py"
 
 
 def part(owner, kind, sub, finish, layer, side, boxes, **extra):

@@ -7,13 +7,13 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from hamr.movie.project import sha256
-from hamr.surface import catalog, master, materials
+from astrally.movie.project import sha256
+from astrally.surface import catalog, master, materials
 
 
 def surface(*args, success=True):
     run = subprocess.run(
-        [sys.executable, "-m", "hamr.cli", "surface", *args],
+        [sys.executable, "-m", "astrally.cli", "surface", *args],
         capture_output=True,
         text=True,
         timeout=60,

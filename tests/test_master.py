@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from hamr.blender_bridge.runner import resolve_blender
-from hamr.master.cli import BUNDLED, execute, select
-from hamr.master.schema import Asset, Fit, Select
-from hamr.movie.project import fingerprint, sha256
+from astrally.blender_bridge.runner import resolve_blender
+from astrally.master.cli import BUNDLED, execute, select
+from astrally.master.schema import Asset, Fit, Select
+from astrally.movie.project import fingerprint, sha256
 
 
 def test_gym_master_package_and_recipe():

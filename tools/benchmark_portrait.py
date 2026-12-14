@@ -51,9 +51,9 @@ def profile():
     import bpy
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from hamr.scripts.build_avatar import _clear_scene, _export_native
-    from hamr.scripts.cycles_device import configure, metal_devices
-    from hamr.scripts.portrait import build_portrait
+    from astrally.scripts.build_avatar import _clear_scene, _export_native
+    from astrally.scripts.cycles_device import configure, metal_devices
+    from astrally.scripts.portrait import build_portrait
 
     stamp, folder, size, samples = sys.argv[sys.argv.index("--") + 1 :][:4]
     output = Path(folder)
@@ -102,8 +102,8 @@ def profile():
 
 
 def main():
-    from hamr import Spec
-    from hamr.blender_bridge.runner import resolve_blender
+    from astrally import Spec
+    from astrally.blender_bridge.runner import resolve_blender
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)

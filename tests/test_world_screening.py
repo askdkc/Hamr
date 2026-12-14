@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 from PIL import Image, ImageDraw
 
-from hamr.harness import runner, screening
-from hamr.movie import media
-from hamr.movie.project import sha256
+from astrally.harness import runner, screening
+from astrally.movie import media
+from astrally.movie.project import sha256
 
 pytestmark = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"

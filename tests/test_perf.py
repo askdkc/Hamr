@@ -1,5 +1,5 @@
 """
-Tests for hamr.core.perf — Performance budget and optimization engine.
+Tests for astrally.core.perf — Performance budget and optimization engine.
 
 Pi 5 has limited resources. These tests prove the budget holds.
 """
@@ -7,7 +7,7 @@ Pi 5 has limited resources. These tests prove the budget holds.
 import pytest
 from dataclasses import dataclass
 
-from hamr.core.perf import (
+from astrally.core.perf import (
     PerformanceBudget,
     PerformanceReport,
     TriangleBudget,
@@ -20,7 +20,7 @@ from hamr.core.perf import (
     check_budget,
     optimize_spec_for_budget,
 )
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec,
     BodySpec,
     FaceSpec,

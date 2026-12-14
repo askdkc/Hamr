@@ -1,5 +1,5 @@
 """
-Tests for hamr.export.animation_clips — Animation preset clips for VRM avatars.
+Tests for astrally.export.animation_clips — Animation preset clips for VRM avatars.
 
 Phase 13 T4: idle_breathe, idle_shift_weight, idle_look_around, walk_cycle_ref
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import pytest
 
-from hamr.export.animation_clips import (
+from astrally.export.animation_clips import (
     AnimationKeyframe,
     AnimationClip,
     PRESET_CLIPS,
@@ -596,12 +596,12 @@ class TestClipToGltfAnimation:
 
     def test_requires_bpy(self):
         """If bpy is not available, should raise RuntimeError."""
-        from hamr.export.animation_clips import BLENDER_AVAILABLE
+        from astrally.export.animation_clips import BLENDER_AVAILABLE
 
         if BLENDER_AVAILABLE:
             pytest.skip("bpy IS available — test the error path would require mocking")
         else:
             clip = PRESET_CLIPS["idle_breathe"]
             with pytest.raises(RuntimeError, match="bpy not available"):
-                from hamr.export.animation_clips import clip_to_gltf_animation
+                from astrally.export.animation_clips import clip_to_gltf_animation
                 clip_to_gltf_animation(clip, "Armature")

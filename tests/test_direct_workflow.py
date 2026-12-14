@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.direct import backends, workflow
-from hamr.direct.backends import Data, Engine, save
-from hamr.direct.scene import Scene, example
-from hamr.movie.project import read_json, sha256
+from astrally.direct import backends, workflow
+from astrally.direct.backends import Data, Engine, save
+from astrally.direct.scene import Scene, example
+from astrally.movie.project import read_json, sha256
 
 
 def _frames(params: Path, out: Path, suffix: str) -> Data:

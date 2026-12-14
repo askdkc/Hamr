@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 from PIL import Image
 
-from hamr.harness import runner, studio
-from hamr.harness.contracts import Material, World
-from hamr.movie.project import read_json
+from astrally.harness import runner, studio
+from astrally.harness.contracts import Material, World
+from astrally.movie.project import read_json
 
 TERRACE = Path(__file__).resolve().parents[1] / "examples" / "world" / "terrace.json"
 
@@ -225,8 +225,8 @@ def test_pcm_identical_for_all_directions(table: Path) -> None:
 def test_project_archive_allows_only_named_files(tmp_path: Path) -> None:
     from zipfile import ZipFile
 
-    from hamr.harness.folio import _archive
-    from hamr.movie.project import sha256
+    from astrally.harness.folio import _archive
+    from astrally.movie.project import sha256
 
     private = tmp_path / "private.txt"
     private.write_text("personal notes")

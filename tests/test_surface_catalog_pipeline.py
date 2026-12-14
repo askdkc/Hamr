@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 import numpy as np
 import pytest
 
-from hamr.surface import catalog, dynamics, groom_ir, prepare, report
+from astrally.surface import catalog, dynamics, groom_ir, prepare, report
 
 
 def dump(path, value):

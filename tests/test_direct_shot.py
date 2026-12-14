@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.direct import shot
-from hamr.movie.project import sha256
+from astrally.direct import shot
+from astrally.movie.project import sha256
 
 
 def spec():
@@ -152,7 +152,7 @@ def test_no_fallback_or_overwrite(tmp_path: Path, monkeypatch):
 
 
 def test_pose_writer(tmp_path):
-    from hamr.direct.astrmesh import write_pose
+    from astrally.direct.astrmesh import write_pose
 
     p = tmp_path / "one.astrmesh"
     data = (

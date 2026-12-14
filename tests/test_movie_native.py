@@ -10,8 +10,8 @@ from typing import Any, TypedDict
 
 import pytest
 
-from hamr.movie import native
-from hamr.movie.media import inspect_clip
+from astrally.movie import native
+from astrally.movie.media import inspect_clip
 
 
 class _Video(TypedDict):
@@ -190,7 +190,7 @@ def test_cli_uses_exact_shot_and_invalidates_a_changed_binary(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from hamr.movie.__main__ import main
+    from astrally.movie.__main__ import main
 
     project = tmp_path / "movie.json"
     (tmp_path / "actor.yaml").write_text("name: Fixture\n")
@@ -216,7 +216,7 @@ def test_cli_uses_exact_shot_and_invalidates_a_changed_binary(
         ],
     }
     project.write_text(json.dumps(payload))
-    monkeypatch.setattr(sys, "argv", ["hamr.movie", "render", str(project), "--shot", "b"])
+    monkeypatch.setattr(sys, "argv", ["astrally.movie", "render", str(project), "--shot", "b"])
 
     def run() -> dict[str, Any]:
         assert main() == 0

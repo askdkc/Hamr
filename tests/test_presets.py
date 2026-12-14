@@ -5,7 +5,7 @@ Tests for Hamr character presets (Phase 11 T7).
 import pytest
 from copy import deepcopy
 
-from hamr.core.presets import (
+from astrally.core.presets import (
     CHARACTER_PRESETS,
     PRESET_CATEGORIES,
     CharacterPreset,

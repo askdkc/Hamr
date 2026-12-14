@@ -8,10 +8,10 @@ import pytest
 from PIL import Image
 from test_reconstruct import fixture
 
-from hamr.direct import sandbox
-from hamr.harness import runner
-from hamr.movie.project import read_json, sha256
-from hamr.production import reconstruct
+from astrally.direct import sandbox
+from astrally.harness import runner
+from astrally.movie.project import read_json, sha256
+from astrally.production import reconstruct
 
 
 def change(args, profile):

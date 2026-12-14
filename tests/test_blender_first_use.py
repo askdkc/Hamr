@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from hamr import cli
-from hamr.blender_bridge.runner import resolve_blender
+from astrally import cli
+from astrally.blender_bridge.runner import resolve_blender
 
 
 class Terminal(io.StringIO):
@@ -81,7 +81,7 @@ def test_tool_list_and_deferral_precede_launch(session, monkeypatch):
     def never_launch(*args, **kwargs):
         pytest.fail("Tool launched before installation choice")
 
-    monkeypatch.setattr("hamr.blender_bridge.skills.subprocess.run", never_launch)
+    monkeypatch.setattr("astrally.blender_bridge.skills.subprocess.run", never_launch)
     with pytest.raises(SystemExit) as stop:
         run("blender", "--tool", "env_report", answer="\n")
     assert stop.value.code == 2

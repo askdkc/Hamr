@@ -16,7 +16,7 @@ from dataclasses import asdict
 from copy import deepcopy
 
 # ── Core imports (pure Python, no bpy) ──────────────────────────────────────────
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec,
     BodySpec,
     FaceSpec,
@@ -32,16 +32,16 @@ from hamr.core.models import (
     BreastPhysicsSpec,
     ExportSpec,
 )
-from hamr.core.spec import Spec
-from hamr.core.validate import validate_spec
-from hamr.core.errors import (
+from astrally.core.spec import Spec
+from astrally.core.validate import validate_spec
+from astrally.core.errors import (
     HamrError,
     SpecValidationError,
     BuildError,
     ExportError,
     AssetNotFoundError,
 )
-from hamr.core.perf import (
+from astrally.core.perf import (
     PerformanceBudget,
     PerformanceReport,
     TriangleBudget,
@@ -52,8 +52,8 @@ from hamr.core.perf import (
     check_budget,
     optimize_spec_for_budget,
 )
-from hamr.core.perf_gate import PerfGate, PerfGateResult
-from hamr.core.gpu_profiles import (
+from astrally.core.perf_gate import PerfGate, PerfGateResult
+from astrally.core.gpu_profiles import (
     GPUProfile,
     GPU_PROFILES,
     get_profile,
@@ -62,15 +62,15 @@ from hamr.core.gpu_profiles import (
     validate_profile_compatibility,
     profile_to_budget,
 )
-from hamr.core.presets import (
+from astrally.core.presets import (
     CHARACTER_PRESETS,
     get_preset,
     deep_merge,
     resolve_preset,
     validate_preset,
 )
-from hamr.core.pipeline import BuildPipeline, PipelineResult
-from hamr.core.pipeline_integrate import (
+from astrally.core.pipeline import BuildPipeline, PipelineResult
+from astrally.core.pipeline_integrate import (
     IntegrationResult,
     plan_stages,
     ALL_STAGES,
@@ -81,7 +81,7 @@ from hamr.core.pipeline_integrate import (
     STAGE_SPRING_BONES,
     STAGE_FIRST_PERSON,
 )
-from hamr.core.a11y import (
+from astrally.core.a11y import (
     format_error,
     get_actionable_suggestion,
     ERROR_SUGGESTIONS,
@@ -89,20 +89,20 @@ from hamr.core.a11y import (
 )
 
 # ── Module imports (pure-Python paths only) ─────────────────────────────────────
-from hamr.rigs.stub_bones import STUB_BONE_DEFS, detect_missing_bones
-from hamr.rigs.spring_bones import HAIR_SPRING_PRESETS, SpringBoneGroup, SpringBoneCollider
-from hamr.rigs.collision import COLLIDER_REGIONS, CollisionMeshResult
-from hamr.hair import HAIR_STYLE_TEMPLATES
-from hamr.clothing import CLOTH_TYPE_TEMPLATES
-from hamr.face import JAW_MAP, CHEEKBONE_MAP, EYE_SHAPE_MAP, LIP_FULLNESS_MAP
-from hamr.materials.anime import (
+from astrally.rigs.stub_bones import STUB_BONE_DEFS, detect_missing_bones
+from astrally.rigs.spring_bones import HAIR_SPRING_PRESETS, SpringBoneGroup, SpringBoneCollider
+from astrally.rigs.collision import COLLIDER_REGIONS, CollisionMeshResult
+from astrally.hair import HAIR_STYLE_TEMPLATES
+from astrally.clothing import CLOTH_TYPE_TEMPLATES
+from astrally.face import JAW_MAP, CHEEKBONE_MAP, EYE_SHAPE_MAP, LIP_FULLNESS_MAP
+from astrally.materials.anime import (
     EMBLEMATIC_COLORS,
     AnimeMaterialSpec,
     validate_material_spec,
 )
-from hamr.export.vrm_validator import VRMValidator, VRMValidationResult
-from hamr.export.animation_clips import AnimationClip, AnimationKeyframe
-from hamr.export.first_person import (
+from astrally.export.vrm_validator import VRMValidator, VRMValidationResult
+from astrally.export.animation_clips import AnimationClip, AnimationKeyframe
+from astrally.export.first_person import (
     FirstPersonConfig,
     FP_AUTO,
     FP_BOTH,
@@ -111,7 +111,7 @@ from hamr.export.first_person import (
     VALID_FP_ANNOTATIONS,
     THIRD_PERSON_ONLY_PATTERNS,
 )
-from hamr.core.constants import VRM_25_BONE_NAMES
+from astrally.core.constants import VRM_25_BONE_NAMES
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

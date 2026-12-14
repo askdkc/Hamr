@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from hamr.production import catalog_eyes as metal
-from hamr.production.eye_traces import records, template
+from astrally.production import catalog_eyes as metal
+from astrally.production.eye_traces import records, template
 
 
 def test_provenance_separate_from_generic_catalog():

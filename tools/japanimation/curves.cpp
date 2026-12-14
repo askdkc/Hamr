@@ -1,2 +1,2 @@
 // Keep the original standalone build command working.
-#include "../../src/hamr/production/curves.cpp"
+#include "../../src/astrally/production/curves.cpp"

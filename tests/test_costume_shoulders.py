@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.costume.route import plan
-from hamr.costume.schema import Brief, ShoulderArc, load
-from hamr.costume.shoulder import measure_arc
+from astrally.costume.route import plan
+from astrally.costume.schema import Brief, ShoulderArc, load
+from astrally.costume.shoulder import measure_arc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -127,7 +127,7 @@ with open(sys.argv[-1],'w') as file: json.dump(dict(verts=len(rest)),file)
             "-P",
             str(script),
             "--",
-            str(ROOT / "src/hamr/costume/craft.py"),
+            str(ROOT / "src/astrally/costume/craft.py"),
             str(report),
         ],
         check=True,

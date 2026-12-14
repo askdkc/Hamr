@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.poses — Pose Library for Phase 16, Task T3.
+Tests for astrally.rigs.poses — Pose Library for Phase 16, Task T3.
 
 Tests cover BonePose, PosePreset, POSE_PRESETS, validation,
 blending, category queries, lookups, and VRM conversion.
@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import pytest
 
-from hamr.rigs.poses import (
+from astrally.rigs.poses import (
     BonePose,
     PosePreset,
     POSE_PRESETS,

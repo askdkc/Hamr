@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.spring_bones — VRM 1.0 Spring Bone Configuration.
+Tests for astrally.rigs.spring_bones — VRM 1.0 Spring Bone Configuration.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.rigs.spring_bones import (
+from astrally.rigs.spring_bones import (
     SpringBoneGroup,
     SpringBoneCollider,
     HAIR_SPRING_PRESETS,
@@ -21,7 +21,7 @@ from hamr.rigs.spring_bones import (
     configure_clothing_spring,
     apply_spring_bones,
 )
-from hamr.core.models import HairPhysicsSpec, BreastPhysicsSpec
+from astrally.core.models import HairPhysicsSpec, BreastPhysicsSpec
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -413,7 +413,7 @@ class TestApplySpringBonesBlender:
     def test_raises_without_bpy(self):
         """apply_spring_bones raises RuntimeError without bpy."""
         # This test only passes outside Blender
-        from hamr.rigs.spring_bones import BLENDER_AVAILABLE
+        from astrally.rigs.spring_bones import BLENDER_AVAILABLE
         if not BLENDER_AVAILABLE:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 apply_spring_bones("armature", [], [])

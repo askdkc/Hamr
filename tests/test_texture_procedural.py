@@ -14,7 +14,7 @@ import numpy as np
 # Pillow may not be available in all test environments.
 # NumPy is required — if missing, skip everything.
 
-from hamr.core.texture_procedural import (
+from astrally.core.texture_procedural import (
     ProceduralTexture,
     ProceduralTexturePipeline,
     _perlin_noise_2d,

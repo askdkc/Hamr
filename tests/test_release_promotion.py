@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.core.release_promotion import (
+from astrally.core.release_promotion import (
     PromotionCheck,
     PromotionResult,
     PROJECT_ROOT,
@@ -162,7 +162,7 @@ class TestCheckSourceFilesPresent:
             "face", "hair", "clothing", "rigs",
             "materials", "docs",
         ]
-        src_root = PROJECT_ROOT / "src" / "hamr"
+        src_root = PROJECT_ROOT / "src" / "astrally"
         for pkg in expected:
             assert (src_root / pkg).is_dir(), f"Missing package: {pkg}"
 
@@ -260,12 +260,12 @@ class TestVersionMismatchDetection:
 
     def test_detects_pyproject_version_mismatch(self, tmp_path, monkeypatch):
         """Temporarily break pyproject.toml version to verify detection."""
-        import hamr.core.release_promotion as rp
+        import astrally.core.release_promotion as rp
 
         # Create a fake project root with mismatched version files
         fake_root = tmp_path / "project"
         fake_root.mkdir()
-        src_dir = fake_root / "src" / "hamr"
+        src_dir = fake_root / "src" / "astrally"
         src_dir.mkdir(parents=True)
 
         # __init__.py with version 0.8.0
@@ -273,7 +273,7 @@ class TestVersionMismatchDetection:
 
         # pyproject.toml with DIFFERENT version
         (fake_root / "pyproject.toml").write_text(
-            '[project]\nname = "hamr"\nversion = "0.8.0"\n'
+            '[project]\nname = "astrally"\nversion = "0.8.0"\n'
         )
 
         # CHANGELOG.md with 0.8.0
@@ -290,16 +290,16 @@ class TestVersionMismatchDetection:
 
     def test_detects_missing_changelog_version(self, tmp_path, monkeypatch):
         """Verify that a missing version in CHANGELOG is detected."""
-        import hamr.core.release_promotion as rp
+        import astrally.core.release_promotion as rp
 
         fake_root = tmp_path / "project2"
         fake_root.mkdir()
-        src_dir = fake_root / "src" / "hamr"
+        src_dir = fake_root / "src" / "astrally"
         src_dir.mkdir(parents=True)
 
         (src_dir / "__init__.py").write_text('__version__ = "0.8.0"\n')
         (fake_root / "pyproject.toml").write_text(
-            '[project]\nname = "hamr"\nversion = "0.8.0"\n'
+            '[project]\nname = "astrally"\nversion = "0.8.0"\n'
         )
         (fake_root / "CHANGELOG.md").write_text(
             "# Changelog\n\n## [0.6.0] - 2026-04-01\n\n### Added\n- Old stuff\n"
@@ -313,16 +313,16 @@ class TestVersionMismatchDetection:
 
     def test_consistent_version_passes(self, tmp_path, monkeypatch):
         """Verify that consistent versions across all files passes."""
-        import hamr.core.release_promotion as rp
+        import astrally.core.release_promotion as rp
 
         fake_root = tmp_path / "project3"
         fake_root.mkdir()
-        src_dir = fake_root / "src" / "hamr"
+        src_dir = fake_root / "src" / "astrally"
         src_dir.mkdir(parents=True)
 
         (src_dir / "__init__.py").write_text('__version__ = "0.8.0"\n')
         (fake_root / "pyproject.toml").write_text(
-            '[project]\nname = "hamr"\nversion = "0.8.0"\n'
+            '[project]\nname = "astrally"\nversion = "0.8.0"\n'
         )
         (fake_root / "CHANGELOG.md").write_text(
             "# Changelog\n\n## [0.8.0] - 2026-05-08\n\n### Added\n- New stuff\n"

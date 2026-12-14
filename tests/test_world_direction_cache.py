@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from hamr.harness import runner
+from astrally.harness import runner
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "world"
 Data = dict[str, Any]

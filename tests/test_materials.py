@@ -14,7 +14,7 @@ import pytest
 # ── Import guard ──
 # The pure-Python parts must work without bpy
 
-from hamr.materials.anime import (
+from astrally.materials.anime import (
     AnimeMaterialSpec,
     ANIME_SKIN_PRESETS,
     ANIME_EYE_PRESETS,
@@ -617,35 +617,35 @@ class TestAnimeMaterialGeneratorNoBpy:
     """Test that AnimeMaterialGenerator raises RuntimeError without bpy."""
 
     def test_generate_raises_without_bpy(self):
-        from hamr.materials.anime import AnimeMaterialGenerator
+        from astrally.materials.anime import AnimeMaterialGenerator
         gen = AnimeMaterialGenerator()
         spec = ANIME_SKIN_PRESETS["light"]
         with pytest.raises(RuntimeError, match="bpy is not available"):
             gen.generate(spec, "body_mesh")
 
     def test_create_skin_material_raises_without_bpy(self):
-        from hamr.materials.anime import AnimeMaterialGenerator
+        from astrally.materials.anime import AnimeMaterialGenerator
         gen = AnimeMaterialGenerator()
         spec = ANIME_SKIN_PRESETS["light"]
         with pytest.raises(RuntimeError, match="bpy is not available"):
             gen.create_skin_material(spec, "body_mesh")
 
     def test_create_eye_material_raises_without_bpy(self):
-        from hamr.materials.anime import AnimeMaterialGenerator
+        from astrally.materials.anime import AnimeMaterialGenerator
         gen = AnimeMaterialGenerator()
         spec = ANIME_EYE_PRESETS["blue"]
         with pytest.raises(RuntimeError, match="bpy is not available"):
             gen.create_eye_material(spec, "eye_mesh")
 
     def test_create_hair_material_raises_without_bpy(self):
-        from hamr.materials.anime import AnimeMaterialGenerator
+        from astrally.materials.anime import AnimeMaterialGenerator
         gen = AnimeMaterialGenerator()
         spec = ANIME_HAIR_PRESETS["blonde"]
         with pytest.raises(RuntimeError, match="bpy is not available"):
             gen.create_hair_material(spec, "hair_mesh")
 
     def test_create_clothing_material_raises_without_bpy(self):
-        from hamr.materials.anime import AnimeMaterialGenerator
+        from astrally.materials.anime import AnimeMaterialGenerator
         gen = AnimeMaterialGenerator()
         spec = AnimeMaterialSpec(
             material_type="clothing",

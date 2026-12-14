@@ -33,7 +33,7 @@ def pytest_collection_modifyitems(config, items):
         if "blender" in item.keywords and not run_blender:
             item.add_marker(skip_blender)
 
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec,
     BodySpec,
     FaceSpec,
@@ -49,8 +49,8 @@ from hamr.core.models import (
     BreastPhysicsSpec,
     ExportSpec,
 )
-from hamr.core.perf import PerformanceBudget, DEFAULT_PI5_BUDGET
-from hamr.core.gpu_profiles import GPUProfile, GPU_PROFILES
+from astrally.core.perf import PerformanceBudget, DEFAULT_PI5_BUDGET
+from astrally.core.gpu_profiles import GPUProfile, GPU_PROFILES
 
 
 # ── Fully-populated Spec ─────────────────────────────────────────────────────

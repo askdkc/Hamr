@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from hamr.movie.project import Project, read_json
-from hamr.movie.recipes import prompts
+from astrally.movie.project import Project, read_json
+from astrally.movie.recipes import prompts
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = Path("examples/tidegate.movie.json")
@@ -20,7 +20,7 @@ EXAMPLE = Path("examples/tidegate.movie.json")
 
 def cli(path: Path, *args: str, error: str | None = None) -> dict[str, Any]:
     run = subprocess.run(
-        [sys.executable, "-m", "hamr.movie", "prompt", str(path), *args],
+        [sys.executable, "-m", "astrally.movie", "prompt", str(path), *args],
         cwd=ROOT,
         capture_output=True,
         text=True,

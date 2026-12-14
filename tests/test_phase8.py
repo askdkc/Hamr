@@ -6,7 +6,7 @@ End-to-end tests that invoke the full Blender pipeline:
 - Environment detection: Blender, VRM addon, MB-Lab
 - Forge integration in Blender context
 - VRM file validation (glTF magic bytes, file size)
-- CLI end-to-end: hamr build command
+- CLI end-to-end: astrally build command
 """
 
 import json
@@ -17,14 +17,14 @@ from pathlib import Path
 
 import pytest
 
-from hamr.core.spec import Spec
-from hamr.core.pipeline import BuildPipeline, PipelineResult
-from hamr.core.models import (
+from astrally.core.spec import Spec
+from astrally.core.pipeline import BuildPipeline, PipelineResult
+from astrally.core.models import (
     CharacterSpec, BodySpec, SkinSpec, FaceSpec, EyeSpec,
     HairSpec, HairColorSpec, ClothingSpec, ExportSpec,
     HairStyle, HairLength, ExportFormat,
 )
-from hamr.blender_bridge.runner import (
+from astrally.blender_bridge.runner import (
     check_blender_available,
     get_blender_version,
     run_blender_script,
@@ -52,7 +52,7 @@ class TestSacredFireEnvironment:
     def test_missing_addon_error(self, addon):
         """Missing optional add-ons must generate a useful failure."""
         result = run_inline_script(f"""
-from hamr.scripts.build_avatar import _enable
+from astrally.scripts.build_avatar import _enable
 _enable(None, {addon!r})
 """)
         assert not result.success
@@ -80,8 +80,8 @@ class TestForgesInBlender:
         script = """
 import json
 import sys
-from hamr.hair import resolve_hair
-from hamr.core.models import HairSpec, HairColorSpec
+from astrally.hair import resolve_hair
+from astrally.core.models import HairSpec, HairColorSpec
 result = resolve_hair(HairSpec(style="wavy", length="shoulder-plus"))
 print(f"HAIR_STYLE={result.style_template['shell_count']}")
 print(f"HAIR_CURL={result.curl_tightness}")
@@ -96,8 +96,8 @@ print(f"HAIR_CURL={result.curl_tightness}")
         script = """
 import json
 import sys
-from hamr.face import resolve_face
-from hamr.core.models import FaceSpec, EyeSpec
+from astrally.face import resolve_face
+from astrally.core.models import FaceSpec, EyeSpec
 result = resolve_face(FaceSpec(jaw="V-shape", eyes=EyeSpec(shape="cat-tilt")))
 print(f"FACE_KEYS={len(result.shape_keys)}")
 """
@@ -110,8 +110,8 @@ print(f"FACE_KEYS={len(result.shape_keys)}")
         script = """
 import json
 import sys
-from hamr.clothing import resolve_clothing
-from hamr.core.models import ClothingSpec
+from astrally.clothing import resolve_clothing
+from astrally.core.models import ClothingSpec
 result = resolve_clothing(ClothingSpec(name="dress", type="dress", primary_hex="#4466AA"))
 print(f"CLOTH_TYPE={result.cloth_type}")
 print(f"CLOTH_MAT={result.material_category}")
@@ -125,8 +125,8 @@ print(f"CLOTH_MAT={result.material_category}")
         script = """
 import json
 import sys
-from hamr.core.builder import _resolve_forges
-from hamr.core.models import CharacterSpec, HairSpec, FaceSpec, EyeSpec, ClothingSpec
+from astrally.core.builder import _resolve_forges
+from astrally.core.models import CharacterSpec, HairSpec, FaceSpec, EyeSpec, ClothingSpec
 char = CharacterSpec(
     name="BlenderE2E",
     hair=HairSpec(style="straight", length="long"),
@@ -155,7 +155,7 @@ class TestBuildScriptSmoke:
         script = """
 import bpy
 import sys
-from hamr.scripts.build_avatar import (
+from astrally.scripts.build_avatar import (
     _clear_scene, _apply_spec, _validate_vrm,
     MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP,
 )
@@ -173,7 +173,7 @@ print(f"TURBO_EXPR_COUNT={len(TURBOSQUID_EXPRESSION_MAP)}")
         """MB-Lab expression map has all expected keys."""
         script = """
 import sys
-from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
+from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
 expected = ["happy", "sad", "angry", "relaxed", "surprised", "blink",
             "aa", "ih", "ou", "ee", "oh"]
 for name in expected:
@@ -188,7 +188,7 @@ print(f"MBLAB_COMPLETE=True COUNT={len(MB_LAB_EXPRESSION_MAP)}")
         """TurboSquid expression map has all expected keys."""
         script = """
 import sys
-from hamr.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
+from astrally.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
 expected = ["happy", "angry", "sad", "relaxed", "surprised",
             "blink", "aa", "ih", "ou", "ee", "oh",
             "blinkLeft", "blinkRight"]
@@ -300,17 +300,17 @@ export:
 # ── CLI Integration ────────────────────────────────────────────────────────────
 
 class TestCLIEndToEnd:
-    """Test the hamr CLI commands end-to-end."""
+    """Test the astrally CLI commands end-to-end."""
 
-    def test_hamr_version(self):
-        """hamr version prints version string."""
-        import hamr
-        version = hamr.__version__
+    def test_astrally_version(self):
+        """astrally version prints version string."""
+        import astrally
+        version = astrally.__version__
         assert version == "0.8.0"
 
-    def test_hamr_list_presets(self):
-        """hamr list-presets returns all body presets."""
-        from hamr.core.constants import BODY_PRESETS
+    def test_astrally_list_presets(self):
+        """astrally list-presets returns all body presets."""
+        from astrally.core.constants import BODY_PRESETS
         presets = list(BODY_PRESETS.keys())
         assert len(presets) == 8
         assert "athletic-slender" in presets
@@ -318,8 +318,8 @@ class TestCLIEndToEnd:
 
     def test_spec_yaml_to_vrm_roundtrip(self, tmp_path):
         """Spec YAML → dict → JSON → pipeline can parse it."""
-        from hamr.core.builder import _resolve_forges
-        from hamr.core.models import CharacterSpec, HairSpec
+        from astrally.core.builder import _resolve_forges
+        from astrally.core.models import CharacterSpec, HairSpec
 
         spec = CharacterSpec(
             name="Roundtrip",

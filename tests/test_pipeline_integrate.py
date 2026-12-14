@@ -1,5 +1,5 @@
 """
-Tests for hamr.core.pipeline_integrate — Pipeline integration layer.
+Tests for astrally.core.pipeline_integrate — Pipeline integration layer.
 
 Phase 12 T1: The forge worker welds the pipeline shut.
 These tests cover pure-Python functions: no bpy required.
@@ -8,7 +8,7 @@ These tests cover pure-Python functions: no bpy required.
 import pytest
 from dataclasses import dataclass, field, asdict
 
-from hamr.core.pipeline_integrate import (
+from astrally.core.pipeline_integrate import (
     IntegrationResult,
     STAGE_STUB_BONES,
     STAGE_HAIR_MESH,
@@ -25,7 +25,7 @@ from hamr.core.pipeline_integrate import (
     _extract_character_spec,
     _hex_to_hsv,
 )
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec,
     BodySpec,
     FaceSpec,
@@ -39,8 +39,8 @@ from hamr.core.models import (
     ExportSpec,
     ExpressionSpec,
 )
-from hamr.core.presets import CHARACTER_PRESETS
-from hamr.core.perf import PerformanceBudget
+from astrally.core.presets import CHARACTER_PRESETS
+from astrally.core.perf import PerformanceBudget
 
 
 # ── IntegrationResult dataclass tests ───────────────────────────────────────

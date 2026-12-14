@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from hamr.movie.project import read_json, sha256
-from hamr.production import board, reconstruct, registration
-from hamr.production.volume import View
+from astrally.movie.project import read_json, sha256
+from astrally.production import board, reconstruct, registration
+from astrally.production.volume import View
 
 
 def _object(root):

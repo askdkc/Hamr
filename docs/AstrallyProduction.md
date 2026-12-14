@@ -9,10 +9,10 @@ Use a fresh directory and an environment with the project's dependencies, Blende
 ```sh
 source .venv/bin/activate
 job=output/astrally-production/my-study
-python -m hamr.production init "$job"
-python -m hamr.production run "$job" --one
-python -m hamr.production status "$job"
-python -m hamr.production run "$job"
+python -m astrally.production init "$job"
+python -m astrally.production run "$job" --one
+python -m astrally.production status "$job"
+python -m astrally.production run "$job"
 ```
 
 Keep the SHA-256 printed by `init` outside the project. Read `brief.json`, then inspect `r01/views.png`, `r01/overlays.png` and their counterparts under `r02`. Use the unscaled masks when measuring. Omitting the first `run --one` lets a single `run` perform the baseline and repair automatically. Repeating it after convergence spends no additional render.
@@ -20,11 +20,11 @@ Keep the SHA-256 printed by `init` outside the project. Read `brief.json`, then 
 After an actual inspection, use the available finish treatment only if the observation supports it. The example below records the finding from this study.
 
 ```sh
-python -m hamr.production polish "$job" --note 'At F60 the pearls merge into a uniform band. Separate their highlights and give the cloth and lacquer distinct surface texture.'
-python -m hamr.production compare "$job" r01 r03 "$job/repair"
-python -m hamr.production compare "$job" r02 r03 "$job/blind" --blind
-python -m hamr.production finish "$job"
-python -m hamr.production verify "$job"
+python -m astrally.production polish "$job" --note 'At F60 the pearls merge into a uniform band. Separate their highlights and give the cloth and lacquer distinct surface texture.'
+python -m astrally.production compare "$job" r01 r03 "$job/repair"
+python -m astrally.production compare "$job" r02 r03 "$job/blind" --blind
+python -m astrally.production finish "$job"
+python -m astrally.production verify "$job"
 ```
 
 `verify "$job" --pin "$retained_digest"` also validates the out-of-band reference digest. A successful integrity check means the recorded evidence agrees with the measurements. Read `technical`, `vetoes`, `status`, `likeness`, `art` and `motion` separately. The commands never publish.
@@ -54,7 +54,7 @@ The hinge opens from 0° to 96° with quintic easing. The clearance check measur
 
 ## Review and scope
 
-Follow the [local production skill](../.agents/skills/astrally-cg-production/SKILL.md) and [review card](../.agents/skills/astrally-cg-production/references/repair-review.md). The producer records visible defects and selects edits. For an independent review, use `python -m hamr.production review "$job" /path/to/assessment.json` only with a real reviewer’s findings. The reviewer supplies their name, the post-film `evidence` digest, distinct ordered `frames` including 1, 30 and 60, and `likeness`, `art` and `motion` objects. Each judgment contains `result` (`accept` or `revise`) and a specific `observation`. Any revision request blocks acceptance. Local names are attestations, without identity authentication. Checksums detect ordinary changes and stale reviews. Keep important pins separately.
+Follow the [local production skill](../.agents/skills/astrally-cg-production/SKILL.md) and [review card](../.agents/skills/astrally-cg-production/references/repair-review.md). The producer records visible defects and selects edits. For an independent review, use `python -m astrally.production review "$job" /path/to/assessment.json` only with a real reviewer’s findings. The reviewer supplies their name, the post-film `evidence` digest, distinct ordered `frames` including 1, 30 and 60, and `likeness`, `art` and `motion` objects. Each judgment contains `result` (`accept` or `revise`) and a specific `observation`. Any revision request blocks acceptance. Local names are attestations, without identity authentication. Checksums detect ordinary changes and stale reviews. Keep important pins separately.
 
 Nocturne is the implemented asset adapter. The comparison, receipt, camera, contour and motion techniques are reusable. A new subject needs its own reference drawings or licensed captures, feature labels, applicable gates, measurements and editable controls. The fixture cannot reconstruct arbitrary photographs or judge a human face. Character and audio are explicitly N/A in this silent product study. No Metal execution, character generation, full physics, commercial quality certification or cross-platform bit identity is claimed.
 
@@ -62,7 +62,7 @@ Nocturne is the implemented asset adapter. The comparison, receipt, camera, cont
 
 ```sh
 job=output/astrally-production/nocturne
-python -m hamr.production verify "$job" --pin 3fe48cf6b83565bb9dc8a36146d9d7e7208e0231a7973462bc2abda2a1bc9701
+python -m astrally.production verify "$job" --pin 3fe48cf6b83565bb9dc8a36146d9d7e7208e0231a7973462bc2abda2a1bc9701
 HAMR_PRODUCTION_JOB="$job" python -m pytest -q tests/test_production_contours.py tests/test_production_records.py tests/test_production_loop.py tests/test_movie_media.py
 ```
 

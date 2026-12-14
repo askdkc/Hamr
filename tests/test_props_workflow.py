@@ -12,17 +12,17 @@ from typing import Any
 import numpy as np
 import pytest
 
-from hamr.movie import media
-from hamr.movie.project import read_json, sha256
-from hamr.movie.props.check_demo import _decode, measure
-from hamr.movie.props.demo import write_config
-from hamr.movie.props.workflow import render
+from astrally.movie import media
+from astrally.movie.project import read_json, sha256
+from astrally.movie.props.check_demo import _decode, measure
+from astrally.movie.props.demo import write_config
+from astrally.movie.props.workflow import render
 
 CUTS = {"left": (12, 4), "right": (16, 5), "tail": (21, 11)}
 
 
 def _cli(*args: object) -> dict[str, Any]:
-    invocation = [sys.executable, "-B", "-m", "hamr.movie.props", *map(str, args)]
+    invocation = [sys.executable, "-B", "-m", "astrally.movie.props", *map(str, args)]
     result: dict[str, Any] = json.loads(subprocess.check_output(invocation, timeout=1500))
     return result
 

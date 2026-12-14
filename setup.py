@@ -7,7 +7,7 @@ from setuptools.command.build_py import build_py
 
 # Limit the bundle to public guides and their assets. Keep the relative paths
 # between SKILL.md, the prompts and the other production documents intact.
-SKILLS = Path("src/hamr/docs/skills.txt").read_text(encoding="utf-8").splitlines()
+SKILLS = Path("src/astrally/docs/skills.txt").read_text(encoding="utf-8").splitlines()
 GUIDES = [
     "AnimeEyes",
     "AstrallyCostume",
@@ -75,7 +75,7 @@ class ProductionBuild(build_py):
 
     def build_package_data(self):
         super().build_package_data()
-        root = Path(self.build_lib) / "hamr" / "docs" / "production"
+        root = Path(self.build_lib) / "astrally" / "docs" / "production"
         for source in production_files():
             dest = root / source
             self.mkpath(str(dest.parent))

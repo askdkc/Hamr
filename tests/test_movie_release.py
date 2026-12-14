@@ -13,10 +13,10 @@ from PIL import Image
 from test_movie_workflow import approved, cli, ffmpeg, make_clip
 from test_movie_workflow import project as project
 
-from hamr.movie.assets import write_json
-from hamr.movie.project import Project, read_json, sha256
-from hamr.movie.release import Review, rehearse, validate
-from hamr.movie.workflow import session
+from astrally.movie.assets import write_json
+from astrally.movie.project import Project, read_json, sha256
+from astrally.movie.release import Review, rehearse, validate
+from astrally.movie.workflow import session
 
 pytestmark = ffmpeg
 
@@ -120,7 +120,7 @@ def test_changed_brief_same_pixels_stale_review_and_reuse(project: Path) -> None
 def screening(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     from test_movie_workflow import CHARACTER, TEMPLATE
 
-    from hamr.movie.__main__ import demo
+    from astrally.movie.__main__ import demo
 
     directory = tmp_path_factory.mktemp("release") / "test"
     path = Path(demo(TEMPLATE, directory, CHARACTER)["project"])

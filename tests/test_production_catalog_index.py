@@ -1,4 +1,4 @@
-from hamr import catalog
+from astrally import catalog
 
 
 def test_catalogue_data_sources_are_distinct():

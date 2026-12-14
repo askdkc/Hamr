@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from hamr.surface import groom_ir as g
+from astrally.surface import groom_ir as g
 
 
 def sample(**kwargs):

@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from hamr.harness import cli, direction, runner, studio
-from hamr.harness.contracts import World
-from hamr.harness.orrery import create
-from hamr.movie.project import fingerprint, read_json
+from astrally.harness import cli, direction, runner, studio
+from astrally.harness.contracts import World
+from astrally.harness.orrery import create
+from astrally.movie.project import fingerprint, read_json
 
 TERRACE = Path(__file__).resolve().parents[1] / "examples/world/terrace.json"
 

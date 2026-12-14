@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.spring_tuning — Spring bone physics parameter optimization.
+Tests for astrally.rigs.spring_tuning — Spring bone physics parameter optimization.
 
 Phase 16 T2: Spring bone tuning, presets, validation, VRM conversion, energy.
 """
@@ -7,7 +7,7 @@ Phase 16 T2: Spring bone tuning, presets, validation, VRM conversion, energy.
 import math
 import pytest
 
-from hamr.rigs.spring_tuning import (
+from astrally.rigs.spring_tuning import (
     SpringBoneParams,
     SpringBoneGroup,
     SPRING_PRESETS,

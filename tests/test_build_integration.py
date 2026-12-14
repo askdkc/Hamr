@@ -10,7 +10,7 @@ import pytest
 from dataclasses import dataclass, field, asdict
 from unittest.mock import MagicMock, patch
 
-from hamr.core.pipeline_integrate import (
+from astrally.core.pipeline_integrate import (
     IntegrationResult,
     STAGE_STUB_BONES,
     STAGE_HAIR_MESH,
@@ -24,7 +24,7 @@ from hamr.core.pipeline_integrate import (
     validate_spec_completeness,
     _get_attr,
 )
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec,
     BodySpec,
     HairSpec,
@@ -33,7 +33,7 @@ from hamr.core.models import (
     PhysicsSpec,
     HairPhysicsSpec,
 )
-from hamr.rigs.stub_bones import (
+from astrally.rigs.stub_bones import (
     StubBoneResult,
     detect_missing_bones,
     get_stub_bone_map,
@@ -53,13 +53,13 @@ class TestBuildAvatarImport:
         # This should NOT raise ImportError even outside Blender
         # The module uses try/except ImportError for bpy
         import importlib
-        spec = importlib.util.find_spec("hamr.scripts.build_avatar")
+        spec = importlib.util.find_spec("astrally.scripts.build_avatar")
         # The module should be findable
         assert spec is not None
 
     def test_hex_to_hsv_function(self):
         """_hex_to_hsv is a pure-Python helper used by integration."""
-        from hamr.scripts.build_avatar import _hex_to_hsv
+        from astrally.scripts.build_avatar import _hex_to_hsv
         # Basic test
         h, s, v = _hex_to_hsv("#FF0000")
         assert abs(h - 0.0) < 0.01  # Red hue ≈ 0
@@ -77,7 +77,7 @@ class TestBuildAvatarImport:
 
     def test_dict_to_clothing_spec(self):
         """_dict_to_clothing_spec converts dicts to ClothingSpec dataclasses."""
-        from hamr.scripts.build_avatar import _dict_to_clothing_spec
+        from astrally.scripts.build_avatar import _dict_to_clothing_spec
 
         # Dict conversion
         result = _dict_to_clothing_spec({"name": "shirt", "type": "tshirt", "primary_hex": "#333"})
@@ -98,7 +98,7 @@ class TestBuildAvatarImport:
 
     def test_dict_to_clothing_spec_index(self):
         """_dict_to_clothing_spec uses index for default names."""
-        from hamr.scripts.build_avatar import _dict_to_clothing_spec
+        from astrally.scripts.build_avatar import _dict_to_clothing_spec
 
         result = _dict_to_clothing_spec({}, index=3)
         assert result.name == "clothing_3"
@@ -393,7 +393,7 @@ class TestStubBonesPure:
 
     def test_compute_stub_position(self):
         """Stub positions should be at head bone midpoint + offset."""
-        from hamr.rigs.stub_bones import compute_stub_position
+        from astrally.rigs.stub_bones import compute_stub_position
         head_head = (0.0, 0.0, 1.55)
         head_tail = (0.0, 0.0, 1.75)
 
@@ -415,7 +415,7 @@ class TestSpringBonesPure:
 
     def test_configure_hair_spring_defaults(self):
         """configure_hair_spring with no spec should use defaults."""
-        from hamr.rigs.spring_bones import configure_hair_spring
+        from astrally.rigs.spring_bones import configure_hair_spring
         group = configure_hair_spring(None)
         assert group.name == "hair_spring"
         assert group.center == "head"
@@ -423,7 +423,7 @@ class TestSpringBonesPure:
 
     def test_configure_hair_spring_with_spec(self):
         """configure_hair_spring with HairPhysicsSpec should use spec values."""
-        from hamr.rigs.spring_bones import configure_hair_spring
+        from astrally.rigs.spring_bones import configure_hair_spring
         spec = HairPhysicsSpec(stiffness=0.8, gravity=0.2, drag=0.3)
         group = configure_hair_spring(spec)
         assert group.name == "hair_spring"
@@ -431,20 +431,20 @@ class TestSpringBonesPure:
 
     def test_configure_breast_spring_defaults(self):
         """configure_breast_spring with no spec should use defaults."""
-        from hamr.rigs.spring_bones import configure_breast_spring
+        from astrally.rigs.spring_bones import configure_breast_spring
         group = configure_breast_spring(None)
         assert group.name == "breast_spring"
 
     def test_configure_clothing_spring_skirt(self):
         """configure_clothing_spring for skirt type."""
-        from hamr.rigs.spring_bones import configure_clothing_spring
+        from astrally.rigs.spring_bones import configure_clothing_spring
         group = configure_clothing_spring("test_skirt_mesh", "skirt")
         assert "skirt" in group.name
         assert len(group.bone_chains) > 0
 
     def test_spring_bone_group_serialization(self):
         """SpringBoneGroup.to_dict() should produce VRM-compatible output."""
-        from hamr.rigs.spring_bones import SpringBoneGroup
+        from astrally.rigs.spring_bones import SpringBoneGroup
         group = SpringBoneGroup(
             name="test_spring",
             stiff_force=1.0,
@@ -466,32 +466,32 @@ class TestFirstPersonPure:
 
     def test_classify_mesh_for_fp_head(self):
         """Head-related meshes should be thirdPersonOnly."""
-        from hamr.export.first_person import classify_mesh_for_fp, FP_THIRD_PERSON_ONLY
+        from astrally.export.first_person import classify_mesh_for_fp, FP_THIRD_PERSON_ONLY
         assert classify_mesh_for_fp("Head") == FP_THIRD_PERSON_ONLY
         assert classify_mesh_for_fp("hair_long") == FP_THIRD_PERSON_ONLY
         assert classify_mesh_for_fp("Eye_L") == FP_THIRD_PERSON_ONLY
 
     def test_classify_mesh_for_fp_body(self):
         """Body-related meshes should be both."""
-        from hamr.export.first_person import classify_mesh_for_fp, FP_BOTH
+        from astrally.export.first_person import classify_mesh_for_fp, FP_BOTH
         assert classify_mesh_for_fp("Body") == FP_BOTH
         assert classify_mesh_for_fp("Hand_L") == FP_BOTH
         assert classify_mesh_for_fp("clothes_shirt") == FP_BOTH
 
     def test_classify_mesh_for_fp_first_person(self):
         """FP-specific meshes should be firstPersonOnly."""
-        from hamr.export.first_person import classify_mesh_for_fp, FP_FIRST_PERSON_ONLY
+        from astrally.export.first_person import classify_mesh_for_fp, FP_FIRST_PERSON_ONLY
         assert classify_mesh_for_fp("fp_body") == FP_FIRST_PERSON_ONLY
         assert classify_mesh_for_fp("first_person_body") == FP_FIRST_PERSON_ONLY
 
     def test_classify_mesh_for_fp_unknown(self):
         """Unknown meshes should return auto."""
-        from hamr.export.first_person import classify_mesh_for_fp, FP_AUTO
+        from astrally.export.first_person import classify_mesh_for_fp, FP_AUTO
         assert classify_mesh_for_fp("random_mesh_001") == FP_AUTO
 
     def test_configure_first_person_pure(self):
         """configure_first_person_pure should classify all given meshes."""
-        from hamr.export.first_person import configure_first_person_pure
+        from astrally.export.first_person import configure_first_person_pure
         config = configure_first_person_pure(
             body_name="Body",
             clothing_names=["shirt_mesh", "skirt_mesh"],
@@ -503,7 +503,7 @@ class TestFirstPersonPure:
 
     def test_first_person_config_validation(self):
         """FirstPersonConfig.validate() should catch invalid annotations."""
-        from hamr.export.first_person import FirstPersonConfig
+        from astrally.export.first_person import FirstPersonConfig
         config = FirstPersonConfig(
             first_person_bone="head",
             mesh_annotations={"bad_mesh": "invalid_annotation"},
@@ -522,7 +522,7 @@ class TestHairMeshPure:
 
     def test_generate_guide_curves(self):
         """generate_guide_curves should produce GuideCurve objects."""
-        from hamr.hair.mesh import generate_guide_curves, HAIR_MESH_STYLES
+        from astrally.hair.mesh import generate_guide_curves, HAIR_MESH_STYLES
         curves = generate_guide_curves("long_straight", head_center=(0, 1.65, 0), head_radius=0.10)
         assert len(curves) > 0
         assert all(hasattr(c, "origin") for c in curves)
@@ -530,13 +530,13 @@ class TestHairMeshPure:
 
     def test_generate_guide_curves_unknown_style(self):
         """Unknown style should fall back to long_straight."""
-        from hamr.hair.mesh import generate_guide_curves
+        from astrally.hair.mesh import generate_guide_curves
         curves = generate_guide_curves("unknown_style_xyz")
         assert len(curves) > 0
 
     def test_compute_strand_count(self):
         """compute_strand_count should return a reasonable integer."""
-        from hamr.hair.mesh import compute_strand_count
+        from astrally.hair.mesh import compute_strand_count
         count = compute_strand_count("long_straight", density=1.0)
         assert isinstance(count, int)
         assert count > 0
@@ -544,7 +544,7 @@ class TestHairMeshPure:
 
     def test_interpolate_curve_points(self):
         """Catmull-Rom interpolation should produce smooth curves."""
-        from hamr.hair.mesh import interpolate_curve_points
+        from astrally.hair.mesh import interpolate_curve_points
         control_points = [(0, 0, 0), (0, 0, 0.1), (0, 0, 0.2), (0, 0, 0.3), (0, 0, 0.4)]
         points = interpolate_curve_points(control_points, subdivisions=4)
         assert len(points) > len(control_points)
@@ -553,7 +553,7 @@ class TestHairMeshPure:
 
     def test_hair_mesh_styles_complete(self):
         """All HAIR_MESH_STYLES should have required keys."""
-        from hamr.hair.mesh import HAIR_MESH_STYLES, _REQUIRED_STYLE_KEYS
+        from astrally.hair.mesh import HAIR_MESH_STYLES, _REQUIRED_STYLE_KEYS
         for style_name, cfg in HAIR_MESH_STYLES.items():
             for key in _REQUIRED_STYLE_KEYS:
                 assert key in cfg, f"Style '{style_name}' missing key '{key}'"
@@ -568,7 +568,7 @@ class TestClothingMeshPure:
 
     def test_resolve_clothing_pattern(self):
         """resolve_clothing_pattern should return a valid pattern dict."""
-        from hamr.clothing.mesh import resolve_clothing_pattern
+        from astrally.clothing.mesh import resolve_clothing_pattern
         pattern = resolve_clothing_pattern("tshirt")
         assert "layers" in pattern
         assert "body_regions" in pattern
@@ -576,13 +576,13 @@ class TestClothingMeshPure:
 
     def test_resolve_clothing_pattern_unknown(self):
         """Unknown pattern should fall back to tshirt."""
-        from hamr.clothing.mesh import resolve_clothing_pattern
+        from astrally.clothing.mesh import resolve_clothing_pattern
         pattern = resolve_clothing_pattern("nonexistent_garment")
         assert pattern["display_name"] == "T-Shirt"  # Falls back
 
     def test_compute_clothing_regions(self):
         """compute_clothing_regions should return offset/scale pairs."""
-        from hamr.clothing.mesh import compute_clothing_regions, resolve_clothing_pattern
+        from astrally.clothing.mesh import compute_clothing_regions, resolve_clothing_pattern
         pattern = resolve_clothing_pattern("tshirt")
         regions = compute_clothing_regions(pattern)
         assert "torso" in regions
@@ -593,7 +593,7 @@ class TestClothingMeshPure:
 
     def test_estimate_triangle_count(self):
         """estimate_triangle_count should return reasonable values."""
-        from hamr.clothing.mesh import estimate_triangle_count, resolve_clothing_pattern
+        from astrally.clothing.mesh import estimate_triangle_count, resolve_clothing_pattern
         pattern = resolve_clothing_pattern("tshirt")
         low = estimate_triangle_count(pattern, "low")
         medium = estimate_triangle_count(pattern, "medium")
@@ -603,7 +603,7 @@ class TestClothingMeshPure:
 
     def test_classify_material_type(self):
         """classify_material_type should infer material from name."""
-        from hamr.clothing.mesh import classify_material_type
+        from astrally.clothing.mesh import classify_material_type
         assert classify_material_type("leather_jacket") == "leather"
         assert classify_material_type("chain_mail") == "metal"
         assert classify_material_type("silk_dress") == "silk"
@@ -612,7 +612,7 @@ class TestClothingMeshPure:
 
     def test_clothing_patterns_all_have_required_keys(self):
         """All clothing patterns should have required keys."""
-        from hamr.clothing.mesh import CLOTHING_PATTERNS, _REQUIRED_PATTERN_KEYS
+        from astrally.clothing.mesh import CLOTHING_PATTERNS, _REQUIRED_PATTERN_KEYS
         for name, pattern in CLOTHING_PATTERNS.items():
             for key in _REQUIRED_PATTERN_KEYS:
                 assert key in pattern, f"Pattern '{name}' missing key '{key}'"
@@ -627,12 +627,12 @@ class TestWeightPaintPure:
 
     def test_compute_quality_score_empty(self):
         """Empty inputs should return 0.0."""
-        from hamr.rigs.weights import compute_quality_score
+        from astrally.rigs.weights import compute_quality_score
         assert compute_quality_score({}, []) == 0.0
 
     def test_compute_quality_score_good(self):
         """Well-distributed weights should score high."""
-        from hamr.rigs.weights import compute_quality_score
+        from astrally.rigs.weights import compute_quality_score
         # Each vertex has 2 bones with 0.5 weight each (ideal distribution)
         groups = {
             "bone_A": [(0, 0.5), (1, 0.5), (2, 0.5)],
@@ -643,7 +643,7 @@ class TestWeightPaintPure:
 
     def test_smooth_weight_map(self):
         """smooth_weight_map should produce a list of same length."""
-        from hamr.rigs.weights import smooth_weight_map
+        from astrally.rigs.weights import smooth_weight_map
         weights = [0.0, 0.5, 1.0, 0.5, 0.0]
         result = smooth_weight_map(weights, iterations=3, radius=0.3)
         assert len(result) == len(weights)
@@ -652,7 +652,7 @@ class TestWeightPaintPure:
 
     def test_classify_deformation_quality(self):
         """Quality classification should return expected labels."""
-        from hamr.rigs.weights import classify_deformation_quality
+        from astrally.rigs.weights import classify_deformation_quality
         assert classify_deformation_quality(0.3) == "poor"
         assert classify_deformation_quality(0.5) == "acceptable"
         assert classify_deformation_quality(0.7) == "good"
@@ -668,21 +668,21 @@ class TestPerfBudget:
 
     def test_check_budget_with_empty_spec(self):
         """Empty spec should still produce a report."""
-        from hamr.core.perf import check_budget, DEFAULT_PI5_BUDGET
+        from astrally.core.perf import check_budget, DEFAULT_PI5_BUDGET
         report = check_budget({}, DEFAULT_PI5_BUDGET)
         assert hasattr(report, "within_budget")
         assert hasattr(report, "warnings")
 
     def test_default_pi5_budget_values(self):
         """DEFAULT_PI5_BUDGET should have Pi-appropriate constraints."""
-        from hamr.core.perf import DEFAULT_PI5_BUDGET
+        from astrally.core.perf import DEFAULT_PI5_BUDGET
         assert DEFAULT_PI5_BUDGET.max_build_time_seconds > 0
         assert DEFAULT_PI5_BUDGET.max_memory_mb > 0
         assert DEFAULT_PI5_BUDGET.max_triangles > 0
 
     def test_performance_report_has_summary(self):
         """PerformanceReport should have a summary method."""
-        from hamr.core.perf import PerformanceReport
+        from astrally.core.perf import PerformanceReport
         report = PerformanceReport()
         assert hasattr(report, "within_budget")
         assert hasattr(report, "warnings")
@@ -726,7 +726,7 @@ class TestBuildAvatarBlender:
 
     def test_integrate_stub_bones_callable(self):
         """_integrate_stub_bones should be callable (requires bpy)."""
-        from hamr.scripts.build_avatar import _integrate_stub_bones
+        from astrally.scripts.build_avatar import _integrate_stub_bones
         # Just verify it's a function that takes bpy + armature_name
         import inspect
         sig = inspect.signature(_integrate_stub_bones)
@@ -734,14 +734,14 @@ class TestBuildAvatarBlender:
 
     def test_integrate_hair_mesh_callable(self):
         """_integrate_hair_mesh should be callable (requires bpy)."""
-        from hamr.scripts.build_avatar import _integrate_hair_mesh
+        from astrally.scripts.build_avatar import _integrate_hair_mesh
         import inspect
         sig = inspect.signature(_integrate_hair_mesh)
         assert len(sig.parameters) >= 4
 
     def test_integrate_weight_paint_callable(self):
         """_integrate_weight_paint should be callable (requires bpy)."""
-        from hamr.scripts.build_avatar import _integrate_weight_paint
+        from astrally.scripts.build_avatar import _integrate_weight_paint
         import inspect
         sig = inspect.signature(_integrate_weight_paint)
         assert len(sig.parameters) >= 4

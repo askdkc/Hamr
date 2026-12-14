@@ -3,7 +3,7 @@
 Use the versioned [portrait preset](../examples/camellia-v2.yaml) in this checkout. The controls extend the existing portrait base. The face mesh, iris shape and colour, existing front locks, red flower and gold details stay attached to the original rig.
 
 ```sh
-.venv/bin/hamr build examples/camellia-v2.yaml --base portrait -f blend -o output/camellia-check
+.venv/bin/astrally build examples/camellia-v2.yaml --base portrait -f blend -o output/camellia-check
 blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 \
   output/camellia-check/tsubaki.blend -P tools/portrait_orbit.py -- output/camellia-check/orbit 444 5
 ```

@@ -5,8 +5,8 @@ import os
 import pytest
 from PIL import Image
 
-from hamr.direct import cli, ozz, sandbox
-from hamr.movie.project import read_json, sha256
+from astrally.direct import cli, ozz, sandbox
+from astrally.movie.project import read_json, sha256
 
 
 def test_ozz_inputs(tmp_path):

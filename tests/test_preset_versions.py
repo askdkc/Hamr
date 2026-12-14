@@ -5,7 +5,7 @@ Tests for Hamr preset versioning system (Phase 14 T4).
 import pytest
 from copy import deepcopy
 
-from hamr.core.preset_versions import (
+from astrally.core.preset_versions import (
     PresetVersion,
     VersionedPreset,
     PRESET_VERSIONS,
@@ -17,7 +17,7 @@ from hamr.core.preset_versions import (
     compare_presets,
     migrate_preset,
 )
-from hamr.core.presets import CHARACTER_PRESETS
+from astrally.core.presets import CHARACTER_PRESETS
 
 
 # ── PresetVersion ─────────────────────────────────────────────────────────────

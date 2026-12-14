@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.direct.character import Brief, images, registered
-from hamr.movie.project import sha256
+from astrally.direct.character import Brief, images, registered
+from astrally.movie.project import sha256
 
 
 def fixture():

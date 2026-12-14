@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from hamr.docs.production import agent_context
+from astrally.docs.production import agent_context
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "hamr.cli", *args], capture_output=True, text=True, timeout=20
+        [sys.executable, "-m", "astrally.cli", *args], capture_output=True, text=True, timeout=20
     )
 
 
@@ -57,7 +57,7 @@ def test_agent_exit_and_missing_resources(tmp_path: Path, monkeypatch: pytest.Mo
     )
     assert result.returncode == 7
     assert cli("agent", "run", "--task", "test").returncode == 2
-    monkeypatch.setattr("hamr.docs.production.production_root", lambda: tmp_path)
+    monkeypatch.setattr("astrally.docs.production.production_root", lambda: tmp_path)
     (tmp_path / "AGENTS.md").write_text("test")
     with pytest.raises(FileNotFoundError, match="production skill"):
         agent_context()

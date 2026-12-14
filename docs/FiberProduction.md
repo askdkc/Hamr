@@ -136,7 +136,7 @@ curl -fL https://d38rqfq1h7iukm.cloudfront.net/media/materials/aniso_sari_silk_2
 astrally surface fiber calibrate-silk "$work/silk.bsdf" "$work/fit"
 astrally surface fiber metal-reflection "$work/fit" "$work/metal"
 blender=/Applications/Blender.app/Contents/MacOS/Blender
-"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P src/hamr/surface/fiber_network_blender.py -- "$work/fit" "$work/probe"
+"$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P src/astrally/surface/fiber_network_blender.py -- "$work/fit" "$work/probe"
 ```
 
 - [EPFL RGL](https://rgl.epfl.ch/pages/lab/material-database) の二色サリーの処理済み RGB 試料を SHA-256 で固定する。Mitsuba の measured で余弦が 0.32 以上の方向対を一様立体角で 16,384 組引く。出射余弦を除き、負の成分を 0 に切り詰めて件数を記録する。末尾 2,048 組で比較する。独立に実測した別試料での誤差は含まない。
@@ -166,7 +166,7 @@ astrally surface fiber body-study output/master-study/library/studio-human/3.0.0
 
 ```sh
 astrally board lock "$work/board.json"
-worker=src/hamr/surface/fiber_stage_blender.py
+worker=src/astrally/surface/fiber_stage_blender.py
 "$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$worker" -- build "$work" "$work/sim" "$work/r01"
 "$blender" -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$worker" -- preview "$work" "$work/r01" "$work/r01/preview"
 ```

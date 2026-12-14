@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.harness.contracts import World
-from hamr.harness.runner import _cached, _seal, plan, review
-from hamr.movie.project import fingerprint, sha256
-from hamr.production.board import freeze
+from astrally.harness.contracts import World
+from astrally.harness.runner import _cached, _seal, plan, review
+from astrally.movie.project import fingerprint, sha256
+from astrally.production.board import freeze
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "world"
 

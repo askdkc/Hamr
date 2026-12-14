@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from hamr.reference_video import analyze, media
-from hamr.reference_video.timeline import Timeline, estimate
+from astrally.reference_video import analyze, media
+from astrally.reference_video.timeline import Timeline, estimate
 
 
 def test_score_threshold_is_inclusive_and_frame_zero_is_always_the_start() -> None:

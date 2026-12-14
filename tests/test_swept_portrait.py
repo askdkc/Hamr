@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from hamr import Spec, SpecValidationError
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.scripts.swept import swept_locks
+from astrally import Spec, SpecValidationError
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.scripts.swept import swept_locks
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/moonrelay.yaml"
 
@@ -57,7 +57,7 @@ def test_sweep_changes_guide_paths_and_volume(tmp_path):
             [
                 sys.executable,
                 "-m",
-                "hamr.cli",
+                "astrally.cli",
                 "build",
                 str(yaml),
                 "--base",
@@ -76,7 +76,7 @@ def test_sweep_changes_guide_paths_and_volume(tmp_path):
     result = run_inline_script(f"""
 import bpy, numpy as np
 from pathlib import Path
-from hamr.scripts.portrait import materials
+from astrally.scripts.portrait import materials
 mesh=bpy.data.meshes.new("Legacy")
 palette=dict(body=dict(skin=dict(base_hex="#ffeedd")),
              face=dict(eyes=dict(iris_hex="#ffa500")), clothing=[])
@@ -98,7 +98,7 @@ def load(path):
     tree=m.materials["Hair"].node_tree
     paths=bpy.data.objects.get("Swept locks")
     if paths:
-        from hamr.scripts.swept import read_locks,swept_locks
+        from astrally.scripts.swept import read_locks,swept_locks
         assert paths.parent_bone=='head' and paths.hide_render
         decoded=read_locks(paths.data)
         orig=swept_locks(.68 if "new" in Path(path).parts else 0.)

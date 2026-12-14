@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.direct import shot
-from hamr.movie.project import sha256
-from hamr.production import board, overlay
+from astrally.direct import shot
+from astrally.movie.project import sha256
+from astrally.production import board, overlay
 
 
 def setup_board(tmp_path):
@@ -238,7 +238,7 @@ def test_empty_cast_cannot_include_character_panels(tmp_path):
 
 
 def test_legacy_locks_remain_readable_only(tmp_path):
-    from hamr.movie.project import fingerprint
+    from astrally.movie.project import fingerprint
 
     spec, data = setup_board(tmp_path)
     del data["cast"]
@@ -258,8 +258,8 @@ def test_legacy_locks_remain_readable_only(tmp_path):
 def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
     from types import SimpleNamespace
 
-    from hamr.harness.runner import _art
-    from hamr.production.fit import require_fit
+    from astrally.harness.runner import _art
+    from astrally.production.fit import require_fit
 
     spec, data = setup_board(tmp_path)
     add_character(tmp_path, data, "lead")
@@ -320,7 +320,7 @@ def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
 
 
 def test_initial_fit_requires_every_view_of_every_character(tmp_path):
-    from hamr.production.fit import measure
+    from astrally.production.fit import measure
 
     spec, data = setup_board(tmp_path)
     for name in ("one", "two"):

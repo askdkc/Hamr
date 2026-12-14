@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.materials.mtoon import (
+from astrally.materials.mtoon import (
     MToonConfig,
     PRESET_MTOON_CONFIGS,
     validate_mtoon_config,

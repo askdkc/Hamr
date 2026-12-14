@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from PIL import Image, ImageChops
 
-from hamr.blender_bridge.runner import resolve_blender
-from hamr.harness import runner
-from hamr.harness.contracts import Camera, Finish, Material, Model, World
+from astrally.blender_bridge.runner import resolve_blender
+from astrally.harness import runner
+from astrally.harness.contracts import Camera, Finish, Material, Model, World
 
 
 def _scene() -> dict[str, Any]:
@@ -213,7 +213,7 @@ def test_sparse_metal_frames_and_bloom(tmp_path: Path) -> None:
 @pytest.mark.skipif(os.getenv("RUN_WORLD_METAL") != "1", reason="requires Cycles Metal")
 def test_automatic_exposure_repair(tmp_path, monkeypatch):
     """Use a synthetic reference with known exposure, then perturb the editable world."""
-    from hamr.movie.project import read_json, sha256
+    from astrally.movie.project import read_json, sha256
 
     spec = tmp_path / "scene.json"
     data = _scene()
@@ -243,8 +243,8 @@ def test_automatic_exposure_repair(tmp_path, monkeypatch):
 def test_optical_zoom_and_pan_share_the_edit_clock():
     import numpy as np
 
-    from hamr.harness import repair
-    from hamr.harness.motion import camera_sample
+    from astrally.harness import repair
+    from astrally.harness.motion import camera_sample
 
     data = _scene()
     track = data["cameras"]["track"]

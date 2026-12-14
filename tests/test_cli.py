@@ -1,5 +1,5 @@
 """
-Tests for the Hamr CLI — Phase 12 T3.
+Tests for the Astrally CLI — Phase 12 T3.
 
 Covers argument parsing, preset resolution, budget tier selection,
 force-over-budget flag, list-presets output, verify-rig, and check-env.
@@ -22,16 +22,16 @@ import pytest
 
 def _parse_cli(args: list[str]) -> argparse.Namespace:
     """Parse CLI arguments and return the Namespace, without executing."""
-    from hamr.cli import main
-    parser = argparse.ArgumentParser(prog="hamr")
+    from astrally.cli import main
+    parser = argparse.ArgumentParser(prog="astrally")
     # We reuse the arg setup from main() but just parse
     # The actual main() calls parse_args and then runs the command.
     # To test parsing only, we reconstruct the parser.
 
-    from hamr.core.constants import BODY_PRESETS
-    from hamr.core.presets import CHARACTER_PRESETS
+    from astrally.core.constants import BODY_PRESETS
+    from astrally.core.presets import CHARACTER_PRESETS
 
-    parser = argparse.ArgumentParser(prog="hamr", description="Astrally CG Production")
+    parser = argparse.ArgumentParser(prog="astrally", description="Astrally CG Production")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # build
@@ -223,7 +223,7 @@ class TestPresetResolution:
 
     def test_resolve_preset_default(self):
         """resolve_preset returns deep copy of the preset spec."""
-        from hamr.core.presets import resolve_preset
+        from astrally.core.presets import resolve_preset
         spec = resolve_preset("anime_girl_default")
         assert spec["name"] == "Default Schoolgirl"
         assert "body" in spec
@@ -231,7 +231,7 @@ class TestPresetResolution:
 
     def test_resolve_preset_with_overrides(self):
         """resolve_preset merges overrides into the base preset."""
-        from hamr.core.presets import resolve_preset
+        from astrally.core.presets import resolve_preset
         overrides = {"body": {"height_cm": 170.0}}
         spec = resolve_preset("anime_girl_default", overrides)
         # Override applied
@@ -241,7 +241,7 @@ class TestPresetResolution:
 
     def test_resolve_preset_immutability(self):
         """resolve_preset does not mutate the original preset."""
-        from hamr.core.presets import CHARACTER_PRESETS, resolve_preset
+        from astrally.core.presets import CHARACTER_PRESETS, resolve_preset
         original_height = CHARACTER_PRESETS["anime_girl_default"]["spec"]["body"]["height_cm"]
         overrides = {"body": {"height_cm": 999.0}}
         resolve_preset("anime_girl_default", overrides)
@@ -250,7 +250,7 @@ class TestPresetResolution:
 
     def test_all_presets_resolve(self):
         """All 6 character presets can be resolved."""
-        from hamr.core.presets import CHARACTER_PRESETS, resolve_preset
+        from astrally.core.presets import CHARACTER_PRESETS, resolve_preset
         for name in CHARACTER_PRESETS:
             spec = resolve_preset(name)
             assert "body" in spec
@@ -259,20 +259,20 @@ class TestPresetResolution:
 
     def test_get_preset_raises_on_unknown(self):
         """get_preset raises KeyError for unknown preset names."""
-        from hamr.core.presets import get_preset
+        from astrally.core.presets import get_preset
         with pytest.raises(KeyError, match="Unknown character preset"):
             get_preset("nonexistent")
 
     def test_sanitize_preset_by_name(self):
         """sanitize_preset resolves a string name to a spec dict."""
-        from hamr.core.presets import sanitize_preset
+        from astrally.core.presets import sanitize_preset
         result = sanitize_preset("anime_girl_default")
         assert isinstance(result, dict)
         assert result["name"] == "Default Schoolgirl"
 
     def test_sanitize_preset_by_dict(self):
         """sanitize_preset passes through a dict unchanged (deep-copied)."""
-        from hamr.core.presets import sanitize_preset
+        from astrally.core.presets import sanitize_preset
         original = {"name": "test", "body": {"height_cm": 160}}
         result = sanitize_preset(original)
         assert result == original
@@ -288,7 +288,7 @@ class TestBudgetTierSelection:
 
     def test_minimal_tier(self):
         """Minimal tier has correct strict values."""
-        from hamr.core.perf import MEMORY_TIERS
+        from astrally.core.perf import MEMORY_TIERS
         minimal = MEMORY_TIERS["minimal"]
         assert minimal.max_triangles == 30000
         assert minimal.max_memory_mb == 1000.0
@@ -297,7 +297,7 @@ class TestBudgetTierSelection:
 
     def test_balanced_tier(self):
         """Balanced tier is the default Pi 5 budget."""
-        from hamr.core.perf import MEMORY_TIERS
+        from astrally.core.perf import MEMORY_TIERS
         balanced = MEMORY_TIERS["balanced"]
         assert balanced.max_triangles == 50000
         assert balanced.max_memory_mb == 1500.0
@@ -305,7 +305,7 @@ class TestBudgetTierSelection:
 
     def test_high_tier(self):
         """High tier allows more resources."""
-        from hamr.core.perf import MEMORY_TIERS
+        from astrally.core.perf import MEMORY_TIERS
         high = MEMORY_TIERS["high"]
         assert high.max_triangles == 80000
         assert high.max_memory_mb == 2500.0
@@ -313,9 +313,9 @@ class TestBudgetTierSelection:
 
     def test_check_budget_within(self):
         """A minimal spec is within all budgets."""
-        from hamr.core.perf import check_budget, MEMORY_TIERS
-        from hamr.core.presets import resolve_preset
-        from hamr.core.models import CharacterSpec
+        from astrally.core.perf import check_budget, MEMORY_TIERS
+        from astrally.core.presets import resolve_preset
+        from astrally.core.models import CharacterSpec
 
         # Build a spec from the chibi preset (small, should be within budget)
         preset_spec = resolve_preset("chibi_cute")
@@ -327,9 +327,9 @@ class TestBudgetTierSelection:
 
     def test_check_budget_over(self):
         """An artificially low budget triggers budget warnings."""
-        from hamr.core.perf import check_budget, PerformanceBudget
-        from hamr.core.presets import resolve_preset
-        from hamr.core.models import CharacterSpec
+        from astrally.core.perf import check_budget, PerformanceBudget
+        from astrally.core.presets import resolve_preset
+        from astrally.core.models import CharacterSpec
 
         preset_spec = resolve_preset("anime_boy_warrior")
         spec = CharacterSpec.from_dict(preset_spec)
@@ -340,7 +340,7 @@ class TestBudgetTierSelection:
 
     def test_performance_report_summary(self):
         """PerformanceReport.summary() returns a readable string."""
-        from hamr.core.perf import PerformanceReport
+        from astrally.core.perf import PerformanceReport
         report = PerformanceReport(
             build_time_seconds=25.0,
             peak_memory_mb=800.0,
@@ -376,9 +376,9 @@ class TestForceOverBudget:
         # This is tested indirectly — the actual exit code 3 logic
         # is in cmd_build, which requires a real spec file.
         # Here we verify the budget check mechanism works:
-        from hamr.core.perf import check_budget, PerformanceBudget
-        from hamr.core.presets import resolve_preset
-        from hamr.core.models import CharacterSpec
+        from astrally.core.perf import check_budget, PerformanceBudget
+        from astrally.core.presets import resolve_preset
+        from astrally.core.models import CharacterSpec
 
         preset_spec = resolve_preset("anime_girl_warrior")
         spec = CharacterSpec.from_dict(preset_spec)
@@ -405,7 +405,7 @@ class TestListPresets:
 
     def test_list_presets_character(self, capsys):
         """list-presets --what character shows character presets."""
-        from hamr.cli import cmd_list_presets
+        from astrally.cli import cmd_list_presets
         args = argparse.Namespace(what="character")
         result = cmd_list_presets(args)
         assert result == 0
@@ -417,7 +417,7 @@ class TestListPresets:
 
     def test_list_presets_body(self, capsys):
         """list-presets --what body shows body presets."""
-        from hamr.cli import cmd_list_presets
+        from astrally.cli import cmd_list_presets
         args = argparse.Namespace(what="body")
         result = cmd_list_presets(args)
         assert result == 0
@@ -427,7 +427,7 @@ class TestListPresets:
 
     def test_list_presets_all(self, capsys):
         """list-presets --what all shows both character and body presets."""
-        from hamr.cli import cmd_list_presets
+        from astrally.cli import cmd_list_presets
         args = argparse.Namespace(what="all")
         result = cmd_list_presets(args)
         assert result == 0
@@ -438,7 +438,7 @@ class TestListPresets:
 
     def test_list_presets_default_is_all(self, capsys):
         """list-presets defaults to showing all."""
-        from hamr.cli import cmd_list_presets
+        from astrally.cli import cmd_list_presets
         args = argparse.Namespace(what="all")
         result = cmd_list_presets(args)
         assert result == 0
@@ -455,7 +455,7 @@ class TestCheckEnv:
 
     def test_check_env_success(self, capsys):
         """check-env prints environment info and returns 0 when Blender is available."""
-        from hamr.cli import cmd_check_env
+        from astrally.cli import cmd_check_env
 
         mock_env = {
             "blender_available": True,
@@ -465,7 +465,7 @@ class TestCheckEnv:
             "build_script": True,
         }
 
-        with patch("hamr.core.pipeline.BuildPipeline") as MockBP:
+        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
             instance = MockBP.return_value
             instance.check_environment.return_value = mock_env
 
@@ -479,7 +479,7 @@ class TestCheckEnv:
 
     def test_check_env_failure(self, capsys):
         """check-env returns 1 when Blender is not found."""
-        from hamr.cli import cmd_check_env
+        from astrally.cli import cmd_check_env
 
         mock_env = {
             "blender_available": False,
@@ -489,7 +489,7 @@ class TestCheckEnv:
             "build_script": False,
         }
 
-        with patch("hamr.core.pipeline.BuildPipeline") as MockBP:
+        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
             instance = MockBP.return_value
             instance.check_environment.return_value = mock_env
 
@@ -503,7 +503,7 @@ class TestCheckEnv:
 
     def test_check_env_partial(self, capsys):
         """check-env shows partial info when some deps are missing."""
-        from hamr.cli import cmd_check_env
+        from astrally.cli import cmd_check_env
 
         mock_env = {
             "blender_available": True,
@@ -513,7 +513,7 @@ class TestCheckEnv:
             "build_script": False,
         }
 
-        with patch("hamr.core.pipeline.BuildPipeline") as MockBP:
+        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
             instance = MockBP.return_value
             instance.check_environment.return_value = mock_env
 
@@ -534,7 +534,7 @@ class TestVerifyRig:
 
     def test_verify_rig_missing_file(self, capsys):
         """verify-rig returns error for missing file."""
-        from hamr.cli import cmd_verify_rig
+        from astrally.cli import cmd_verify_rig
         args = argparse.Namespace(path="/nonexistent/file.vrm", strict=False)
         result = cmd_verify_rig(args)
         assert result == 1
@@ -544,7 +544,7 @@ class TestVerifyRig:
 
     def test_verify_rig_empty_glb(self, tmp_path, capsys):
         """verify-rig handles a non-GLB file gracefully."""
-        from hamr.cli import cmd_verify_rig
+        from astrally.cli import cmd_verify_rig
 
         # Write a file that is not a valid GLB
         bad_file = tmp_path / "bad.vrm"
@@ -556,11 +556,11 @@ class TestVerifyRig:
 
     def test_verify_rig_with_glb_file(self, tmp_path, capsys):
         """verify-rig processes a valid GLB file."""
-        from hamr.cli import cmd_verify_rig
-        from hamr.rigs.verify import _extract_bone_names_from_glb
+        from astrally.cli import cmd_verify_rig
+        from astrally.rigs.verify import _extract_bone_names_from_glb
 
         # Create a minimal GLB file with bone names matching VRM
-        from hamr.core.constants import VRM_25_BONE_NAMES
+        from astrally.core.constants import VRM_25_BONE_NAMES
         nodes = [{"name": name} for name in VRM_25_BONE_NAMES]
         skins = [{"joints": list(range(len(VRM_25_BONE_NAMES))), "skeleton": 0}]
 
@@ -593,7 +593,7 @@ class TestVerifyRig:
 
     def test_verify_rig_glb_extraction(self, tmp_path):
         """_extract_bone_names_from_glb works with a minimal GLB."""
-        from hamr.rigs.verify import _extract_bone_names_from_glb
+        from astrally.rigs.verify import _extract_bone_names_from_glb
 
         # Create a minimal GLB file with bone names
         gltf_json = json.dumps({
@@ -637,8 +637,8 @@ class TestVerifyRig:
 
     def test_verify_rig_with_valid_bones(self, capsys):
         """verify-rig with verify_bone_list produces a report."""
-        from hamr.rigs.verify import verify_bone_list
-        from hamr.core.constants import VRM_25_BONE_NAMES
+        from astrally.rigs.verify import verify_bone_list
+        from astrally.core.constants import VRM_25_BONE_NAMES
 
         # Use all 25 VRM bone names
         report = verify_bone_list(list(VRM_25_BONE_NAMES))
@@ -648,7 +648,7 @@ class TestVerifyRig:
 
     def test_verify_rig_with_missing_bones(self):
         """verify_bone_list detects missing bones."""
-        from hamr.rigs.verify import verify_bone_list
+        from astrally.rigs.verify import verify_bone_list
 
         # Only some bones present
         partial = ["hips", "spine", "head"]
@@ -666,7 +666,7 @@ class TestDryRun:
 
     def test_dry_run_with_preset(self, capsys):
         """Dry-run with a preset shows resolution info."""
-        from hamr.cli import cmd_build
+        from astrally.cli import cmd_build
 
         args = argparse.Namespace(
             command="build",
@@ -694,7 +694,7 @@ class TestDryRun:
 
     def test_dry_run_shows_budget_info(self, capsys):
         """Dry-run displays budget tier information."""
-        from hamr.cli import cmd_build
+        from astrally.cli import cmd_build
 
         args = argparse.Namespace(
             command="build",
@@ -727,26 +727,21 @@ class TestDryRun:
 class TestVersionCommand:
     """Test the version command."""
 
-    @pytest.mark.parametrize(
-        ("entry", "program", "banner"),
-        [("main", "astrally", "Astrally CG Production"), ("legacy_main", "hamr", "Hamr")],
-    )
-    def test_console_name_and_version(self, monkeypatch, capsys, entry, program, banner):
-        from hamr import __version__, cli
+    def test_console_name_and_version(self, monkeypatch, capsys):
+        from astrally import __version__, cli
 
-        launch = getattr(cli, entry)
-        monkeypatch.setattr(sys, "argv", [program, "--help"])
+        monkeypatch.setattr(sys, "argv", ["astrally", "--help"])
         with pytest.raises(SystemExit) as exit:
-            launch()
+            cli.main()
         assert exit.value.code == 0
-        assert f"usage: {program} " in capsys.readouterr().out
+        assert "usage: astrally " in capsys.readouterr().out
 
-        monkeypatch.setattr(sys, "argv", [program, "--no-color", "version"])
-        assert launch() == 0
-        assert f"{banner} {__version__}" in capsys.readouterr().out
+        monkeypatch.setattr(sys, "argv", ["astrally", "--no-color", "version"])
+        assert cli.main() == 0
+        assert f"Astrally CG Production {__version__}" in capsys.readouterr().out
 
-        monkeypatch.setattr(sys, "argv", [program, "--json", "version"])
-        assert launch() == 0
+        monkeypatch.setattr(sys, "argv", ["astrally", "--json", "version"])
+        assert cli.main() == 0
         assert json.loads(capsys.readouterr().out)["version"] == __version__
 
 
@@ -758,7 +753,7 @@ class TestPresetValidation:
 
     def test_all_presets_pass_validation(self):
         """All 6 character presets have valid specs."""
-        from hamr.core.presets import CHARACTER_PRESETS, validate_preset
+        from astrally.core.presets import CHARACTER_PRESETS, validate_preset
 
         for name, preset in CHARACTER_PRESETS.items():
             warnings = validate_preset(preset["spec"])
@@ -769,7 +764,7 @@ class TestPresetValidation:
 
     def test_preset_categories(self):
         """Preset categories map valid preset names."""
-        from hamr.core.presets import CHARACTER_PRESETS, PRESET_CATEGORIES
+        from astrally.core.presets import CHARACTER_PRESETS, PRESET_CATEGORIES
 
         for category, names in PRESET_CATEGORIES.items():
             for name in names:
@@ -784,7 +779,7 @@ class TestDeepMerge:
 
     def test_deep_merge_nested(self):
         """deep_merge merges nested dicts."""
-        from hamr.core.presets import deep_merge
+        from astrally.core.presets import deep_merge
         base = {"body": {"height_cm": 158, "build": "average"}}
         override = {"body": {"height_cm": 170}}
         result = deep_merge(base, override)
@@ -793,7 +788,7 @@ class TestDeepMerge:
 
     def test_deep_merge_new_key(self):
         """deep_merge adds new keys from override."""
-        from hamr.core.presets import deep_merge
+        from astrally.core.presets import deep_merge
         base = {"body": {"height_cm": 158}}
         override = {"body": {"build": "athletic"}}
         result = deep_merge(base, override)
@@ -802,7 +797,7 @@ class TestDeepMerge:
 
     def test_deep_merge_replaces_list(self):
         """deep_merge replaces lists, doesn't merge them."""
-        from hamr.core.presets import deep_merge
+        from astrally.core.presets import deep_merge
         base = {"clothing": [{"name": "shirt"}]}
         override = {"clothing": [{"name": "armor"}]}
         result = deep_merge(base, override)
@@ -811,7 +806,7 @@ class TestDeepMerge:
 
     def test_deep_merge_immutability(self):
         """deep_merge does not mutate inputs."""
-        from hamr.core.presets import deep_merge
+        from astrally.core.presets import deep_merge
         base = {"body": {"height_cm": 158}}
         override = {"body": {"height_cm": 170}}
         result = deep_merge(base, override)

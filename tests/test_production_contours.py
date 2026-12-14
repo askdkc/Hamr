@@ -8,7 +8,7 @@ import pytest
 from numpy.typing import NDArray
 from PIL import Image
 
-from hamr.production.contours import compare, overlay
+from astrally.production.contours import compare, overlay
 
 
 def _save(path: Path, ids: NDArray[np.uint8]) -> Path:

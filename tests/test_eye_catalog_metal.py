@@ -4,8 +4,8 @@ import json
 import numpy as np
 import pytest
 
-from hamr.direct.shot import Recipe, mesh
-from hamr.production import catalog_eyes as c
+from astrally.direct.shot import Recipe, mesh
+from astrally.production import catalog_eyes as c
 
 
 def test_distinct_geometry_for_every_supplied_entry():

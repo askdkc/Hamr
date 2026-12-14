@@ -4,9 +4,9 @@ From a Hamr checkout with its local environment installed, use a fresh output di
 
 ```sh
 dest="$(mktemp -d)"
-.venv/bin/hamr build examples/moonrelay.yaml --base portrait -f blend -o "$dest"
-.venv/bin/hamr build examples/moonrelay.yaml --base portrait -f vrm -o "$dest"
-.venv/bin/hamr verify-rig "$dest/tsubaki.vrm"
+.venv/bin/astrally build examples/moonrelay.yaml --base portrait -f blend -o "$dest"
+.venv/bin/astrally build examples/moonrelay.yaml --base portrait -f vrm -o "$dest"
+.venv/bin/astrally verify-rig "$dest/tsubaki.vrm"
 RUN_BLENDER=1 .venv/bin/python -m pytest tests/test_swept_portrait.py -q
 ```
 
@@ -28,6 +28,6 @@ The root, mid and tip colours remain the palette. The **Hair** mesh material use
 ## Edit and reuse
 
 * Edit the **Scalp** hair curves to groom the interpolated strands. The **Flyaways** curves are separate. These objects follow the head bone.
-* Enable the hidden **Swept locks** curve object in the Outliner for the 27 sparse paths. Each control point radius stores half-width in scene units. In Blender with Hamr on the import path, `hamr.scripts.swept.read_locks(bpy.data.curves["Swept locks"])` returns normalized paths and cross-section profiles for fitting another head. The mesh and dense curves are baked independently. To regenerate the source portrait after a design change, edit the paths in `src/hamr/scripts/swept.py` and rebuild.
+* Enable the hidden **Swept locks** curve object in the Outliner for the 27 sparse paths. Each control point radius stores half-width in scene units. In Blender with Hamr on the import path, `astrally.scripts.swept.read_locks(bpy.data.curves["Swept locks"])` returns normalized paths and cross-section profiles for fitting another head. The mesh and dense curves are baked independently. To regenerate the source portrait after a design change, edit the paths in `src/astrally/scripts/swept.py` and rebuild.
 * For a lightweight mesh omit `hair.groom` or use the realtime preset. VRM and GLB retain the shaped hair mesh, vertex colours and rig. Blender hair curves, control polygons, interpolation nodes and the Cycles shader stay in the studio file.
 * The style applies to `--base portrait`. Existing scripts can continue using the classic hair and material helpers with no new arguments.

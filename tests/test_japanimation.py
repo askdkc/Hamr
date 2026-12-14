@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from hamr.docs.japanimation import plan, read_cards, search
-from hamr.docs.production import production_root
+from astrally.docs.japanimation import plan, read_cards, search
+from astrally.docs.production import production_root
 
 FOLDER = production_root() / ".agents/skills/japanimation-workflow/references"
 
 
 def cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "hamr.cli", "--json", "docs", "japanimation", *args],
+        [sys.executable, "-m", "astrally.cli", "--json", "docs", "japanimation", *args],
         capture_output=True,
         text=True,
         timeout=20,

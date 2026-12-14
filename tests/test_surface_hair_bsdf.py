@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from hamr.surface.metal_curves import HAIR_CONFIG, HairStyle, measured_energy, render_strands
+from astrally.surface.metal_curves import HAIR_CONFIG, HairStyle, measured_energy, render_strands
 
 GPU = pytest.mark.skipif(os.getenv("ASTRALLY_TEST_METAL_CURVES") != "1", reason="needs Metal GPU")
 

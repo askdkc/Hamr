@@ -3,8 +3,8 @@
 The controls below belong to the `general-v1` portrait base. The complete data examples are [portrait-layers.yaml](../examples/portrait-layers.yaml) and [portrait-layers-copper.yaml](../examples/portrait-layers-copper.yaml). The first uses a reference study. The second is an original bob with different lids, iris colours, makeup and side lengths. The loader consumes typed YAML. The provenance fields describe observations and unknown angles. Hamr does not fetch, analyse or project those images.
 
 ```sh
-hamr validate examples/portrait-layers.yaml
-hamr build examples/portrait-layers.yaml --base portrait -f blend --keep-temp -o output/layer-study
+astrally validate examples/portrait-layers.yaml
+astrally build examples/portrait-layers.yaml --base portrait -f blend --keep-temp -o output/layer-study
 ```
 
 ## Authoring an eye
@@ -65,6 +65,6 @@ For direct Blender editing select `Lock.Arc 2` on the mesh or inspect the hidden
 
 ## Checks
 
-`hamr.core.portrait_qa` supplies nearest visible edge distances in the trace coordinate system, small signed coverage windows, and ordered ray depth tests. Register each pose once to an earlier baseline. Keep that mapping fixed. Missing or disjoint depth samples cannot confirm an ordering. Review the second direction and occluded regions separately. A small nearest distance can coexist with the loss of an entire spike. Check individual marked regions and corresponding mesh selections as well.
+`astrally.core.portrait_qa` supplies nearest visible edge distances in the trace coordinate system, small signed coverage windows, and ordered ray depth tests. Register each pose once to an earlier baseline. Keep that mapping fixed. Missing or disjoint depth samples cannot confirm an ordering. Review the second direction and occluded regions separately. A small nearest distance can coexist with the loss of an entire spike. Check individual marked regions and corresponding mesh selections as well.
 
-The integration tests in `tests/test_portrait_layers.py` use `RUN_BLENDER=1` and optionally `HAMR_CLI`. Verified output scope is editable Blender portraits. Independent root attachment checks apply to the anime groom. Driver behaviour, curve preservation and material parity in other export formats remain unverified.
+The integration tests in `tests/test_portrait_layers.py` use `RUN_BLENDER=1` and optionally `ASTRALLY_CLI`. Verified output scope is editable Blender portraits. Independent root attachment checks apply to the anime groom. Driver behaviour, curve preservation and material parity in other export formats remain unverified.

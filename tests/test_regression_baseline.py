@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.core.regression import (
+from astrally.core.regression import (
     BASELINE_THRESHOLDS,
     RegressionResult,
     RegressionThreshold,

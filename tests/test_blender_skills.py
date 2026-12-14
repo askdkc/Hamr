@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from hamr.docs.production import agent_context, production_root
+from astrally.docs.production import agent_context, production_root
 
 
 def invoke(*args: str, **env: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "hamr.cli", "blender", *args],
+        [sys.executable, "-m", "astrally.cli", "blender", *args],
         env={**os.environ, **env},
         stdin=subprocess.DEVNULL,
         capture_output=True,

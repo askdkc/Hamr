@@ -2,7 +2,7 @@
 # Hamr Example Spec — Shield Maiden (Warrior)
 # =============================================================================
 # A fierce Norse warrior with braided hair and battle leathers.
-# Run with: hamr build examples/warrior_shield_maiden.yaml --out output/
+# Run with: astrally build examples/warrior_shield_maiden.yaml --out output/
 #
 # Iron sharpens iron. So too the forge.
 # =============================================================================

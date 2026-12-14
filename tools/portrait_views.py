@@ -38,7 +38,7 @@ def main():
     scene.render.resolution_x = scene.render.resolution_y = int(args[1]) if len(args) > 1 else 576
     scene.cycles.samples = int(args[2]) if len(args) > 2 else 16
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from hamr.scripts.cycles_device import configure
+    from astrally.scripts.cycles_device import configure
 
     print(
         "Cycles device",

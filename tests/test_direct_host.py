@@ -21,7 +21,7 @@ hardware = pytest.mark.skipif(
 def host(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Build the current source without using a cached production binary."""
     binary = tmp_path_factory.mktemp("host") / "direct"
-    source = Path(__file__).resolve().parents[1] / "src/hamr/direct/host.mm"
+    source = Path(__file__).resolve().parents[1] / "src/astrally/direct/host.mm"
     command = ["clang++", "-std=c++20", "-O2", "-fobjc-arc"]
     for framework in ("Foundation", "Metal", "MetalPerformanceShaders"):
         command.extend(["-framework", framework])

@@ -2,7 +2,7 @@
 # Hamr Example Spec — Völva (Seeress / Mage)
 # =============================================================================
 # A mysterious Norse seeress with flowing silver hair and ritual silks.
-# Run with: hamr build examples/mage_volva.yaml --out output/
+# Run with: astrally build examples/mage_volva.yaml --out output/
 #
 # She sees the threads of wyrd, and the threads tremble.
 # =============================================================================

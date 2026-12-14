@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from hamr.movie.project import read_json, sha256
-from hamr.production import board, reconstruct
-from hamr.production.turnaround import check_views, verify_turnaround
-from hamr.production.volume import View
+from astrally.movie.project import read_json, sha256
+from astrally.production import board, reconstruct
+from astrally.production.turnaround import check_views, verify_turnaround
+from astrally.production.volume import View
 
 
 def _design(root):

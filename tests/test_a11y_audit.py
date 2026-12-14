@@ -1,5 +1,5 @@
 """
-Tests for hamr.docs.a11y_audit — Phase 14 T7: Accessibility Compliance Checker.
+Tests for astrally.docs.a11y_audit — Phase 14 T7: Accessibility Compliance Checker.
 
 Coverage: A11yIssue, A11yAuditResult, audit_module_accessibility,
 audit_cli_accessibility, audit_all_modules, format_audit_report.
@@ -11,7 +11,7 @@ import textwrap
 
 import pytest
 
-from hamr.docs.a11y_audit import (
+from astrally.docs.a11y_audit import (
     A11yIssue,
     A11yAuditResult,
     audit_all_modules,
@@ -28,13 +28,13 @@ class TestA11yIssue:
 
     def test_creation(self):
         issue = A11yIssue(
-            module="hamr.core.spec",
+            module="astrally.core.spec",
             function="from_yaml",
             severity="warning",
             description="Missing docstring",
             suggestion="Add a docstring",
         )
-        assert issue.module == "hamr.core.spec"
+        assert issue.module == "astrally.core.spec"
         assert issue.function == "from_yaml"
         assert issue.severity == "warning"
         assert issue.description == "Missing docstring"
@@ -75,8 +75,8 @@ class TestA11yAuditResult:
     """A11yAuditResult creation, defaults, and counting."""
 
     def test_defaults(self):
-        result = A11yAuditResult(module="hamr.core.spec")
-        assert result.module == "hamr.core.spec"
+        result = A11yAuditResult(module="astrally.core.spec")
+        assert result.module == "astrally.core.spec"
         assert result.issues == []
         assert result.passed is True
         assert result.critical_count == 0
@@ -154,17 +154,17 @@ class TestAuditModuleAccessibility:
 
     def test_audits_well_documented_module(self):
         """A module with good docs should have fewer issues."""
-        # hamr.core.a11y is well-documented, so it should pass
-        result = audit_module_accessibility("hamr.core.a11y")
+        # astrally.core.a11y is well-documented, so it should pass
+        result = audit_module_accessibility("astrally.core.a11y")
         assert isinstance(result, A11yAuditResult)
-        assert result.module == "hamr.core.a11y"
+        assert result.module == "astrally.core.a11y"
         # Well-documented module should have 0 critical issues
         assert result.critical_count == 0
 
     def test_audits_module_with_missing_docstrings(self):
         """Modules with missing docstrings should report issues."""
         # Use a module that's less documented
-        result = audit_module_accessibility("hamr.core.constants")
+        result = audit_module_accessibility("astrally.core.constants")
         assert isinstance(result, A11yAuditResult)
         # Constants may have some issues, but should never crash
         # We just verify it returns something reasonable
@@ -172,22 +172,22 @@ class TestAuditModuleAccessibility:
 
     def test_audits_nonexistent_module(self):
         """Nonexistent module should report a critical import failure."""
-        result = audit_module_accessibility("hamr.nonexistent.module")
+        result = audit_module_accessibility("astrally.nonexistent.module")
         assert result.critical_count == 1
         assert result.passed is False
         assert "Cannot import" in result.issues[0].description
 
-    def test_audits_hamr_core_errors(self):
+    def test_audits_astrally_core_errors(self):
         """Errors module should be mostly documented."""
-        result = audit_module_accessibility("hamr.core.errors")
-        assert result.module == "hamr.core.errors"
-        # hamr.core.errors has docstrings
+        result = audit_module_accessibility("astrally.core.errors")
+        assert result.module == "astrally.core.errors"
+        # astrally.core.errors has docstrings
         assert isinstance(result.issues, list)
 
-    def test_returns_result_for_all_hamr_modules(self):
+    def test_returns_result_for_all_astrally_modules(self):
         """Every module name should produce a result, even if it has import errors."""
-        result = audit_module_accessibility("hamr.core.spec")
-        assert result.module == "hamr.core.spec"
+        result = audit_module_accessibility("astrally.core.spec")
+        assert result.module == "astrally.core.spec"
         # Should not crash
         assert isinstance(result.issues, list)
 
@@ -200,7 +200,7 @@ class TestAuditCLIAccessibility:
     def test_returns_result(self):
         result = audit_cli_accessibility()
         assert isinstance(result, A11yAuditResult)
-        assert result.module == "hamr.cli"
+        assert result.module == "astrally.cli"
 
     def test_has_required_a11y_flags(self):
         """CLI should have --no-color, --json, --quiet flags."""
@@ -234,9 +234,9 @@ class TestAuditAllModules:
         results = audit_all_modules()
         module_names = {r.module for r in results}
         # Key modules should be present
-        assert "hamr.core.a11y" in module_names
-        assert "hamr.core.errors" in module_names
-        assert "hamr.cli" in module_names
+        assert "astrally.core.a11y" in module_names
+        assert "astrally.core.errors" in module_names
+        assert "astrally.cli" in module_names
 
     def test_returns_list_of_results(self):
         results = audit_all_modules()

@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.harness import comparison, runner
-from hamr.movie.project import read_json, sha256
+from astrally.harness import comparison, runner
+from astrally.movie.project import read_json, sha256
 
 pytestmark = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"
@@ -112,8 +112,8 @@ def test_repair_then_resume(tmp_path, monkeypatch):
 
 
 def test_local_translation_targets_projected_model(tmp_path):
-    from hamr.harness import repair
-    from hamr.harness.contracts import World
+    from astrally.harness import repair
+    from astrally.harness.contracts import World
 
     source = Path(__file__).resolve().parents[1] / "examples/world/terrace.json"
     data = read_json(source)
@@ -134,7 +134,7 @@ def test_local_translation_targets_projected_model(tmp_path):
 
 
 def test_interruption_and_regression_use_best_revision(tmp_path):
-    from hamr.harness import repair
+    from astrally.harness import repair
 
     data = read_json(Path(__file__).resolve().parents[1] / "examples/world/terrace.json")
     original = clip(tmp_path / "original", ["#888888", "#888888"])
@@ -166,7 +166,7 @@ def test_interruption_and_regression_use_best_revision(tmp_path):
 
 
 def test_studio_rechecks_repaired_proof(tmp_path, monkeypatch):
-    from hamr.harness import studio
+    from astrally.harness import studio
 
     source = Path(__file__).resolve().parents[1] / "examples/world"
     shutil.copytree(source, tmp_path, dirs_exist_ok=True)

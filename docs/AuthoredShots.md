@@ -41,7 +41,7 @@ Either recipe can run alone. An omitted backend defaults to Blender unless suppl
 
 ## Author an opaque Metal mesh
 
-Use `hamr.direct.astrmesh.write_pose(path, positions, triangles, normals, colors)` with a new `Path` ending in `.astrmesh`. It returns the asset SHA-256. World coordinates run right, down and toward the viewer in the rest view. The vertical span is `height_units`. The orthographic depth range is centered on `center[2]` and spans `depth_units`. Yaw is in degrees about the supplied pivot. A positive yaw moves a point in front of the pivot rightward. The shader has a fixed upper-left key, a muted plum clear color and two-sided shading. Bake local color variation into corner RGB when authoring. There is no texture projection, transparency, skeletal evaluator, hair simulation, arbitrary shader loading, global illumination or native shadow mapping.
+Use `astrally.direct.astrmesh.write_pose(path, positions, triangles, normals, colors)` with a new `Path` ending in `.astrmesh`. It returns the asset SHA-256. World coordinates run right, down and toward the viewer in the rest view. The vertical span is `height_units`. The orthographic depth range is centered on `center[2]` and spans `depth_units`. Yaw is in degrees about the supplied pivot. A positive yaw moves a point in front of the pivot rightward. The shader has a fixed upper-left key, a muted plum clear color and two-sided shading. Bake local color variation into corner RGB when authoring. There is no texture projection, transparency, skeletal evaluator, hair simulation, arbitrary shader loading, global illumination or native shadow mapping.
 
 An independent C++ writer can emit the following tightly packed little-endian data.
 

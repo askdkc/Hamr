@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from hamr.movie.project import read_json, sha256
-from hamr.production import design, inspect, records
+from astrally.movie.project import read_json, sha256
+from astrally.production import design, inspect, records
 
 Data = dict[str, Any]
 

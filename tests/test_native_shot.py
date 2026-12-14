@@ -10,8 +10,8 @@ from typing import TypedDict
 import pytest
 from PIL import Image, ImageChops
 
-from hamr.movie import native
-from hamr.movie.media import inspect_clip
+from astrally.movie import native
+from astrally.movie.media import inspect_clip
 
 
 class _Video(TypedDict):

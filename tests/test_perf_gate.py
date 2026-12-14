@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.core.perf import (
+from astrally.core.perf import (
     PerformanceBudget,
     MEMORY_TIERS,
 )
-from hamr.core.perf_gate import (
+from astrally.core.perf_gate import (
     PerfGateResult,
     PerfGate,
     ESTIMATE_FACTORS,
@@ -20,7 +20,7 @@ from hamr.core.perf_gate import (
     estimate_from_preset,
     format_gate_report,
 )
-from hamr.core.presets import CHARACTER_PRESETS
+from astrally.core.presets import CHARACTER_PRESETS
 
 
 # ── Fixtures ────────────────────────────────────────────────────────────────

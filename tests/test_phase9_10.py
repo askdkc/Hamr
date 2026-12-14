@@ -56,7 +56,7 @@ class TestCLIDryRun:
 
     def test_dry_run_minimal_spec(self):
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run"],
+            [sys.executable, "-m", "astrally.cli", "build", str(MINIMAL_YAML), "--dry-run"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0, f"dry-run failed: {result.stderr}"
@@ -64,7 +64,7 @@ class TestCLIDryRun:
 
     def test_dry_run_verbose(self):
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--verbose"],
+            [sys.executable, "-m", "astrally.cli", "build", str(MINIMAL_YAML), "--dry-run", "--verbose"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0
@@ -72,14 +72,14 @@ class TestCLIDryRun:
 
     def test_dry_run_nonexistent_spec_fails(self):
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "build", "/nonexistent/spec.yaml", "--dry-run"],
+            [sys.executable, "-m", "astrally.cli", "build", "/nonexistent/spec.yaml", "--dry-run"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode != 0
 
     def test_dry_run_with_format(self):
         result = subprocess.run(
-            [sys.executable, "-m", "hamr.cli", "build", str(MINIMAL_YAML), "--dry-run", "--format", "vrm1"],
+            [sys.executable, "-m", "astrally.cli", "build", str(MINIMAL_YAML), "--dry-run", "--format", "vrm1"],
             capture_output=True, text=True, cwd=str(PROJ),
         )
         assert result.returncode == 0
@@ -121,14 +121,14 @@ class TestExpressionMaps:
     """Expression maps contain correct MB-Lab shape key names."""
 
     def test_mblab_expression_map_has_required_presets(self):
-        from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
+        from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
         required = ["happy", "angry", "sad", "relaxed", "surprised", "blink", "aa", "ih", "ou", "ee", "oh"]
         for preset in required:
             assert preset in MB_LAB_EXPRESSION_MAP, f"Missing preset: {preset}"
 
     def test_mblab_expression_keys_use_prefix(self):
         """MB-Lab expression shape keys use the Expressions_ prefix."""
-        from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
+        from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
         for preset, bindings in MB_LAB_EXPRESSION_MAP.items():
             for binding in bindings:
                 sk = binding.get("shape_key", "")
@@ -138,7 +138,7 @@ class TestExpressionMaps:
 
     def test_mblab_no_hardcoded_mesh_names(self):
         """MB-Lab expression bindings should NOT have hardcoded mesh names."""
-        from hamr.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
+        from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
         for preset, bindings in MB_LAB_EXPRESSION_MAP.items():
             for binding in bindings:
                 assert "mesh" not in binding, (
@@ -147,7 +147,7 @@ class TestExpressionMaps:
 
     def test_turbosquid_no_hardcoded_mesh_names(self):
         """TurboSquid expression bindings should NOT have hardcoded mesh names."""
-        from hamr.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
+        from astrally.scripts.build_avatar import TURBOSQUID_EXPRESSION_MAP
         for preset, bindings in TURBOSQUID_EXPRESSION_MAP.items():
             for binding in bindings:
                 assert "mesh" not in binding, (
@@ -165,19 +165,19 @@ class TestExampleSpecs:
         "mage_volva.yaml",
     ])
     def test_example_spec_loads(self, spec_file):
-        from hamr.core.spec import Spec
+        from astrally.core.spec import Spec
         path = EXAMPLES / spec_file
         spec = Spec.from_yaml(path)
         assert spec.character.name
         assert spec.character.hair is not None
 
     def test_runa_spec_has_clothing(self):
-        from hamr.core.spec import Spec
+        from astrally.core.spec import Spec
         spec = Spec.from_yaml(RUNA_YAML)
         assert len(spec.character.clothing) > 0
 
     def test_runa_spec_has_jaw(self):
-        from hamr.core.spec import Spec
+        from astrally.core.spec import Spec
         spec = Spec.from_yaml(RUNA_YAML)
         assert spec.character.face is not None
         if spec.character.face.jaw:
@@ -196,7 +196,7 @@ class TestVRMValidation:
     @classmethod
     def vrm_path(cls, tmp_path_factory):
         """Validate the current exporter, independent of previous runs."""
-        from hamr.core.pipeline import BuildPipeline
+        from astrally.core.pipeline import BuildPipeline
 
         result = BuildPipeline().build(MINIMAL_YAML, tmp_path_factory.mktemp("vrm"),
                                        base_mesh="builtin")

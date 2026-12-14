@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from hamr.movie.project import read_json, sha256
-from hamr.surface import (
+from astrally.movie.project import read_json, sha256
+from astrally.surface import (
     dynamics,
     fiber_cli,
     fiber_panel,
@@ -208,8 +208,8 @@ def test_mapped_groom_reopens_with_matching_material(tmp_path, model):
 
 
 def test_neural_reflection_is_reciprocal_and_rejects_holdout_leakage(tmp_path):
-    from hamr.surface import fiber_scattering as fit
-    from hamr.surface import master
+    from astrally.surface import fiber_scattering as fit
+    from astrally.surface import master
 
     rng = np.random.default_rng(12)
     samples = rng.normal(size=(400, 2, 3))

@@ -12,18 +12,18 @@ import json
 import math
 from pathlib import Path
 
-from hamr.core.models import (
+from astrally.core.models import (
     CharacterSpec, BodySpec, FaceSpec, HairSpec,
     HairColorSpec, SkinSpec, ClothingSpec, PhysicsSpec, ExportSpec,
 )
-from hamr.core.spec import Spec
-from hamr.core.validate import validate_spec
-from hamr.core.constants import (
+from astrally.core.spec import Spec
+from astrally.core.validate import validate_spec
+from astrally.core.constants import (
     BODY_PRESETS, TEXTURE_SIZE, TEXTURE_BLEND_FACTOR,
     SKIN_BASE_HEX, HAIR_ROOTS_HEX,
 )
-from hamr.core.errors import HamrError, SpecValidationError, BuildError, ExportError
-from hamr.export.vrm import MB_LAB_BONE_MAP, VRM_REQUIRED_BONES
+from astrally.core.errors import HamrError, SpecValidationError, BuildError, ExportError
+from astrally.export.vrm import MB_LAB_BONE_MAP, VRM_REQUIRED_BONES
 
 
 # ──────────────────────────────────────────────
@@ -34,21 +34,21 @@ class TestTextures:
     """Tests for the Texture Forge (Pillow + NumPy)."""
 
     def test_hex_to_rgb(self):
-        from hamr.core.textures import hex_to_rgb
+        from astrally.core.textures import hex_to_rgb
         assert hex_to_rgb("#FF0000") == (255, 0, 0)
         assert hex_to_rgb("#00FF00") == (0, 255, 0)
         assert hex_to_rgb("#0000FF") == (0, 0, 255)
         assert hex_to_rgb("#E8B87A") == (232, 184, 122)
 
     def test_hex_to_hsv(self):
-        from hamr.core.textures import hex_to_hsv
+        from astrally.core.textures import hex_to_hsv
         h, s, v = hex_to_hsv("#FF0000")
         assert abs(h - 0.0) < 0.01
         assert abs(s - 1.0) < 0.01
         assert abs(v - 1.0) < 0.01
 
     def test_hsv_to_hex_roundtrip(self):
-        from hamr.core.textures import hex_to_hsv, hsv_to_hex
+        from astrally.core.textures import hex_to_hsv, hsv_to_hex
         original = "#E8B87A"
         h, s, v = hex_to_hsv(original)
         result = hsv_to_hex(h, s, v)
@@ -61,7 +61,7 @@ class TestTextures:
 
     def test_shift_hsv_no_shift(self):
         """Shifting with zero values returns the original image."""
-        from hamr.core.textures import shift_hsv
+        from astrally.core.textures import shift_hsv
         from PIL import Image
         import numpy as np
         img = Image.fromarray(np.random.randint(0, 255, (64, 64, 3), dtype=np.uint8))
@@ -73,7 +73,7 @@ class TestTextures:
 
     def test_shift_hsv_with_hue(self):
         """Hue shift should change colors."""
-        from hamr.core.textures import shift_hsv
+        from astrally.core.textures import shift_hsv
         from PIL import Image
         import numpy as np
         # Red image
@@ -85,7 +85,7 @@ class TestTextures:
 
     def test_tint_texture(self):
         """Tinting should shift color toward target."""
-        from hamr.core.textures import tint_texture, hex_to_rgb
+        from astrally.core.textures import tint_texture, hex_to_rgb
         from PIL import Image
         import numpy as np
         # White base image
@@ -98,7 +98,7 @@ class TestTextures:
 
     def test_generate_gradient_texture(self):
         """Gradient should produce smooth color transition."""
-        from hamr.core.textures import generate_gradient_texture
+        from astrally.core.textures import generate_gradient_texture
         import numpy as np
         grad = generate_gradient_texture(64, 64, "#000000", "#FFFFFF", "vertical")
         arr = np.array(grad)
@@ -107,7 +107,7 @@ class TestTextures:
 
     def test_generate_skin_texture(self):
         """Skin texture generation should produce a valid image."""
-        from hamr.core.textures import generate_skin_texture
+        from astrally.core.textures import generate_skin_texture
         import numpy as np
         skin = SkinSpec(base_hex="#E8B87A", undertone="warm")
         result = generate_skin_texture(skin, size=128)
@@ -119,7 +119,7 @@ class TestTextures:
 
     def test_generate_hair_texture(self):
         """Hair texture should produce a gradient from roots to tips."""
-        from hamr.core.textures import generate_hair_texture
+        from astrally.core.textures import generate_hair_texture
         import numpy as np
         hair = HairColorSpec(roots="#3A1E0A", tips="#8B6D2F")
         result = generate_hair_texture(hair, size=128)
@@ -140,7 +140,7 @@ class TestBlenderBridge:
 
     def test_runner_imports(self):
         """Runner module should be importable without Blender."""
-        from hamr.blender_bridge.runner import (
+        from astrally.blender_bridge.runner import (
             BlenderResult,
             run_blender_script,
             run_inline_script,
@@ -151,26 +151,26 @@ class TestBlenderBridge:
 
     def test_blender_result(self):
         """BlenderResult should store exit code and timing."""
-        from hamr.blender_bridge.runner import BlenderResult
+        from astrally.blender_bridge.runner import BlenderResult
         result = BlenderResult(exit_code=0, stdout="ok", stderr="", elapsed=5.2)
         assert result.success is True
         assert result.elapsed == 5.2
 
     def test_blender_result_failure(self):
         """BlenderResult with non-zero exit code should report failure."""
-        from hamr.blender_bridge.runner import BlenderResult
+        from astrally.blender_bridge.runner import BlenderResult
         result = BlenderResult(exit_code=1, stdout="", stderr="error", elapsed=1.0)
         assert result.success is False
 
     def test_scene_module_imports(self):
         """Scene module should be importable (bpy guarded)."""
-        from hamr.blender_bridge.scene import BLENDER_AVAILABLE
+        from astrally.blender_bridge.scene import BLENDER_AVAILABLE
         # On Pi without Blender running, should be False
         assert isinstance(BLENDER_AVAILABLE, bool)
 
     def test_mesh_ops_module_imports(self):
         """mesh_ops module should be importable (bpy guarded)."""
-        from hamr.blender_bridge.mesh_ops import BLENDER_AVAILABLE
+        from astrally.blender_bridge.mesh_ops import BLENDER_AVAILABLE
         assert isinstance(BLENDER_AVAILABLE, bool)
 
 
@@ -220,13 +220,13 @@ class TestBodyForge:
 
     def test_body_forge_imports(self):
         """BodyForge class should be importable."""
-        from hamr.body.forge import BodyForge
+        from astrally.body.forge import BodyForge
         forge = BodyForge()
         assert forge is not None
 
     def test_resolve_body_preset(self):
         """Resolving a preset should merge with spec overrides."""
-        from hamr.body.forge import BodyForge
+        from astrally.body.forge import BodyForge
         forge = BodyForge()
         spec = CharacterSpec(
             name="Test",
@@ -262,7 +262,7 @@ body:
   skin:
     base_hex: "#E8B87A"
 """)
-        from hamr.core.builder import validate_only
+        from astrally.core.builder import validate_only
         errors = validate_only(str(spec_file))
         assert len(errors) == 0
 
@@ -278,8 +278,8 @@ body:
   skin:
     base_hex: "#E8B87A"
 """)
-        from hamr.core.builder import validate_only
-        from hamr.core.errors import SpecValidationError
+        from astrally.core.builder import validate_only
+        from astrally.core.errors import SpecValidationError
         with pytest.raises(SpecValidationError, match="height_cm"):
             validate_only(str(spec_file))
 
@@ -295,8 +295,8 @@ body:
   skin:
     base_hex: "#E8B87A"
 """)
-        from hamr.core.builder import build
-        monkeypatch.setattr("hamr.core.pipeline.BUILD_SCRIPT", tmp_path / "missing.py")
+        from astrally.core.builder import build
+        monkeypatch.setattr("astrally.core.pipeline.BUILD_SCRIPT", tmp_path / "missing.py")
         with pytest.raises(BuildError, match="Build script not found"):
             build(str(spec_file), str(tmp_path / "output"))
 

@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from hamr.harness import runner
-from hamr.movie.project import read_json, sha256
-from hamr.production import board, reconstruct
+from astrally.harness import runner
+from astrally.movie.project import read_json, sha256
+from astrally.production import board, reconstruct
 
 
 def fixture(root, ring=True):
@@ -128,7 +128,7 @@ def test_reconstructed_geometry_opens_in_blender(tmp_path):
 @pytest.mark.parametrize("automatic", [False, True])
 def test_ten_registered_views_with_crops(tmp_path, monkeypatch, automatic):
     """Project an asymmetric ellipsoid analytically through ten registered cameras."""
-    from hamr.production.volume import View
+    from astrally.production.volume import View
 
     views, cast, panels = {}, {}, []
     for i, key in enumerate(board.CharacterSheets.model_fields):
