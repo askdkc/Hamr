@@ -7,6 +7,26 @@
 既存の原画ボード、原動画比較、立体検証、独立レビューの条件を引き継ぐ。
 今回のデュエット試作に限って許可された「人物を2D作画で直接合成する」例外を他作品に持ち越さない。
 
+## 場面から作業手順を選ぶ
+
+Astraはカットごとに[場面別カタログ](../.agents/skills/japanimation-workflow/references/scenes.md)を引く。
+[技法別テンプレート](../.agents/skills/japanimation-workflow/references/techniques.md)から
+[制作記録](../.agents/skills/japanimation-workflow/references/sources.md)へ進み、事例の条件と今回の演出を比べる。
+[カット作業票と記入例](../.agents/skills/japanimation-workflow/references/cut.md)を使い、採用した部分と変えた部分を記す。
+
+```sh
+astrally docs japanimation
+astrally docs japanimation --search "雨の夜に走って振り向く"
+astrally docs japanimation --plan glance run rain night
+astrally --json docs japanimation --plan band hands beat
+```
+
+- 引数なしで場面と技法のIDを一覧にする。検索は日本語の手掛かりやIDから候補を拾う。否定や優先順位はAstraが文脈で判断する。該当なしなら動詞や症状に分けて探す。
+- `--plan` は選んだ場面、必要な技法、出典を重複なく展開する。技法だけでも使える。標準出力を新しい作業票に保存できる。JSONでは `template` と、IDをキーとする `scenes`、`techniques`、`sources` を返す。
+- まず見せたい芝居を一つ決め、接触、前後関係、光の順に必要な処理を足す。例えば顔を見せる瞬間に手前の雨が瞳を隠すなら、雨の通る場所を変える。芝居とカメラを同時に変えない。
+- 過去のコマ打ちや止めの例は間隔と強調点の参考にする。毎コマ作画、原画の承認、原動画の比較、立体検証、独立レビューの条件を引き継ぐ。作業票は独立レビューに渡さない。
+- 一つの条件だけを変えた試写を同じ時刻で比べる。初めて破綻が出た層と共有箇所を調べ、保存した修正版を開き直して同じ条件で全範囲を再検査する。
+
 ## 1　原画と本編を結び付ける
 
 - 登場人物、マスコット、衣装、持ち物、背景、前景、光源を列挙する。

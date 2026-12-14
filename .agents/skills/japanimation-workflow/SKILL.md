@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Astrally Japanese-style frame-by-frame anime, 原画・動画・撮影, or repairs to character motion, artwork fidelity and camera resolution in such shots. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select scene templates for 手描き作画・原画・動画・撮影・CG合成, adapt techniques to a cut or diagnose acting, camera and compositing defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -21,3 +21,18 @@ authorized production. Keep the production credo internal.
 4. Register the camera and layers, then check the timed cut, independent stills and decoded
    playback in the order required by the project. Record actual evidence and unresolved defects.
    A proof cannot be promoted to final by resizing it or changing its frame rate.
+
+## Choose techniques per cut
+
+Use `astrally docs japanimation --search "雨の夜に走って振り向く"` or browse the
+[scene catalog](references/scenes.md). Select the main acting beat, then add only compatible
+contact, camera, light or repair techniques. For example, run
+`astrally docs japanimation --plan glance run rain night`. Put `--json` before `docs` for data.
+The [techniques](references/techniques.md) link to [production accounts](references/sources.md).
+Keep those observations separate from adaptations. A search hit proposes a method and conveys
+no approval. Apply the project's frame-by-frame rules to historical timing ideas.
+
+Fill a fresh [cut sheet](references/cut.md) with the protected detail, actual frame numbers,
+chosen and omitted methods, layer handoffs and evidence. Check the performance alone, then
+restore camera, base composite and effects separately. Diagnose the first failing layer, revisit
+all uses and replay the revised cut. Keep these working notes out of blind review.

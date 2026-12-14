@@ -76,6 +76,9 @@ def show(args: argparse.Namespace) -> int:
 
 
 def register(commands: argparse._SubParsersAction) -> None:
+    from hamr.docs import japanimation
+
+    japanimation.register(commands)
     skills = commands.add_parser("skills", help="List production skills or read one by name")
     skills.add_argument("name", nargs="?")
     prompts = commands.add_parser("prompts", help="Read Japanese production prompts")

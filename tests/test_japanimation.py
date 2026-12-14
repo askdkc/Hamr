@@ -1,0 +1,105 @@
+"""Exercise scene selection, linked techniques and source expansion through Astrally."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from hamr.docs.japanimation import plan, read_cards, search
+from hamr.docs.production import production_root
+
+FOLDER = production_root() / ".agents/skills/japanimation-workflow/references"
+
+
+def cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "hamr.cli", "--json", "docs", "japanimation", *args],
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+
+def test_every_template_and_account_is_reachable() -> None:
+    scenes = read_cards(FOLDER, "scenes")
+    methods = read_cards(FOLDER, "techniques")
+    accounts = read_cards(FOLDER, "sources")
+    assert scenes.keys().isdisjoint(methods)
+    full = plan(FOLDER, list(scenes))
+    assert full == {"scenes": scenes, "techniques": methods, "sources": accounts}
+    assert len({source["url"] for source in accounts.values()}) == len(accounts)
+    for entries, field in ((scenes, "技法"), (methods, "出典")):
+        for entry in entries.values():
+            ids = entry[field].split()
+            assert ids and len(set(ids)) == len(ids)
+
+
+def test_combined_cut_preserves_priority_and_deduplicates_evidence() -> None:
+    response = cli("--plan", "glance", "run", "rain", "night", "glance", "delay")
+    assert response.returncode == 0, response.stderr
+    result = json.loads(response.stdout)
+    assert list(result["scenes"]) == ["glance", "run", "rain", "night"]
+    assert result["template"] and result["scenes"]["glance"]["再検査"]
+    assert {"turn", "step", "rainfx", "palette"} <= result["techniques"].keys()
+    assert result["techniques"]["delay"]["手順"]
+    expected = {k for t in result["techniques"].values() for k in t["出典"].split()}
+    assert result["sources"].keys() == expected
+    assert any("cgworld.jp" in item["url"] for item in result["sources"].values())
+
+
+def test_technique_without_scene_is_selective() -> None:
+    result = plan(FOLDER, ["hands"])
+    assert result["scenes"] == {}
+    assert list(result["techniques"]) == ["hands"]
+    assert all(source["記録"] for source in result["sources"].values())
+    assert result["sources"].keys() == set(result["techniques"]["hands"]["出典"].split())
+
+
+def test_find_multiple_cues_in_one_cut() -> None:
+    response = cli("--search", "雨の夜に走って振り向く")
+    assert response.returncode == 0, response.stderr
+    assert {"glance", "run", "rain", "night"} <= json.loads(response.stdout)["scenes"].keys()
+    assert "pan" in search(FOLDER, "ＰＡＮ")["scenes"]
+    assert not any(search(FOLDER, "unrelated").values())
+    assert "opening" not in search(FOLDER, "speed")["scenes"]
+
+
+def test_bad_selection_fails_without_partial_sheet() -> None:
+    response = cli("--plan", "rain", "../unknown")
+    assert response.returncode == 2 and response.stdout == ""
+    assert "../unknown" in json.loads(response.stderr)["error"]
+    with pytest.raises(ValueError):
+        search(FOLDER, "　")
+
+
+def test_broken_links_fail_before_output(tmp_path: Path) -> None:
+    for kind in ("scenes", "techniques", "sources"):
+        path = FOLDER / f"{kind}.md"
+        data = path.read_text(encoding="utf-8")
+        if kind == "techniques":
+            data = data.replace("[s01](sources.md#s01)", "[absent](sources.md#absent)")
+        (tmp_path / path.name).write_text(data, encoding="utf-8")
+    with pytest.raises(ValueError, match="absent"):
+        plan(tmp_path, ["design"])
+
+
+@pytest.mark.parametrize(
+    ("query", "scene", "technique"),
+    [
+        ("窓に映った顔と瞬き", "glass", "lids"),
+        ("目が隠れる", "occlude", None),
+        ("駆けて振り返る", "glance", "turn"),
+        ("タップ割り", "boil", "tap"),
+        ("金田パース", "perspective", "smear"),
+        ("猫の四足歩行", "pet", "paws"),
+    ],
+)
+def test_language_variants(query: str, scene: str, technique: str | None) -> None:
+    result = search(FOLDER, query)
+    assert scene in result["scenes"]
+    if technique:
+        assert technique in result["techniques"]
