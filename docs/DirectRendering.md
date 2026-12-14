@@ -39,6 +39,19 @@ Use the [step comparison](WorldHarness.md#step-comparison) at start / fps
 for a pinned reference. Inspect the entire clip when there is motion.
 These technical previews do not confer world or character approval.
 
+For [Japanimation frame assembly](../.agents/skills/japanimation-workflow/references/shutter.md),
+use `astrally direct smooth FRAMES NEW_TAKE --edit cut.json --shutter 90` after checking clean
+artwork. Install the optional `motion` extra for OpenCV tracking. On macOS the default
+`--shutter-backend auto` uses Apple Clang and Metal for the full-resolution exposure
+pass, recording a CPU fallback if initialization fails. Use `--shutter-backend metal`
+to require the GPU or `--shutter-backend cpu` for the reference path. Check the
+execution record for the actual device, GPU frame count and command time. Tracking
+and encoding remain separate from GPU time. The pass also runs before
+encoding with `direct sandbox run ... --shutter 90` or `direct finish RUN --shutter 90`.
+Those commands default to 0° and keep the original frames. Sandbox previews reset at edit
+boundaries and store the processed sequence in `exposed/`. Use the separate smooth command
+for protection masks, extra cuts or side-by-side shutter trials.
+
 ## Night Shift and C++ 3D Styles templates
 
 These original Metal studies adapt the shot selection and look comparison

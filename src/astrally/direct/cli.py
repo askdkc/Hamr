@@ -10,9 +10,36 @@ from pathlib import Path
 from typing import Any
 
 
+def _shutter(parser: argparse.ArgumentParser, default: int) -> None:
+    parser.add_argument(
+        "--shutter",
+        type=float,
+        default=default,
+        help=f"Exposure in degrees (0–360, default {default})",
+    )
+    parser.add_argument(
+        "--shutter-backend",
+        choices=("auto", "metal", "cpu"),
+        default="auto",
+        help="Use Metal on macOS when available, or require a specific backend",
+    )
+
+
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
+    smooth = ops.add_parser("smooth", help="Expose Japanimation frames and verify a new MOV take")
+    smooth.set_defaults(func=main)
+    smooth.add_argument("frames", type=Path, help="Finished frame-NNNNNN.png composites")
+    smooth.add_argument("out", type=Path, help="New take directory")
+    clock = smooth.add_mutually_exclusive_group(required=True)
+    clock.add_argument("--fps", type=int, help="Drawing rate for a standalone sequence")
+    clock.add_argument("--edit", type=Path, help="Japanimation cut.json with pinned camera and fps")
+    smooth.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
+    smooth.add_argument("--cut", type=int, action="append", default=[], help="Absolute shot start")
+    smooth.add_argument("--protect", type=Path, help="Grayscale masks, white protects ink")
+    smooth.add_argument("--audio", type=Path, help="Exact-duration 16-bit PCM WAV for this range")
+    _shutter(smooth, 90)
     sandbox = ops.add_parser("sandbox", help="Author a local C++ / Metal scene or effect")
     actions = sandbox.add_subparsers(dest="action", required=True)
     for name in ("init", "run"):
@@ -29,6 +56,7 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
             )
         if name == "run":
             action.add_argument("out", type=Path)
+            _shutter(action, 0)
             action.add_argument("--shot", help="Named shot from edit.json")
             action.add_argument("--frame", type=int, help="Zero-based frame in the shot or edit")
             action.add_argument("--plates", type=Path, help="Directory of frame-NNNNNN.png inputs")
@@ -87,6 +115,8 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
             op.add_argument("run", type=Path)
         if name == "decide":
             op.add_argument("assessment", type=Path)
+        if name == "finish":
+            _shutter(op, 0)
 
 
 def main(args: argparse.Namespace) -> int:
@@ -97,7 +127,11 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.operation
         result: dict[str, Any]
-        if op == "sandbox":
+        if op == "smooth":
+            from . import smooth
+
+            result = smooth.command(args)
+        elif op == "sandbox":
             from . import sandbox
 
             result = sandbox.command(args)
@@ -125,7 +159,7 @@ def main(args: argparse.Namespace) -> int:
         elif op == "decide":
             result = workflow.decide(args.run.resolve(), args.assessment.resolve())
         elif op == "finish":
-            result = workflow.finish(args.run.resolve())
+            result = workflow.finish(args.run.resolve(), args.shutter, args.shutter_backend)
         else:
             result = workflow.verify(args.run.resolve())
         print(json.dumps(result, indent=2, ensure_ascii=False))

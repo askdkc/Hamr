@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Literal
 
 from pydantic import model_validator
@@ -198,7 +199,9 @@ def _selected(root: Path) -> tuple[Scene, Engine]:
     return _paired(root, review), review.winner
 
 
-def finish(root: Path) -> Data:
+def finish(root: Path, shutter: float = 0, shutter_backend: str = "auto") -> Data:
+    if not 0 <= shutter <= 360:
+        raise ValueError("Shutter must be in 0–360 degrees")
     scene, engine = _selected(root)
     out = root / "final"
     job = packet(scene, 0, scene.frames, mock=False)
@@ -208,7 +211,18 @@ def finish(root: Path) -> Data:
     if result["metrics"]["unstable_frames"] or result["metrics"]["frozen_frames"]:
         save(out / "needs-repair.json", result)
         raise ValueError("final motion contains duplicates or unstable jumps")
-    delivery = export(paths(out, engine, job), out, scene)
+    originals = paths(out, engine, job)
+    if shutter:
+        from .shutter import expose
+
+        with TemporaryDirectory(dir=out) as work:
+            folder = Path(work) / "frames"
+            result["exposure"] = expose(
+                originals, folder, (scene.width, scene.height), shutter, backend=shutter_backend
+            )
+            delivery = export(sorted(folder.glob("*.png")), out, scene)
+    else:
+        delivery = export(originals, out, scene)
     if _selected(root) != (scene, engine):
         raise ValueError("selection changed during render")
     report = dict(

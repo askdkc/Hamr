@@ -19,6 +19,7 @@ astrally docs japanimation
 astrally docs japanimation --search "雨の夜に走って振り向く"
 astrally docs japanimation --plan glance run rain night
 astrally docs japanimation --plan continuity boil
+astrally docs japanimation --plan smooth
 astrally --json docs japanimation --plan band hands beat
 ```
 
@@ -135,6 +136,9 @@ python /path/to/astrally/tools/japanimation/exposures.py cut.json --delivery 108
   全コマを順送りと逆送りで確認する。特にシートの境目、カットのつなぎ、最大ズーム、最速パンを調べる。
 - 3D背景と合成する場合は[Metalの制作手順](DirectRendering.md)に従う。前景、人物、背景が同じカメラと時刻を使い、
   奥行きに応じて視差を付ける。光源、髪の縁、床の影と反射を合わせる。白と暗色の背景で透過の穴や白縁を検査する。
+- 滑らかな動きを求められたら、合成連番から動画を作る時に [モーションブラーの比較](../.agents/skills/japanimation-workflow/references/shutter.md)を行う。
+  `astrally direct smooth` で処理前と90度の別テイクを作り、カット境界と目や手の線を実速で確かめて採否を記録する。
+  Apple GPUで露光する時は `--shutter-backend metal` を指定し、`report.json` で機器、処理枚数とGPU時間を確認する。
 - [独立レビュー](../.agents/skills/astrally-cinematic-review/SKILL.md)に従い、
   顔の寄り、手や足の接触、全景などを選ぶ。不合格なら該当レイヤーを直し、同じ時刻で再確認する。
 - 書き出した動画を再度デコードし、解像度、時刻、フレーム数、音の長さを確認する。

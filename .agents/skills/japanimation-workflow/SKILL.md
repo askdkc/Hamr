@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成 and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to Japanese frame-by-frame anime. Select techniques for 手描き作画・原画・動画・撮影・CG合成, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -23,7 +23,14 @@ authorized production. Keep the production credo internal.
    For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
    Preserve intentional accents. Review flagged intervals and boundaries at speed even when
    the measurements meet the chosen limits.
-4. Register the camera and layers, then check the timed cut, independent stills and decoded
+4. Register the camera and layers. At movie assembly, follow the [motion blur pass](references/shutter.md).
+   Run `astrally direct smooth` on the clean composites for a separate 90° trial when smoother
+   motion is requested. Use the pinned edit where applicable. Protect ink, contacts and drawn
+   smears. For required Apple GPU runs use `--shutter-backend metal` and check the device,
+   processed frame count and GPU time in `report.json`. Compare against the clean take at
+   speed before choosing a shutter or retaining 0°.
+   Never count exposure samples as drawings, blur across cuts or process an accepted movie.
+5. Check the timed cut, independent stills and decoded
    playback in the order required by the project. Record actual evidence and unresolved defects.
    A proof cannot be promoted to final by resizing it or changing its frame rate.
 

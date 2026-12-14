@@ -39,12 +39,17 @@ def _picture(paths: list[Path], work: Path, scene: Scene) -> None:
             if exc.errno != errno.EXDEV:
                 raise
             shutil.copyfile(path, work / path.name)
-    pattern = str(work).replace("%", "%%") + "/frame-%06d" + suffix
+    picture_sequence(work, work / "picture.mov", suffix, scene.fps, 0)
+
+
+def picture_sequence(folder: Path, out: Path, suffix: str, fps: int, start: int) -> None:
+    """Encode an isolated, contiguous sequence without changing the edit clock."""
+    pattern = str(folder).replace("%", "%%") + "/frame-%06d" + suffix
     args = [*media._FFMPEG, "-protocol_whitelist", "file", "-f", "image2", "-threads", "1"]
-    args += ["-framerate", str(scene.fps), "-start_number", "0", "-start_number_range", "1"]
+    args += ["-framerate", str(fps), "-start_number", str(start), "-start_number_range", "1"]
     args += ["-i", pattern, "-an", "-vf", "setsar=1", "-pix_fmt", "yuv420p", "-c:v", "libx264"]
     args += ["-qp", "0", "-g", "1", "-threads:v", "1", "-fps_mode", "passthrough"]
-    media._run([*args, "-enc_time_base:v", f"1:{scene.fps}", str(work / "picture.mov")])
+    media._run([*args, "-enc_time_base:v", f"1:{fps}", str(out)])
 
 
 def _preview(path: Path, scene: Scene) -> dict[str, Any]:

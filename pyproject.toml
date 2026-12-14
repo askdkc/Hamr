@@ -36,11 +36,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+motion = ["opencv-python-headless>=4.8"]
 blender = [
     # Blender modules are bundled — not pip-installable
     # bpy is available when running inside Blender
 ]
 dev = [
+    "opencv-python-headless>=4.8",
     "pytest>=7",
     "hypothesis>=6.100,<7",
     "pytest-cov",

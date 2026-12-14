@@ -222,6 +222,16 @@
 - 再検査　最初に跳ねる層を特定。前後の原画を保って中間原画と間隔を直し、意図した打点と復帰、隣のカットまで実速再生する。
 - 技法　[spacing](techniques.md#spacing) [register](techniques.md#register) [arc](techniques.md#arc) [smear](techniques.md#smear)
 
+### smooth
+
+**連番をつないだ時に速い動きが細切れに見える**
+
+- 検索　モーションブラー 動体ブレ 滑らか スムーズ 連番 動画結合 motion blur smoothness buttery
+- 作画　固定カメラで中割りと接点を検査し、目、指、オバケなど残す線を指定する。
+- 撮影　処理前の合成連番を保存し、ショットごとに動きの推定を区切る。0度と90度の試写を同じ音と尺で比べる。
+- 再検査　二重線やにじみ、接触の遅れが出たら保護範囲と角度を見直す。元から跳ねる箇所は作画やカメラに戻る。
+- 技法　[spacing](techniques.md#spacing) [shutter](techniques.md#shutter) [smear](techniques.md#smear)
+
 ## スポーツ・音楽・群衆
 
 ### swing

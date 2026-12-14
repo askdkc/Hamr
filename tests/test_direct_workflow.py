@@ -321,3 +321,18 @@ def test_only_selected_branch_finishes_and_reverification_detects_drift(
     (final / "preview.mp4").write_bytes(b"changed")
     with pytest.raises(ValueError, match="delivery changed"):
         workflow.verify(pair)
+
+
+@pytest.mark.parametrize("winner", ["metal", "cycles"])
+def test_shutter_preserves_the_clean_renderer_evidence(pair: Path, winner: Engine) -> None:
+    pytest.importorskip("cv2")
+    workflow.decide(pair, _review(pair, winner))
+    workflow.finish(pair, shutter=90)
+    result = read_json(pair / "final/delivery.json")["result"]
+    exposure = result["exposure"]
+    assert exposure["shutter_degrees"] == 90
+    suffix = "ppm" if winner == "metal" else "png"
+    assert len(exposure["frames"]) == 6
+    for i, row in enumerate(exposure["frames"]):
+        assert row["source_sha256"] == result["files"][f"frame-{i:06d}.{suffix}"]
+    assert workflow.verify(pair)["verified"]

@@ -105,6 +105,9 @@ def command(args: argparse.Namespace) -> Data:
         return init(args.project, args.template, args.mesh, args.rig)
     if not args.trust_source:
         raise ValueError("review the project before executing native code")
+    shutter = getattr(args, "shutter", 0)
+    if not 0 <= shutter <= 360:
+        raise ValueError("Shutter must be in 0–360 degrees")
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     source = out / "source"
@@ -191,7 +194,24 @@ def command(args: argparse.Namespace) -> Data:
     if edit and edit.score and job.count > 1:
         frames["score.wav"] = sha256(out / "score.wav")
         audio = ["-i", "score.wav", "-c:a", "aac", "-b:a", "192k"]
+    report = dict(source=hashes, inputs=inputs, outputs=frames, gpu=gpu)
     if job.count > 1:
+        pattern = "frame-%06d.png"
+        if shutter:
+            from .shutter import expose
+
+            cuts = tuple(s for s, _ in edit.ranges().values() if s in indices[1:]) if edit else ()
+            originals = [out / f"frame-{i:06}.png" for i in indices]
+            report["exposure"] = expose(
+                originals,
+                out / "exposed",
+                size,
+                shutter,
+                start=job.start,
+                cuts=cuts,
+                backend=getattr(args, "shutter_backend", "auto"),
+            )
+            pattern = "exposed/frame-%06d.png"
         invoke(
             out,
             [
@@ -205,7 +225,7 @@ def command(args: argparse.Namespace) -> Data:
                 "-start_number",
                 str(job.start),
                 "-i",
-                "frame-%06d.png",
+                pattern,
                 *(audio or ["-frames:v", str(job.count)]),
                 "-c:v",
                 "libx264rgb",
@@ -215,7 +235,6 @@ def command(args: argparse.Namespace) -> Data:
             ],
         )
         frames["preview.mp4"] = sha256(out / "preview.mp4")
-    report = dict(source=hashes, inputs=inputs, outputs=frames, gpu=gpu)
     if edit:
         report["selection"] = dict(start=job.start, count=job.count, fps=job.fps, shot=shot)
         report["shots"] = edit.ranges()

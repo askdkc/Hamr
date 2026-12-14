@@ -102,3 +102,34 @@ def test_ocean_seek(tmp_path):
     clip = render(17, 4)
     assert clip["frame-000017.png"] != clip["frame-000020.png"]
     assert clip["frame-000020.png"] == render(20, 1)["frame-000020.png"]
+
+
+def test_shutter_preview_uses_edit_boundaries(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    project = tmp_path / "scene"
+    sandbox.init(project, template="night-shift")
+    job = sandbox.Job(start=46, count=4, width=80, height=48)
+    (project / "job.json").write_text(job.model_dump_json())
+    out = tmp_path / "out"
+
+    def invoke(work, args):
+        if args[0] == "./render":
+            for i in range(46, 50):
+                frame = Image.new("RGBA", (80, 48), (20 + i, 25, 31, 255))
+                (work / f"{i}.rgba").write_bytes(frame.tobytes())
+            return json.dumps(dict(frames=4, command_status="completed", device="test", mps=True))
+        if args[0] == "ffmpeg":
+            assert "exposed/frame-%06d.png" in args
+            assert "score.wav" in args
+            (work / "preview.mp4").write_bytes(b"test")
+        return ""
+
+    monkeypatch.setattr(sandbox, "invoke", invoke)
+    args = argparse.Namespace(
+        action="run", project=project, out=out, plates=None, trust_source=True, shutter=90
+    )
+    sandbox.command(args)
+    report = json.loads((out / "report.json").read_text())
+    assert report["exposure"]["frames"][1]["next_pair"] == "cut"
+    assert len(list((out / "exposed").glob("*.png"))) == 4
+    assert len(list(out.glob("*.png"))) == 4
