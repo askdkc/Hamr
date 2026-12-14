@@ -82,6 +82,44 @@ astrally --json docs japanimation --plan band hands beat
 
 3D背景や小物の動きは[Blenderのカメラと可動部の制御](MovieWorkflow.md#blender-motion)でタイムシートに合わせられます。補間で生成した制御値は人物の作画枚数に含めません。
 
+### 撮影前に作画の抜けと重複を調べる
+
+人物セルと合成画を分けて検査する。元動画とカメラ表のある制作フォルダから次の例を実行する。
+撮影後のパン、光、背景の変化で同じ人物画が別の絵として数えられるのを防ぐ。
+
+```sh
+python /path/to/astrally/tools/japanimation/exposures.py cut.json --delivery 1080p > exposures.csv
+```
+
+`cut.json` の最小例。区間は先頭を含み、末尾を含まない。元動画のパスは制作フォルダ基準、
+セルと合成画のパスは作画表のあるフォルダ基準とする。
+`camera.json` の `original_video` と一致する実際の SHA-256 を記す。
+
+```json
+{
+  "original_video": {"file": "original.mp4", "sha256": "<SHA-256>"},
+  "camera": "camera.json",
+  "fps": 24, "start": 160, "endExclusive": 162,
+  "castByShot": {"5": ["lead", "partner"]},
+  "frames": {
+    "160": {
+      "layers": ["lead", "partner"], "cels": ["a160.png", "b160.png"],
+      "scale": 1, "take": "take01", "status": "art_test"
+    }
+  }
+}
+```
+
+- `camera.json` の `frames` は原動画の0コマ目から並べる。各行に `frame`、`shot`、
+  `scale`、`x`、`y`、`roll` を記す。カメラの倍率とセル配置時の倍率は別に扱う。
+- この例は `take01/frame-000160.png` の実寸と2枚のRGBAセルを検査し、161コマ目の不足を報告する。
+  全コマをCSVに出し、不足、配置倍率の要確認、重複があれば終了値1を返す。
+  元動画の変更、カメラ表のずれなどで検査できなければ終了値2を返す。
+- 透明な余白を除いてアルファ乗算後の画素を比較する。圧縮率や透明部分の色が変わっても
+  同一の絵を検出できる。少し描き変えた絵の類似性、拡大履歴、芝居、指の本数、
+  パンや回転による画面端の見切れは引き続き原画と再生映像で確認する。
+  検査を通った試作も、独立レビューと本編の承認を終えるまで試作として扱う。
+
 ## 4　撮影と再生確認
 
 - 人物だけを固定カメラで再生し、ポーズの飛び、線のちらつき、左右の入れ替わり、目や口の貼り付け感を直す。
