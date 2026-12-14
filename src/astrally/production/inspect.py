@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -10,8 +11,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from astrally.movie.project import read_json
+from astrally.scripts.compute import dispatch
 
-from .contours import compare, overlay
+from .contours import compare_ids, overlay, read_pair
 
 Data = dict[str, Any]
 
@@ -55,13 +57,35 @@ def check_camera(
         raise ValueError("Camera registration changed")
 
 
+def _emission_ids(rgb, *, device="auto"):
+    if device not in ("auto", "cpu", "metal"):
+        raise ValueError("Expected auto, cpu or metal")
+    h, w, channels = rgb.shape
+    if channels != 3 or rgb.dtype != np.uint8 or not 0 < h * w < 2**32:
+        raise ValueError("Expected 8-bit RGB emission pass")
+    if device == "metal" or (device == "auto" and h * w >= 65536):
+        labels = dispatch(
+            "emission_ids",
+            rgb,
+            np.zeros(1, np.uint8),
+            struct.pack("I", 127),
+            (h, w),
+            np.uint8,
+            h * w,
+            device=device,
+        )
+        if labels is not None:
+            return labels
+    return np.where(rgb.max(axis=-1) > 127, rgb.argmax(axis=-1) + 1, 0).astype("uint8")
+
+
 def masks(root: Path, folder: Path, brief: Data) -> None:
     """Decode actual RGB emission renders to categorical masks and diagnostic overlays."""
     plates = []
     for name, cam in brief["views"].items():
         with Image.open(folder / f"{name}-pass.png") as frame:
             rgb = np.asarray(frame.convert("RGB"))
-        labels = np.where(rgb.max(axis=-1) > 127, rgb.argmax(axis=-1) + 1, 0).astype("uint8")
+        labels = _emission_ids(rgb)
         dest = folder / f"{name}-mask.png"
         with dest.open("xb") as file:
             Image.fromarray(labels).save(file, format="PNG")
@@ -88,16 +112,17 @@ def assess(root: Path, folder: Path, brief: Data) -> Data:
         check_camera(log["views"][name], cam["eye"], cam["aim"], cam["scale"], 50)
         target = root / "plates" / f"{name}.png"
         mask = folder / f"{name}-mask.png"
-        result = compare(target, mask)
+        pair = read_pair(target, mask)
+        result = compare_ids(*pair)
         data[name] = result
         gates[name + ".outline"] = result["iou"] >= limits["outer_iou"]
         gates[name + ".edge"] = result["chamfer_px"] <= limits["edge_px"]
         if name in ("front", "rear", "left", "right", "top"):
-            lid = compare(target, mask, label=2)
+            lid = compare_ids(*pair, label=2)
             result["lid_iou"] = lid["iou"]
             gates[name + ".lid"] = lid["iou"] >= limits["lid_iou"]
         if name == "front":
-            boss = compare(target, mask, label=3)
+            boss = compare_ids(*pair, label=3)
             result.update(boss_iou=boss["iou"], boss_center_px=boss["centroid_px"])
             gates["front.boss"] = boss["iou"] >= limits["boss_iou"]
             gates["front.center"] = boss["centroid_px"] <= limits["boss_center_px"]

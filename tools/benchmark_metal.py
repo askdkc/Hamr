@@ -9,9 +9,18 @@ from time import perf_counter
 import numpy as np
 from PIL import Image, ImageChops, ImageOps
 
+from astrally.core.portrait_qa import _distance, sample_lines, trace_distance
 from astrally.harness.comparison import similarity
 from astrally.production import opencv_accel
-from astrally.production.contours import _contour, _distances, _mean_distance
+from astrally.production.contours import (
+    _contour,
+    _distances,
+    _mean_distance,
+    compare_ids,
+    overlay_pixels,
+)
+from astrally.production.fit import _initial_score
+from astrally.production.inspect import _emission_ids
 from astrally.production.upscale import Upscaler
 from astrally.production.volume import View, fuse
 from astrally.scripts.compute import _host
@@ -57,7 +66,9 @@ def main() -> None:
     """Measure kernels including host preparation, allocation, synchronization and readback."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "cases", nargs="*", default=["ssim", "contour", "motion", "upscale", "fusion"]
+        "cases",
+        nargs="*",
+        default=["trace", "fit", "masks", "ssim", "contour", "motion", "upscale", "fusion"],
     )
     args = parser.parse_args()
     if not _host():
@@ -72,7 +83,41 @@ def main() -> None:
 
 def benchmark(case, atlas, plate):
     """Prepare one workload outside the timed region."""
-    if case == "ssim":
+    if case == "trace":
+        # A continuous high-resolution outline and a displaced sampled curve.
+        t = np.linspace(0, 2 * np.pi, 32768, endpoint=False)
+        unit = np.column_stack((np.cos(t), np.sin(t)))
+        reference = 4096 + unit * (3200 + 300 * np.sin(21 * t))[:, None]
+        measured = reference + np.array([2.5, -1.25])
+        measure(
+            "32768 x 32768 one-way trace distance",
+            lambda d: _distance(reference, measured, device=d),
+        )
+    elif case == "trace-report":
+        t = np.linspace(0, 2 * np.pi, 513)
+        unit = np.column_stack((np.cos(t), np.sin(t)))
+        lines = [(4096 + unit * (3200 + 300 * np.sin(21 * t))[:, None]).tolist()]
+        pixels = np.floor(sample_lines(lines) + [2.5, -1.25])
+        # A rendered contour has one sample per pixel center, in row order.
+        boundary = np.unique(pixels[:, ::-1], axis=0)[:, ::-1] + 0.5
+        measure(
+            "512-segment bidirectional trace report",
+            lambda d: trace_distance(lines, boundary, device=d),
+        )
+    elif case == "fit":
+        art = plate.convert("RGBA")
+        art.putalpha(plate.convert("L"))
+        capture = ImageChops.offset(art, 1, 0)
+        measure("1920x1080 RGBA initial fit", lambda d: _initial_score(art, capture, device=d))
+    elif case == "masks":
+        rgb = np.asarray(plate)
+        measure("1920x1080 emission IDs", lambda d: _emission_ids(rgb, device=d))
+        ref = _emission_ids(rgb, device="cpu")
+        got = ref.copy()
+        got[:, 1:] = ref[:, :-1]
+        measure("1920x1080 ID overlay", lambda d: overlay_pixels(ref, got, device=d))
+        measure("1920x1080 silhouette metrics", lambda d: compare_ids(ref, got, device=d))
+    elif case == "ssim":
         shifted = ImageChops.offset(plate, 1, 0)
         measure("1920x1080 RGB SSIM", lambda d: similarity(plate, shifted, device=d))
     elif case == "contour":

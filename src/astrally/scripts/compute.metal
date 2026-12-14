@@ -2,16 +2,29 @@
 using namespace metal;
 
 // Exact integer sufficient statistics for the existing RGB population SSIM.
-kernel void moments(device const uchar *a, device const uchar *b, device uint *out,
-                    constant uint2 &size, uint id [[thread_position_in_grid]]) {
+// RGBA fit tiles use Pillow's round-to-nearest paste onto black. Count each
+// alpha value once, even when replicating border pixels for SSIM.
+template<bool rgba>
+inline void block_moments(device const uchar *a, device const uchar *b,
+                          device uint *out, uint2 size, uint id) {
     uint columns = (size.x + 7) / 8;
     uint x = id % columns * 8, y = id / columns * 8;
     uint3 sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
+    uint overlap = 0, coverage = 0;
     for (uint j = 0; j < 8; ++j) {
         uint row = min(y + j, size.y - 1) * size.x;
         for (uint i = 0; i < 8; ++i) {
-            uint k = (row + min(x + i, size.x - 1)) * 3;
+            uint k = (row + min(x + i, size.x - 1)) * (rgba ? 4 : 3);
             uint3 u(a[k], a[k+1], a[k+2]), v(b[k], b[k+1], b[k+2]);
+            if (rgba) {
+                uint l = a[k+3], r = b[k+3];
+                u = (u*l + 127u) / 255u;
+                v = (v*r + 127u) / 255u;
+                if (x+i < size.x && y+j < size.y) {
+                    overlap += min(l,r);
+                    coverage += max(l,r);
+                }
+            }
             sx += u; sy += v; xx += u*u; yy += v*v; xy += u*v;
         }
     }
@@ -20,6 +33,21 @@ kernel void moments(device const uchar *a, device const uchar *b, device uint *o
         out[k] = sx[c]; out[k+3] = sy[c]; out[k+6] = xx[c];
         out[k+9] = yy[c]; out[k+12] = xy[c];
     }
+    if (rgba) {
+        uint offset = columns * ((size.y+7)/8) * 15 + id*2;
+        out[offset] = overlap;
+        out[offset+1] = coverage;
+    }
+}
+
+kernel void moments(device const uchar *a, device const uchar *b, device uint *out,
+                    constant uint2 &size, uint id [[thread_position_in_grid]]) {
+    block_moments<false>(a, b, out, size, id);
+}
+
+kernel void fit_moments(device const uchar *a, device const uchar *b, device uint *out,
+                        constant uint2 &size, uint id [[thread_position_in_grid]]) {
+    block_moments<true>(a, b, out, size, id);
 }
 
 inline void order(thread int &x, thread int &y) {
@@ -197,4 +225,124 @@ kernel void silhouette(device const uchar *mask, device const Camera *views,
         else if (result != 2) result = min(result, value);
     }
     out[id] = result;
+}
+
+// Two levels of bounding boxes enclose 512 and 32 samples respectively.
+// The smallest far-corner distance gives an upper bound before the search.
+inline float box_distance_sq(device const float2 *box, float2 p) {
+    float2 gap = max(max(box[0] - p, p - box[1]), 0.f);
+    return dot(gap,gap);
+}
+
+kernel void trace_nearest(device const float2 *queries, device const float2 *data,
+                          device uint2 *out, constant uint2 &job,
+                          uint id [[thread_position_in_grid]]) {
+    float2 p = queries[id];
+    uint n = job.x, blocks = (n + 31) / 32;
+    uint groups = (blocks + 15) / 16;
+    device const float2 *fine = data + 2 * groups;
+    device const float2 *points = fine + 2 * blocks;
+    float guard = as_type<float>(job.y);
+    float upper = FLT_MAX;
+    // Fine boxes still give tight bounds when a raster row spans multiple
+    // disconnected features in one coarse box.
+    for (uint i = 0; i < blocks; ++i) {
+        float2 d = max(abs(p - fine[2*i]), abs(p - fine[2*i+1]));
+        upper = min(upper, dot(d,d));
+    }
+    float limit = sqrt(upper) + guard;
+    float first = FLT_MAX, second = FLT_MAX, third = FLT_MAX;
+    uint a = 0, b = 0;
+    for (uint g = 0; g < groups; ++g) {
+        if (box_distance_sq(data + 2*g, p) > limit * limit) continue;
+        for (uint i = 16*g; i < min(blocks, 16*g+16); ++i) {
+            if (box_distance_sq(fine + 2*i, p) > limit * limit) continue;
+            for (uint j = i*32; j < min(n, i*32+32); ++j) {
+                float2 delta = points[j] - p;
+                float d = dot(delta,delta);
+                if (d < first) {
+                    third = second; second = first; first = d;
+                    b = a; a = j;
+                } else if (d < second) {
+                    third = second; second = d; b = j;
+                } else {
+                    third = min(third,d);
+                }
+            }
+            limit = min(limit, sqrt(first) + guard);
+        }
+    }
+    // Re-evaluate both candidates in the input precision. If a third point
+    // could tie, flag this query for a full CPU search.
+    float tie = sqrt(first) + guard;
+    out[id] = uint2(a, sqrt(third) <= tie ? n : sqrt(second) <= tie ? b : a);
+}
+
+// A label outside the byte range selects the union of all nonzero IDs.
+inline bool selected(uchar value, uint label) {
+    return label > 255 ? value != 0 : value == label;
+}
+
+inline bool boundary(device const uchar *mask, uint k, uint x, uint y,
+                     uint w, uint h, uint label) {
+    if (x == 0 || y == 0 || x+1 == w || y+1 == h) return true;
+    for (uint row = 0; row < 3; ++row) {
+        uint start = k - w - 1 + row*w;
+        for (uint j = 0; j < 3; ++j)
+            if (!selected(mask[start+j], label)) return true;
+    }
+    return false;
+}
+
+// Per-block integer area and first moments, followed by both edge maps.
+kernel void regions(device const uchar *ref, device const uchar *got,
+                    device uint *out, constant uint4 &job,
+                    uint id [[thread_position_in_grid]]) {
+    uint w = job.x, h = job.y, label = job.z;
+    device uchar *edges = (device uchar *)(out + 7 * job.w);
+    uint3 left = 0, right = 0;
+    uint common = 0;
+    for (uint k = id*32; k < min(id*32+32, w*h); ++k) {
+        uint x = k%w, y = k/w;
+        bool a = selected(ref[k], label), b = selected(got[k], label);
+        if (a) left += uint3(1,y,x);
+        if (b) right += uint3(1,y,x);
+        common += uint(a && b);
+        edges[k] = a && boundary(ref,k,x,y,w,h,label);
+        edges[w*h+k] = b && boundary(got,k,x,y,w,h,label);
+    }
+    for (uint j=0; j<3; ++j) {
+        out[id*7+j] = left[j];
+        out[id*7+3+j] = right[j];
+    }
+    out[id*7+6] = common;
+}
+
+kernel void id_overlay(device const uchar *ref, device const uchar *got,
+                       device packed_uchar3 *out, constant uint2 &size,
+                       uint k [[thread_position_in_grid]]) {
+    uint w = size.x, h = size.y, x = k%w, y = k/w;
+    uchar a = ref[k], b = got[k];
+    bool l = a && boundary(ref,k,x,y,w,h,256);
+    bool r = b && boundary(got,k,x,y,w,h,256);
+    uchar3 color;
+    if (a == 3 && b == 3) color = uchar3(255,198,64);
+    else if (a && b && a != b) color = uchar3(197,106,255);
+    else if (l && r) color = uchar3(239,245,250);
+    else if (r) color = uchar3(75,232,255);
+    else if (l) color = uchar3(255,121,95);
+    else if (a == 2 && b == 2) color = uchar3(104,119,140);
+    else if (a && b) color = uchar3(64,79,96);
+    else if (a) color = uchar3(182,52,55);
+    else if (b) color = uchar3(0,127,161);
+    else color = uchar3(14,20,31);
+    out[k] = packed_uchar3(color);
+}
+
+kernel void emission_ids(device const packed_uchar3 *pixels, device const uchar *,
+                         device uchar *out, constant uint &threshold,
+                         uint k [[thread_position_in_grid]]) {
+    uchar3 rgb = pixels[k];
+    uint high = max(rgb.r, max(rgb.g, rgb.b));
+    out[k] = high <= threshold ? 0 : high == rgb.r ? 1 : high == rgb.g ? 2 : 3;
 }

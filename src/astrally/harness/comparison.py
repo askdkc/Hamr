@@ -50,10 +50,7 @@ def similarity(a: Image.Image, b: Image.Image, *, device: str = "auto") -> float
             device=device,
         )
         if sums is not None:
-            # All means and products are exactly representable binary fractions.
-            # Preserve the CPU order of operations and the final float64 reduction.
-            mx, my, xx, yy, xy = (sums[:, i, :] / 64.0 for i in range(5))
-            return _ssim(mx, my, xx - mx * mx, yy - my * my, xy - mx * my)
+            return similarity_from_moments(sums)
     elif device not in ("cpu", "auto"):
         raise ValueError("Expected auto, cpu or metal")
 
@@ -71,6 +68,12 @@ def similarity(a: Image.Image, b: Image.Image, *, device: str = "auto") -> float
     x -= mx
     y -= my
     return _ssim(mx, my, mean(x * x), mean(y * y), mean(x * y))
+
+
+def similarity_from_moments(sums):
+    """Reduce 8x8 block sums in the same float64 order as the CPU reference."""
+    mx, my, xx, yy, xy = (sums[:, i, :] / 64.0 for i in range(5))
+    return _ssim(mx, my, xx - mx * mx, yy - my * my, xy - mx * my)
 
 
 def _ssim(mx, my, xx, yy, xy):

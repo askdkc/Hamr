@@ -12,7 +12,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from portrait_views import wireframe  # noqa: E402
+from portrait_views import configure_review, wireframe  # noqa: E402
 
 
 def neutral(scene, actor):
@@ -63,11 +63,9 @@ def main():
     scale = unit / (86 * 0.0168)
     sc.frame_set(sc.frame_start)
     cam.data.type = "ORTHO"
-    sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    device = configure_review(sc)
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
-    sc.cycles.denoising_use_gpu = False
     sc.cycles.use_adaptive_sampling = False
     sc.cycles.max_bounces = 1
     sc.cycles.use_light_tree = False
@@ -75,7 +73,6 @@ def main():
     sc.cycles.seed = 42
     sc.render.threads_mode = "FIXED"
     sc.render.threads = 2
-    sc.render.compositor_device = "CPU"
     sc.render.resolution_percentage = 100
     sc.render.resolution_x = sc.render.resolution_y = size
     sc.render.image_settings.file_format = "PNG"
@@ -85,6 +82,7 @@ def main():
         source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
         actor=actor.name,
         engine=sc.render.engine,
+        device=device,
         samples=samples,
         size=size,
         lights={lamp.name: [lamp.energy, list(lamp.color)] for lamp in bpy.data.lights},

@@ -23,7 +23,7 @@ def _read(path: Path) -> _Ids:
         return np.asarray(image, dtype=np.uint8)
 
 
-def _pair(reference: Path, measured: Path) -> tuple[_Ids, _Ids]:
+def read_pair(reference: Path, measured: Path) -> tuple[_Ids, _Ids]:
     ref, got = _read(reference), _read(measured)
     if ref.shape != got.shape:
         raise ValueError(f"Mask dimensions differ: {ref.shape} and {got.shape}")
@@ -105,22 +105,81 @@ def compare(reference: Path, measured: Path, *, label: int | None = None) -> dic
     region. An absent candidate scores zero IoU and one image diagonal of
     error for both distances. An absent reference is an input error.
     """
+    return compare_ids(*read_pair(reference, measured), label=label)
+
+
+def _gpu_regions(ref, got, label, device):
+    h, w = ref.shape
+    groups = (ref.size + 31) // 32
+    header = groups * 7 * 4
+    data = dispatch(
+        "regions",
+        ref,
+        got,
+        struct.pack("4I", w, h, 256 if label is None else label, groups),
+        (header + 2 * ref.size,),
+        np.uint8,
+        groups,
+        device=device,
+    )
+    if data is None:
+        return None
+    totals = data[:header].view(np.uint32).reshape(-1, 7).sum(axis=0)
+    edges = data[header:].view(bool).reshape(2, h, w)
+    return totals[:3], totals[3:6], totals[6], edges
+
+
+def _use_gpu(ref, got, device):
+    if (
+        ref.shape != got.shape
+        or ref.ndim != 2
+        or not ref.size
+        or ref.dtype != np.uint8
+        or got.dtype != np.uint8
+    ):
+        raise ValueError("Expected matching 8-bit ID planes")
+    if device not in ("auto", "cpu", "metal"):
+        raise ValueError("Expected auto, cpu or metal")
+    # 32 samples per group must fit each coordinate sum in uint32.
+    safe = ref.size <= 2**31 - 1 and max(ref.shape) <= 2**27
+    if device == "metal" and not safe:
+        raise ValueError("Mask exceeds Metal coordinate range")
+    return device == "metal" or (device == "auto" and safe and ref.size >= 65536)
+
+
+def compare_ids(
+    ref: _Ids, got: _Ids, *, label: int | None = None, device="auto"
+) -> dict[str, float]:
+    """Score an already decoded pair, allowing multiple labels per PNG read."""
     if label is not None and (type(label) is not int or not 0 <= label <= 255):
         raise ValueError("Expected an integer label from 0 to 255")
-    ref, got = _pair(reference, measured)
-    a = ref != 0 if label is None else ref == label
-    b = got != 0 if label is None else got == label
-    if not a.any():
+    regions = _gpu_regions(ref, got, label, device) if _use_gpu(ref, got, device) else None
+    if regions is None:
+        a = ref != 0 if label is None else ref == label
+        b = got != 0 if label is None else got == label
+        na, nb = np.count_nonzero(a), np.count_nonzero(b)
+        if na and nb:
+            edge_a, edge_b = _contour(a), _contour(b)
+            drift = np.argwhere(a).mean(axis=0) - np.argwhere(b).mean(axis=0)
+            iou = float((a & b).sum() / (a | b).sum())
+    else:
+        left, right, common, (edge_a, edge_b) = regions
+        na, nb = left[0], right[0]
+        if na and nb:
+            drift = left[1:] / na - right[1:] / nb
+            iou = float(common / (na + nb - common))
+    if not na:
         raise ValueError(f"Empty reference region for label {label}")
-    if not b.any():
-        diagonal = math.hypot(*a.shape)
+    if not nb:
+        diagonal = math.hypot(*ref.shape)
         return {"iou": 0.0, "chamfer_px": diagonal, "centroid_px": diagonal}
-
-    edge_a, edge_b = _contour(a), _contour(b)
-    drift = np.argwhere(a).mean(axis=0) - np.argwhere(b).mean(axis=0)
     return {
-        "iou": float((a & b).sum() / (a | b).sum()),
-        "chamfer_px": (_mean_distance(edge_a, edge_b) + _mean_distance(edge_b, edge_a)) / 2,
+        "iou": iou,
+        "chamfer_px": (
+            _mean_distance(edge_a, edge_b, device=device)
+            + _mean_distance(edge_b, edge_a, device=device)
+        )
+        / 2,
         "centroid_px": float(np.linalg.norm(drift)),
     }
 
@@ -132,7 +191,31 @@ def overlay(reference: Path, measured: Path, destination: Path) -> None:
     IDs, and gold marks a matched boss. Bright coral and cyan trace the two
     contours, with white where they coincide.
     """
-    ref, got = _pair(reference, measured)
+    ref, got = read_pair(reference, measured)
+    rgb = overlay_pixels(ref, got)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("xb") as handle:
+        Image.fromarray(rgb).save(handle, format="PNG")
+
+
+def overlay_pixels(ref: _Ids, got: _Ids, *, device="auto") -> _Ids:
+    """Return the exact diagnostic colors, including shared one-pixel edges."""
+    use_gpu = _use_gpu(ref, got, device)
+    if not ref.any():
+        raise ValueError("Empty reference mask")
+    if use_gpu:
+        rgb = dispatch(
+            "id_overlay",
+            ref,
+            got,
+            struct.pack("2I", *ref.shape[::-1]),
+            (*ref.shape, 3),
+            np.uint8,
+            ref.size,
+            device=device,
+        )
+        if rgb is not None:
+            return rgb
     a, b = ref != 0, got != 0
     edge_a, edge_b = _contour(a), _contour(b)
     rgb = np.empty((*a.shape, 3), dtype=np.uint8)
@@ -147,6 +230,4 @@ def overlay(reference: Path, measured: Path, destination: Path) -> None:
     # Preserve ID errors even on one-pixel details and shared edges.
     rgb[a & b & (ref != got)] = (197, 106, 255)
     rgb[(ref == 3) & (got == 3)] = (255, 198, 64)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("xb") as handle:
-        Image.fromarray(rgb).save(handle, format="PNG")
+    return rgb

@@ -115,3 +115,129 @@ def test_audit_covers_bundled_tools():
     support = (root / "docs/Metal.md").read_text(encoding="utf-8")
     for tool in json.loads(inventory)["tools"]:
         assert tool in support, f"Missing Metal audit for {tool}"
+
+
+@pytest.mark.parametrize("count", [1, 31, 32, 33, 2049])
+def test_trace_distance_matches_float64_even_at_ties(gpu, count):
+    from astrally.core.portrait_qa import _distance
+
+    rng = np.random.default_rng(12)
+    a = rng.uniform(-1024, 4096, (531, 2))
+    b = rng.uniform(-1024, 4096, (count, 2))
+    if count > 3:
+        # Distinct in float64, coincident in float32. Include exact repetitions too.
+        a[0] = [4000, 4000]
+        b[:4] = a[0] + np.array([[0, 1e-6], [0, 1e-6], [1e-7, 0], [0, -1e-8]])
+    for target in (b, b[::-1]):
+        np.testing.assert_array_equal(
+            _distance(a, target, device="metal"), _distance(a, target, device="cpu")
+        )
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (257, 1), (32, 32), (281, 1051)])
+def test_rgba_fit_preserves_paste_alpha_bounds_and_tile_order(gpu, shape):
+    from astrally.production.fit import _initial_score
+
+    a, b = np.random.default_rng(15).integers(0, 256, (2, *shape, 4), dtype=np.uint8)
+    for rgb, alpha in [(b, a), (a, b)]:
+        other = rgb.copy()
+        other[..., 3] = alpha[..., 3]
+        if min(shape) > 4:
+            a[:2, :, 3] = other[:2, :, 3] = 0
+            a[:, :3, 3] = other[:, :3, 3] = 0
+        pair = Image.fromarray(a), Image.fromarray(other)
+        assert _initial_score(*pair, device="metal") == _initial_score(*pair, device="cpu")
+
+
+@pytest.mark.parametrize("shape", [(1, 37), (65, 1), (17, 29), (261, 253)])
+def test_id_pass_metrics_and_diagnostic_pixels(gpu, shape):
+    from astrally.production.inspect import _emission_ids
+
+    rng = np.random.default_rng(73)
+    rgb = rng.integers(0, 256, (*shape, 3), dtype=np.uint8)
+    rgb.reshape(-1, 3)[:4] = [[127] * 3, [128] * 3, [1, 255, 255], [0, 0, 255]]
+    np.testing.assert_array_equal(
+        _emission_ids(rgb, device="metal"), _emission_ids(rgb, device="cpu")
+    )
+    ref = rng.integers(0, 4, shape, dtype=np.uint8)
+    ref.flat[0] = 255
+    got = np.roll(ref, 3)
+    for label in (None, 0, 2, 255):
+        assert contours.compare_ids(ref, got, label=label, device="metal") == contours.compare_ids(
+            ref, got, label=label, device="cpu"
+        )
+    np.testing.assert_array_equal(
+        contours.overlay_pixels(ref, got, device="metal"),
+        contours.overlay_pixels(ref, got, device="cpu"),
+    )
+
+
+def test_unavailable_or_failed_gpu_preserves_all_comparisons(monkeypatch):
+    from astrally.core.portrait_qa import _distance
+    from astrally.production.fit import _initial_score
+    from astrally.production.inspect import _emission_ids
+
+    rgb = np.random.default_rng(2).integers(0, 256, (260, 257, 3), dtype=np.uint8)
+    a = Image.fromarray(rgb).convert("RGBA")
+    b = a.copy()
+    b.putpixel((34, 16), (0, 1, 2, 3))
+    ref = _emission_ids(rgb, device="cpu")
+    got = np.roll(ref, 1)
+    points = np.arange(1600.0).reshape(-1, 2)
+    for run in (
+        lambda d: _distance(points, points + 0.125, device=d),
+        lambda d: _initial_score(a, b, device=d),
+        lambda d: _emission_ids(rgb, device=d),
+        lambda d: contours.compare_ids(ref, got, device=d),
+        lambda d: contours.overlay_pixels(ref, got, device=d),
+    ):
+        monkeypatch.setattr(compute, "_host", lambda: None)
+        expected = run("cpu")
+        np.testing.assert_equal(run("auto"), expected)
+        with pytest.raises(ValueError, match="Metal unavailable"):
+            run("metal")
+        monkeypatch.setattr(compute, "_host", lambda: SimpleNamespace(compute=lambda *args: 5))
+        np.testing.assert_equal(run("auto"), expected)
+        with pytest.raises(ValueError, match="status 5"):
+            run("metal")
+
+
+def test_sample_lines_matches_individual_segments():
+    from astrally.core.portrait_qa import sample_lines
+
+    rng = np.random.default_rng(12)
+    lines = [
+        rng.uniform(-60, 180, (67, 2)),
+        np.array([[0.0, 0.0], [1.5, 2.0], [3.0, 4.0], [7.0, 1.0]]),
+        np.array([[1.0, 3.0], [1.0, 3.0], [1.0, 7.0], [2.0, 7.0]]),
+    ]
+    expected = []
+    for points in lines:
+        for a, b in zip(points, points[1:], strict=False):
+            expected.append(np.linspace(a, b, max(1, round(np.linalg.norm(b - a))), endpoint=False))
+        expected.append(points[-1:])
+    np.testing.assert_array_equal(sample_lines(lines), np.concatenate(expected))
+
+
+def test_bidirectional_trace_on_raster_order_boundary(gpu):
+    from astrally.core.portrait_qa import contour, trace_distance
+
+    mask = np.zeros((600, 900), bool)
+    mask[12:589, 15:872] = True
+    lines = [[[14.5, 12.5], [872.5, 12.5], [872.5, 588.5], [14.5, 588.5], [14.5, 12.5]]]
+    edge = contour(mask)
+    assert trace_distance(lines, edge, device="metal") == trace_distance(lines, edge, device="cpu")
+
+
+def test_many_ties_keep_exact_distance_and_per_axis_margin(gpu):
+    from astrally.core.portrait_qa import _distance, trace_distance
+
+    a = np.full((128, 2), 4096.0)
+    b = a + np.arange(128)[:, None] * 1e-7
+    np.testing.assert_array_equal(
+        _distance(a, b[::-1], device="metal"), _distance(a, b[::-1], device="cpu")
+    )
+    lines = [[[0, 0], [10, 0]]]
+    edges = np.array([[5.0, 1.0], [5.0, 2.0], [12.0, 0.0]])
+    actual = trace_distance(lines, edges, margin=[1, 1], device="metal")
+    assert actual == trace_distance(lines, edges[:1], device="cpu")

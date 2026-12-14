@@ -1,12 +1,15 @@
 """Exact registered character comparisons for one immutable production revision."""
 
+import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import numpy as np
 from PIL import Image, ImageChops, ImageStat
 
-from astrally.harness.comparison import similarity
+from astrally.harness.comparison import similarity, similarity_from_moments
 from astrally.movie.project import fingerprint, read_json, sha256
+from astrally.scripts.compute import available, dispatch
 
 from .board import TURNAROUND, Board, Lock, Panel, TurnaroundBoard, checked, write_once
 from .overlay import _still
@@ -14,16 +17,65 @@ from .overlay import _still
 INITIAL_TARGET = 0.90
 
 
-def _initial_score(art: Image.Image, cg: Image.Image) -> float:
+def _metal_score(art, cg, bounds, device):
+    left, top, right, bottom = bounds
+    w = right - left
+    columns = (w + 7) // 8
+    # Batch complete rows of 1024x256 tiles, retaining the receipt reduction order.
+    stripe = max(1, 16384 // w) * 256
+    total = 0.0
+    blocks = overlap = coverage = 0
+    for y in range(top, bottom, stripe):
+        h = min(stripe, bottom - y)
+        box = left, y, right, y + h
+        count = columns * ((h + 7) // 8)
+        a, b = (np.asarray(im if im.size == (w, h) else im.crop(box)) for im in (art, cg))
+        data = dispatch(
+            "fit_moments",
+            a,
+            b,
+            struct.pack("2I", w, h),
+            (count * 17,),
+            np.uint32,
+            count,
+            device=device,
+        )
+        if data is None:
+            return None
+        alpha = data[count * 15 :]
+        overlap += int(alpha[::2].sum())
+        coverage += int(alpha[1::2].sum())
+        sums = data[: count * 15].reshape(-1, columns, 5, 3)
+        for row in range(0, len(sums), 32):
+            for col in range(0, columns, 128):
+                tile = sums[row : row + 32, col : col + 128].reshape(-1, 5, 3)
+                total += similarity_from_moments(tile) * len(tile)
+        blocks += count
+    return min(overlap / coverage, total / blocks)
+
+
+def _initial_score(art: Image.Image, cg: Image.Image, *, device="auto") -> float:
     """Use the weaker of silhouette overlap and visible RGB structure."""
+    if device not in ("auto", "cpu", "metal"):
+        raise ValueError("Expected auto, cpu or metal")
+    if art.size != cg.size:
+        raise ValueError("Registration requires equal pixel dimensions")
     a, b = art.getchannel("A"), cg.getchannel("A")
     union = ImageChops.lighter(a, b)
     bounds = union.getbbox()
     if not bounds:
         raise ValueError("Empty reference and capture cannot establish a model fit")
+    left, top, right, bottom = bounds
+    area = (right - left) * (bottom - top)
+    supported = art.mode == cg.mode == "RGBA" and area <= 24_000_000
+    if device == "metal" and not supported:
+        raise ValueError("Metal fit requires RGBA images up to 24 megapixels")
+    if device == "metal" or (device == "auto" and supported and area >= 65536 and available()):
+        score = _metal_score(art, cg, bounds, device)
+        if score is not None:
+            return score
     overlap = ImageStat.Stat(ImageChops.darker(a, b)).sum[0] / ImageStat.Stat(union).sum[0]
     # Crop the shared bounds once. Never align or rescale the two subjects separately.
-    left, top, right, bottom = bounds
     total = 0.0
     blocks = 0
     for y in range(top, bottom, 256):
@@ -36,7 +88,7 @@ def _initial_score(art: Image.Image, cg: Image.Image) -> float:
                 visible.paste(tile, mask=tile.getchannel("A"))
                 pair.append(visible)
             count = ((pair[0].width + 7) // 8) * ((pair[0].height + 7) // 8)
-            total += similarity(*pair) * count
+            total += similarity(*pair, device="cpu") * count
             blocks += count
     return min(overlap, total / blocks)
 

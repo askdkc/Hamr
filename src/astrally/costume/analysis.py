@@ -8,7 +8,7 @@ from PIL import Image
 from pydantic import Field
 
 from astrally.movie.project import Record, Sha, read_json
-from astrally.production.contours import compare, overlay
+from astrally.production.contours import compare_ids, overlay_pixels
 
 from .route import SUBTYPES
 from .schema import Label, Note, check
@@ -244,7 +244,8 @@ def inspect(spec, source, job, target):
         diag = target / (k + "-diff.png")
         Image.fromarray(a).save(aa)
         Image.fromarray(b).save(bb)
-        overlay(aa, bb, diag)
+        with diag.open("xb") as output:
+            Image.fromarray(overlay_pixels(a, b)).save(output, format="PNG")
         rec = results[k] = dict(
             role=v.role, parts={}, ignored=int(unknown.sum()), order=[], sections={}
         )
@@ -314,7 +315,7 @@ def inspect(spec, source, job, target):
                 if obs.state == "hidden" and measured.any():
                     fail(pid, "visibility", k, "unexpected visible pixels")
                 continue
-            stats = compare(aa, bb, label=p.label)
+            stats = compare_ids(a, b, label=p.label)
             size = extent(region)
             denom = int(size.max())
             stats["size_px"] = size.tolist()

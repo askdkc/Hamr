@@ -10,6 +10,17 @@ import bpy
 from mathutils import Vector
 
 
+def configure_review(scene, device="auto"):
+    # These scripts also run in a stock Blender Python without the dependencies
+    # imported by astrally.__init__.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/astrally/scripts"))
+    from cycles_device import configure
+
+    selected = configure(scene, device)
+    scene.render.compositor_device = "GPU" if selected == "metal" else "CPU"
+    return selected
+
+
 def wireframe(scene):
     material = bpy.data.materials.new("Topology")
     if bpy.app.version < (5, 0, 0):
@@ -37,13 +48,8 @@ def main():
     aspect = scene.render.resolution_x / scene.render.resolution_y
     scene.render.resolution_x = scene.render.resolution_y = int(args[1]) if len(args) > 1 else 576
     scene.cycles.samples = int(args[2]) if len(args) > 2 else 16
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from astrally.scripts.cycles_device import configure
-
-    print(
-        "Cycles device",
-        configure(scene, args[3] if len(args) > 3 and args[3] != "legacy" else "metal"),
-    )
+    device = args[3] if len(args) > 3 and args[3] not in ("legacy", "expressions") else "auto"
+    print("Cycles device", configure_review(scene, device))
     scene.cycles.use_adaptive_sampling = False
     scene.render.image_settings.file_format = "PNG"
     scale = cam.data.ortho_scale / max(aspect, 1)

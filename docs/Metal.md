@@ -75,18 +75,42 @@ verification below were exercised on a GPU for this audit.
 | blender | See the bundled tool inventory below. |
 | world | Cycles Metal scene rendering, GPU compositing and native RGB comparison. Planning, source checks, media extraction and review stay on the host. |
 | surface | Native Metal curves, swatches, reflection evaluation, contact projection and XPBD guide motion. Cycles Metal handles renderable materials, garment and fiber studies. Mesh editing, fitting, hair-cloth integration, collision searches, records and video QA still have CPU stages. |
-| board | Silhouette fusion, RGB comparison and Cycles mechanism captures use Metal. The CPU resolves boundaries, extracts surfaces, runs the independent rasterizer and verifies evidence. |
+| board | Silhouette fusion, visible RGBA fit statistics, ID decoding, contour measurements, overlays and Cycles captures can use Metal. The CPU resolves uncertain volume samples, extracts surfaces, runs the independent rasterizer and verifies evidence. |
 | upscale | Integer SR-LUT inference on Metal or C++ with NEON on arm64. PNG processing runs on CPU. |
 | eyes, eye-catalog | Build Metal render recipes on CPU. Rendering those recipes runs through direct. |
-| costume | Cycles diagnostic captures and nearest-edge search use Metal. Pose, topology and clearance checks run on CPU. |
+| costume | Cycles diagnostic captures, region statistics, edge extraction, nearest-edge search and overlay coloring can use Metal. Pose, topology and clearance checks run on CPU. |
 | master, detail | Scene binding, mesh fitting, UV work, verification and trace measurements use Blender or NumPy on CPU. |
 | direct | Metal rendering, MPS effects, skinning, exposure and Cycles Metal. Tracking, pose sampling, media assembly and evidence checks have CPU stages. |
 
 The movie and prop render adapters and the production capture worker now use
 the shared Cycles selector. The separate standalone `native/hamr-shot` reference
 renderer remains CPU-only. The direct lake renderer has its own Metal path.
-The Python benchmark and Japanimation scripts invoke the relevant engines
-or perform host-side analysis.
+
+### Python entry points under `tools/`
+
+| Scripts | Device choice |
+| --- | --- |
+| `portrait_orbit.py`, `portrait_views.py` | Cycles, denoising and compositing prefer Metal. Use `ASTRALLY_CYCLES_DEVICE=cpu` for a CPU reference. Orbit records the selected device in `cameras.json`. An explicit device argument to the views script takes precedence. |
+| `benchmark_metal.py`, `benchmark_portrait.py`, `benchmark_tint.py`, `benchmark_upscale.py` | Exercise native compute, Cycles, tint and upscaling respectively. The CPU comparisons and verification stay independent. |
+| `benchmark_variants.py` | Measures full CLI launches, VRM record changes and file comparisons on CPU. |
+| `costume_fixture.py`, `costume_structure_fixture.py`, `gym_fitness_master.py` | Construct fixtures and editable Blender data on CPU. The separate costume assessment uses the accelerated mask operations. |
+| `japanimation/exposures.py`, `japanimation/inbetween.py` | Audit files and hashes on CPU and run the C++ control sampler. The sampler source is pinned in motion receipts. |
+
+### How the comparisons preserve scores
+
+* The portrait trace search bounds groups of 512 and 32 target points. Metal rejects
+  distant groups and identifies possible nearest neighbors. NumPy recomputes
+  distances in float64 and checks all possible targets when three or more points may
+  tie within the float32 error bound. Ordered strokes and raster contours benefit
+  most. Small comparisons stay on CPU. Use `trace_distance(..., device="cpu")`
+  for the reference or `device="metal"` to require the GPU search.
+* Board fit combines alpha overlap, compositing onto black and 8×8 RGB statistics
+  in one dispatch per stripe. Replicated border samples contribute only to SSIM.
+  The original tile order, float64 reduction and independent check of every RGBA
+  channel remain in place.
+* Costume and mechanism checks reuse decoded ID masks across labels. Metal
+  computes area, intersection, coordinate sums and both inner edges together.
+  The CPU reduces integer sums and retains the existing distance reduction order.
 
 ### All 45 bundled Blender tools
 
@@ -139,3 +163,38 @@ Longer or more tightly curled guides can diverge more. Use `--device cpu`
 for reference motion. Inference compares against the existing optimized
 C++ code. The older [upscale measurements](Upscale.md) used a different
 Python baseline.
+
+### Portrait and mask benchmarks on Apple M6
+
+Run `.venv/bin/python tools/benchmark_metal.py trace trace-report fit masks`
+without other benchmarks running. The following medians use the same warm-up
+and seven alternating trials described above. Each timed pair matched exactly.
+The trace inputs are synthetic. The image tests use the eye atlas. All include
+the host work inside the measured function and exclude image file I/O.
+
+| Operation | CPU ms | Metal path ms | Speedup |
+| --- | ---: | ---: | ---: |
+| One-way nearest distance between two 32,768-point curves | 1733.29 | 1.65 | 1049× |
+| Full trace report including sampling 512 segments, both directions and statistics | 3997.51 | 5.37 | 744× |
+| 1920×1080 initial RGBA fit score | 110.92 | 4.58 | 24.2× |
+| 1920×1080 emission ID decoding | 19.80 | 0.92 | 21.4× |
+| 1920×1080 diagnostic overlay pixels | 61.71 | 1.31 | 47.0× |
+| 1920×1080 silhouette IoU, centroid and symmetric Chamfer distance | 228.45 | 5.09 | 44.9× |
+
+The full report compared 33,349 trace samples with 31,788 pixel centers.
+The CPU took 3179–4836 ms and the Metal path took 4.60–6.07 ms. The speedup
+combines spatial pruning with GPU parallelism. It depends on the number and
+distribution of points. Neither trace test includes rendering a portrait.
+
+The previous automatic path already accelerated parts of fit and contour
+comparison. Using the same 1080p inputs and comparing against revision
+`e78d3e7`, automatic initial fit went from 22.52 to 4.22 ms (5.34×).
+The public `compare` call including decoding both PNGs went from 24.06 to
+10.84 ms (2.22×).
+
+In a separate Blender 5.3.1 check, one eight-view run of `portrait_orbit.py`
+on a saved Camellia V2 portrait took 18.92 s with two CPU threads and 9.80 s
+with Metal at 384×384 and five samples. The script timer includes the first
+render and PNG writes. The cameras matched across all eight views. Cycles
+pixels varied slightly (minimum RGB SSIM 0.99919). GPU startup can outweigh
+the savings for a single small render.
