@@ -10,8 +10,9 @@ description: Direct Astra-led 3D production in Astrally. Use to turn reference i
 For every new production or design revision, first inventory the cast and all
 required artwork. Create and inspect the actual images before shot boards,
 modeling, rigging, animation or rendering. For **every character**, require at
-least ten distinct images. Show the whole figure from head to toe in front,
-front three-quarter, profile, rear three-quarter and back views. Add one
+least thirteen distinct images. Show the whole figure in eight directions
+using a common pose and scale. Include front, back, both profiles and the
+four diagonals on a version 3 board. Add one
 neutral unclothed body design study and detailed close-ups of hair texture,
 eye shape, nose shape and mouth shape. Use a non-explicit stylized mannequin
 for the body study, with a fitted opaque base layer for minors or realistic
@@ -20,7 +21,12 @@ artwork blocks production. Follow the [image board contract](../../../docs/Image
 
 ## Mandatory character reconstruction loop
 
-After artwork approval, lock the art as the bottom comparison layer. Place
+After artwork approval, run `astrally board reconstruct board.lock.json work/geometry`.
+Inspect the [eight-view report](../../../docs/ImageBoard.md#eight-view-verification)
+for every character. Recheck each revised assembly with `astrally board turnaround`.
+Every view must independently reach 90% on the same mesh before fine matching.
+
+Lock the art as the bottom comparison layer. Place
 the registered CG above it. For every character, render all required views
 from one saved editable revision. Run `astrally board fit` and inspect each
 overlay, difference mask and CG alone. If even one pixel differs in any

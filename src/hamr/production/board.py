@@ -70,6 +70,37 @@ class CharacterSheets(Record):
     mouth_shape: Name
 
 
+# Azimuth is camera position around the subject from -Y towards +X.
+TURNAROUND = {
+    "front": 0,
+    "front_right": 45,
+    "right": 90,
+    "back_right": 135,
+    "back": 180,
+    "back_left": -135,
+    "left": -90,
+    "front_left": -45,
+}
+
+
+class TurnaroundSheets(Record):
+    """Eight full-length camera directions plus the body and feature studies."""
+
+    front: Name
+    front_right: Name
+    right: Name
+    back_right: Name
+    back: Name
+    back_left: Name
+    left: Name
+    front_left: Name
+    body_base: Name
+    hair_texture: Name
+    eye_shape: Name
+    nose_shape: Name
+    mouth_shape: Name
+
+
 class Board(BoardBase):
     version: Literal["astrally.image-board/2"]
     cast: dict[Name, CharacterSheets] = Field(
@@ -94,8 +125,13 @@ class Board(BoardBase):
             raise ValueError("character and costume panels require a cast")
 
 
+class TurnaroundBoard(Board):
+    version: Literal["astrally.image-board/3"]
+    cast: dict[Name, TurnaroundSheets]
+
+
 class Lock(Record):
-    board: Board | LegacyBoard = Field(discriminator="version")
+    board: TurnaroundBoard | Board | LegacyBoard = Field(discriminator="version")
     digest: Sha
 
 
@@ -108,8 +144,9 @@ def write_once(path: Path, data: dict) -> None:
 def freeze(spec: Path) -> Path:
     raw = read_json(spec)
     if raw.get("version") == "astrally.image-board/1":
-        raise ValueError("new locks require astrally.image-board/2 and a cast declaration")
-    board = Board.model_validate(raw)
+        raise ValueError("new locks require a cast declaration and board version 2 or 3")
+    schema = TurnaroundBoard if raw.get("version") == "astrally.image-board/3" else Board
+    board = schema.model_validate(raw)
     board.check(spec.parent)
     lock = spec.with_name(spec.stem + ".lock.json")
     write_once(lock, Lock(board=board, digest=fingerprint(board.model_dump())).model_dump())
@@ -214,9 +251,16 @@ def register(sub: argparse._SubParsersAction) -> None:
     model.add_argument("input", type=Path)
     model.add_argument("setup", type=Path, nargs="?", help="Omit to estimate cameras from artwork")
     model.add_argument("out", type=Path)
+    check = ops.add_parser(
+        "turnaround", help="Re-render one shared mesh per character at eight angles"
+    )
+    check.set_defaults(func=main)
+    check.add_argument("input", type=Path, help="Locked version 3 board")
+    check.add_argument("assembly", type=Path, help="Reconstruction model.json")
+    check.add_argument("out", type=Path, help="New comparison directory")
     fit = ops.add_parser("fit", help="Compare every cast panel with a registered CG capture")
     fit.set_defaults(func=main)
-    fit.add_argument("input", type=Path, help="Locked version 2 board")
+    fit.add_argument("input", type=Path, help="Locked cast board")
     fit.add_argument("source", type=Path, help="Revision file with adjacent <file>.fit/ captures")
     overlay = ops.add_parser("overlay", help="Compare transparent CG with registered artwork")
     overlay.set_defaults(func=main)
@@ -242,7 +286,7 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.board_op
         if op == "schema":
-            result = Board.model_json_schema()
+            result = TurnaroundBoard.model_json_schema()
         else:
             path = args.input.resolve(strict=True)
             if op == "lock":
@@ -252,6 +296,14 @@ def main(args: argparse.Namespace) -> int:
 
                 setup = args.setup.resolve(strict=True) if args.setup else None
                 result = reconstruct(path, setup, args.out.absolute())
+            elif op == "turnaround":
+                from .turnaround import verify_turnaround
+
+                result = verify_turnaround(
+                    path, args.assembly.resolve(strict=True), args.out.absolute()
+                )
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return 0 if result["passed"] else 1
             elif op == "fit":
                 from .fit import measure
 

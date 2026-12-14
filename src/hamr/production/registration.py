@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .board import Board
+from .board import TURNAROUND, Board
 from .overlay import _still
 from .volume import View, _sample, foreground, fuse
 
@@ -83,6 +83,12 @@ def _inspect(image, role):
 
 def _orientation(label):
     token = label.lower().replace("-", "_")
+    for role, angle in TURNAROUND.items():
+        if token == role or (
+            role in ("front_left", "front_right", "back_left", "back_right")
+            and token.endswith("_" + role)
+        ):
+            return (angle, 0)
     for pattern, angle in (
         ("back_three_quarter|rear_three_quarter|後斜め", (135, 0)),
         ("three_quarter|斜め", (45, 0)),
@@ -314,7 +320,11 @@ def _subject(items):
             hint = (0, 0)
         elif key == side and hint != (-90, 0):
             hint = (90, 0)
-        if hint in ((0, 0), (180, 0), (90, 0), (-90, 0), (0, 90), (0, -90)):
+        if item.role in TURNAROUND and abs(TURNAROUND[item.role]) in (45, 135):
+            # Full, upright turnarounds preserve vertical extent under yaw.
+            scale = item.extent[1] / dims[2]
+            methods[key] = "registered diagonal by full height"
+        elif hint in ((0, 0), (180, 0), (90, 0), (-90, 0), (0, 90), (0, -90)):
             axes = View(azimuth=hint[0], elevation=hint[1]).axes()
             scale = np.median(item.extent / (abs(axes) @ dims))
             methods[key] = "orthogonal extent registration"
@@ -349,7 +359,7 @@ def _subject(items):
 
 def estimate(board, root: Path):
     if not isinstance(board, Board):
-        raise ValueError("Automatic registration requires a version 2 board")
+        raise ValueError("Automatic registration requires a version 2 or 3 board")
     panels = {p.id: p for p in board.panels}
     groups = {
         actor: {panel: role for role, panel in sheets.model_dump().items()}

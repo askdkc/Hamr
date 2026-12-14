@@ -8,7 +8,7 @@ from PIL import Image, ImageChops, ImageStat
 from hamr.harness.comparison import similarity
 from hamr.movie.project import fingerprint, read_json, sha256
 
-from .board import Board, Lock, Panel, checked, write_once
+from .board import TURNAROUND, Board, Lock, Panel, TurnaroundBoard, checked, write_once
 from .overlay import _still
 
 INITIAL_TARGET = 0.90
@@ -77,7 +77,7 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None) -> dict:
 def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -> dict:
     design = state.board
     if not isinstance(design, Board) or not design.cast:
-        raise ValueError("character fit requires a version 2 board with a cast")
+        raise ValueError("character fit requires a version 2 or 3 board with a cast")
     revision = sha256(source)
     folder = source.with_name(source.name + ".fit")
     panels = {p.id: p for p in design.panels}
@@ -92,6 +92,10 @@ def _report(state: Lock, root: Path, source: Path, review: Path | None = None) -
     scores = {key: row["similarity"] for key, row in results.items()}
     ordered = sorted(scores, key=scores.get)
     below = [key for key in ordered if scores[key] < INITIAL_TARGET]
+    if isinstance(design, TurnaroundBoard):
+        for actor, sheets in design.cast.items():
+            for direction in TURNAROUND:
+                results[getattr(sheets, direction)].update(actor=actor, direction=direction)
     return {
         "initial_fit": dict(
             threshold=INITIAL_TARGET,

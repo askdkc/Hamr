@@ -85,7 +85,7 @@ The 95% threshold never replaces exact character fit or creative approval.
 ## 0. Complete the mandatory artwork pass
 
 Inventory and create the [required artwork](ImageBoard.md#required-artwork)
-first. Inspect at least ten distinct studies per character before composing
+first. Inspect at least thirteen distinct studies per character before composing
 shots. Stop for missing views or details. Include the whole set in the board
 submitted for GO.
 
@@ -112,7 +112,7 @@ never manufacture one for an unreviewed board.
 astrally world cues my-world.json
 ```
 
-For a cast, reach at least 90% on every artwork from one revision, then complete the [character reconstruction loop](ImageBoard.md#character-reconstruction-loop) on the saved world before production. Run `astrally board fit my-board.lock.json my-world.json` after every repair. A single differing pixel in any cast view blocks production. GO remains a separate requirement.
+For a cast, run [eight-view verification](ImageBoard.md#eight-view-verification), reach at least 90% on every artwork from one revision, then complete the [character reconstruction loop](ImageBoard.md#character-reconstruction-loop) on the saved world before production. Run `astrally board fit my-board.lock.json my-world.json` after every repair. A single differing pixel in any cast view blocks production. GO remains a separate requirement.
 
 Use this cue sheet before rendering. It reads the world JSON alone, sorts shots
 by edit time and gives each inspection frame, corresponding 48 kHz sample,

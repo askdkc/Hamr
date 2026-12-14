@@ -5,8 +5,9 @@
 For every new production or design revision, first inventory the cast and all
 required artwork. Create and inspect the actual images before shot boards,
 modeling, rigging, animation or rendering. For **every character**, require at
-least ten distinct images. Show the whole figure from head to toe in front,
-front three-quarter, profile, rear three-quarter and back views. Add one
+least thirteen distinct images on a version 3 board. Capture eight head-to-toe
+directions in the same pose and scale, covering front, back, both profiles
+and all four diagonals. Add one
 neutral unclothed body design study and detailed close-ups of hair texture,
 eye shape, nose shape and mouth shape. Use a non-explicit stylized mannequin
 for the body study, with a fitted opaque base layer for minors or realistic
@@ -53,7 +54,13 @@ Run [automatic registration and reconstruction](docs/ImageBoard.md#automatic-geo
 with `astrally board reconstruct board.lock.json work/geometry` after artwork
 approval. Use the inferred cameras for the entire run, including restarts.
 Respect an existing approved camera setup when one is supplied.
-Use the same editable mesh for all angles of a subject. Inspect the saved
+Use the same editable mesh for all angles of a subject.
+Require the [eight-view check](docs/ImageBoard.md#eight-view-verification)
+on the saved assembly and each revised mesh. Inspect every row of
+`turnaround.png` against the reference. A missing view or any direction below
+90% blocks initial modeling approval. Never substitute a mirror, a different
+revision or a favorable view. Legacy boards need the missing artwork and a
+fresh version 3 lock before claiming eight-view coverage. Inspect the saved
 geometry, every overlay and the worst residual after reconstruction. If the
 views describe incompatible shapes, keep the step open and resolve the
 registration or construction. Never omit a difficult angle to obtain a pass.

@@ -20,7 +20,7 @@ from hamr.harness.runner import _mesh, locked
 from hamr.movie.project import Name, Record, fingerprint, read_json, sha256
 
 from . import appearance as looks
-from .board import Board, checked, write_once
+from .board import Board, TurnaroundBoard, checked, write_once
 from .fit import INITIAL_TARGET, _compare, measure
 from .overlay import _still
 from .volume import EmptyVolumeError, View, calibrate, deform, foreground, fuse, render
@@ -41,7 +41,7 @@ class Setup(Record):
 
 def _validate(board, setup):
     if not isinstance(board, Board):
-        raise ValueError("Reconstruction needs a locked version 2 board")
+        raise ValueError("Reconstruction needs a locked version 2 or 3 board")
     if board.cast and setup.subjects.keys() != board.cast.keys():
         raise ValueError("Include all characters in the reconstruction")
     panels = {p.id: p for p in board.panels}
@@ -49,6 +49,10 @@ def _validate(board, setup):
     for name, subject in setup.subjects.items():
         if board.cast and not set(board.cast[name].model_dump().values()) <= subject.views.keys():
             raise ValueError(f"{name}: register every required cast panel")
+        if isinstance(board, TurnaroundBoard) and board.cast:
+            from .turnaround import check_views
+
+            check_views(name, board.cast[name], subject.views)
         full = [v.axes() for v in subject.views.values() if not v.crop]
         if not full or np.linalg.matrix_rank(np.vstack(full), tol=1e-5) < 3:
             raise ValueError(f"{name}: need nonparallel full views to constrain depth")
@@ -251,8 +255,9 @@ def _solve(name, subject, panels, root, recipe, folder, pin):
             (Path(temp) / "state.json").replace(closed)
 
 
-def _assembly(out, lock, setup, results, pin, cast):
+def _assembly(out, lock, setup, results, pin, state):
     """Bind all subjects' fitted meshes and registered cameras into one revision."""
+    cast = state.board.cast
     manifest = dict(
         version="astrally.reconstructed-assembly/1",
         pin=pin,
@@ -265,6 +270,8 @@ def _assembly(out, lock, setup, results, pin, cast):
             for key, r in results.items()
         },
     )
+    if cast and isinstance(state.board, TurnaroundBoard):
+        manifest["board_sha256"] = state.digest
     folder = out / ("assembly-" + fingerprint(manifest))
     path = folder / "model.json"
     if folder.exists():
@@ -325,7 +332,16 @@ def reconstruct(lock: Path, recipe: Path | None, out: Path):
             results[name] = _solve(name, subject, panels, lock.parent, recipe, folder, pin)
         if checked(lock).digest != state.digest or Setup.model_validate(read_json(recipe)) != setup:
             raise ValueError("Artwork or camera setup changed during reconstruction")
-        assembly = _assembly(out, lock, setup, results, pin, state.board.cast)
+        assembly = _assembly(out, lock, setup, results, pin, state)
+        if isinstance(state.board, TurnaroundBoard) and state.board.cast:
+            from .turnaround import verify_turnaround
+
+            report = verify_turnaround(
+                lock, Path(assembly), Path(assembly).parent / "turnaround", reuse=True
+            )
+            if not report["passed"]:
+                raise ValueError("Eight-view verification failed on the saved assembly")
+            registration["turnaround"] = report
         for name, part in results.items():
             part["appearance"] = looks.build(
                 out, name, part, setup.subjects[name], panels, lock.parent, pin, recipe

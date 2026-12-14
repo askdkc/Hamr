@@ -3,16 +3,16 @@
 ## Required artwork
 
 First list the cast and count the images needed for the brief. Create and
-inspect at least ten separate images per character before composing shots.
+inspect at least thirteen separate images per character before composing shots.
 Use a consistent neutral pose, scale and hairstyle. Include the feet and
-crown in all five views. Study the unclothed silhouette using a non-explicit
+crown in all eight views. Study the unclothed silhouette using a non-explicit
 stylized mannequin, with an opaque fitted layer for minors or realistic
 human designs. Show strand texture and growth, lid contours, nose bridge
 and tip, and lip contours and corners in separate close-ups. Add images
 for obscured features, asymmetry, costume changes and other design needs.
 
 Declare every character in `cast`. Each value below names a panel ID.
-The five views and body study use role `character`. The last four use
+The eight views and body study use role `character`. The last four use
 `detail`. Use an empty object only for a production without characters.
 
 ```json
@@ -20,10 +20,13 @@ The five views and body study use role `character`. The last four use
   "cast": {
     "lead": {
       "front": "lead-front",
-      "front_three_quarter": "lead-front-45",
-      "side": "lead-profile",
-      "back_three_quarter": "lead-back-45",
+      "front_right": "lead-front-right",
+      "right": "lead-right",
+      "back_right": "lead-back-right",
       "back": "lead-back",
+      "back_left": "lead-back-left",
+      "left": "lead-left",
+      "front_left": "lead-front-left",
       "body_base": "lead-body",
       "hair_texture": "lead-hair",
       "eye_shape": "lead-eyes",
@@ -37,8 +40,8 @@ The five views and body study use role `character`. The last four use
 Locking checks panel references, roles and image hashes. Each required
 image must differ from every other required image and shot. Astra must
 visually check the cast list, angles, content and consistency. Stop and
-complete any gaps before proceeding. Existing version 1 locks remain
-readable. For a new revision, copy the source board, update its version,
+complete any gaps before proceeding. Existing version 1 and 2 locks remain
+readable. Version 2 uses the original five full views and cannot certify all eight directions. For a new revision, copy the source board, update its version,
 add the cast and missing artwork, then obtain fresh approval.
 
 ## Shot board
@@ -51,7 +54,7 @@ and music cues in the [world's shot beats](WorldHarness.md) once timing is set.
 
 Astra reads the user's request and authors visual panels before opening the 3D production pass. Astrally locks the brief and the exact stills, hands them back as explicit visual targets, and links the chosen panel to the actual authored Metal or Blender render. No image-model API, upload, or authentication is performed by this CLI.
 
-Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/2"`, `author: "Astra"`, the original `request`, `cast`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. Include all required cast panels and any additional artwork the brief needs.
+Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/3"`, `author: "Astra"`, the original `request`, `cast`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. Include all required cast panels and any additional artwork the brief needs.
 
 ```sh
 astrally board schema
@@ -133,7 +136,7 @@ astrally board reconstruct board.lock.json cameras.json work/geometry
 ```
 
 For a cast, name subjects exactly as in `cast`. Supply every required panel
-ID under its subject's `views`, including all five full views, body study and
+ID under its subject's `views`, including all eight full views, body study and
 four details. Additional shape views are allowed. Use at least two nonparallel
 full views per subject. Do not split angles of the same object into separate
 models. The command checks that registered images are distinct.
@@ -175,6 +178,49 @@ that change between images, dressed versus undressed silhouettes and
 perspective distortion may require additional modeling or registration.
 A single rigid surface cannot always satisfy these constraints. The solver
 never relaxes the threshold.
+
+## Eight-view verification
+
+New character boards use `astrally.image-board/3`. For each subject, compare
+all eight full-length panels against the **same reopened 3D mesh**. Keep the
+face, pose, costume and scale consistent. Leave a margin around the silhouette.
+Left and right describe camera positions relative to the front view. With
+the front camera on −Y, a positive angle moves the camera toward +X.
+
+| Camera direction | Panel field | Azimuth |
+| --- | --- | ---: |
+| Front | `front` | 0° |
+| Front right | `front_right` | 45° |
+| Right | `right` | 90° |
+| Back right | `back_right` | 135° |
+| Back | `back` | 180° |
+| Back left | `back_left` | −135° |
+| Left | `left` | −90° |
+| Front left | `front_left` | −45° |
+
+The camera must be within its own sector, less than 22.5° from the stated
+azimuth and less than 22.5° above or below horizontal. Crops are invalid.
+Never reuse the right drawing for the left view or mirror the CG.
+
+`astrally board reconstruct` runs this check automatically for a version 3
+cast. For an independent check after editing, save a fresh assembly with
+the revised mesh digest and unchanged cameras. Use the `model.json` path
+returned under `assembly` and a fresh output directory.
+
+```sh
+astrally board turnaround board.lock.json path/to/model.json work/check-r02
+```
+
+Inspect `<actor>/turnaround.png` and `report.json`. Each row shows the
+artwork, CG, overlay and silhouette comparison. Coral marks missing geometry
+in the projection and blue marks excess. The raw RGBA difference mask remains
+in the panel folder. The report lists each measured score, camera angles,
+mesh digest, weakest direction and all failing directions. Exit 0 requires
+every direction of every subject to reach 90% on both foreground overlap and
+initial fit. Exit 1 preserves a failed comparison. Exit 2 means invalid inputs
+or evidence. Repair the shared geometry and repeat all directions.
+The five other studies still count for initial fit. Continue through exact
+RGBA fit and independent review before production.
 
 ## Character reconstruction loop
 
