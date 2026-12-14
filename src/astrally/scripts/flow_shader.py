@@ -339,7 +339,6 @@ def glow(scene, strength):
         effects.new("Hair reflections").node_group = tree
     else:
         scene.compositing_node_group = tree
-    scene.render.compositor_device = "CPU"
     scene.render.use_compositing = True
     tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     layer = node(tree, "CompositorNodeRLayers", "Portrait", 0, 1, scene=scene)

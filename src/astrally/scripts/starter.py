@@ -16,6 +16,7 @@ from mathutils import Euler, Vector
 
 from astrally.export.variants import linear_rgb
 from astrally.rigs.verify import VRM_BONE_HIERARCHY
+from astrally.scripts.cycles_device import configure as configure_cycles
 
 Point = tuple[float, float, float]
 
@@ -271,7 +272,7 @@ def _frame(unit: float) -> None:
 def _studio(height: float) -> None:
     """A soft three-light setup for F12 renders, kept out of asset exports."""
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
+    configure_cycles(scene)
     scene.cycles.samples = 16
     scene.render.resolution_x = scene.render.resolution_y = 1024
     scene.render.resolution_percentage = 100

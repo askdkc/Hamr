@@ -10,6 +10,8 @@ from typing import Any
 import bpy  # type: ignore[import-not-found]
 from mathutils import Vector  # type: ignore[import-not-found]
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 
 def _targets(scene: Any, targets: list[dict[str, str]]) -> dict[str, list[tuple[Any, Any]]]:
     """Group root objects once. Children inherit one and only one transformation."""
@@ -55,8 +57,7 @@ def main() -> None:
         raise ValueError("Expected an active camera in the supplied scene")
     groups = _targets(scene, packet["targets"])
     scale = scene.unit_settings.scale_length
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    configure_cycles(scene)
     scene.cycles.samples = packet["samples"]
     scene.cycles.use_animated_seed = False
     scene.cycles.use_adaptive_sampling = False

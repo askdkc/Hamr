@@ -22,6 +22,7 @@ GUIDES = [
     "FiberProduction",
     "ImageBoard",
     "JAPANIMATION-WORKFLOW",
+    "Metal",
     "MovieWorkflow",
     "NativeShot",
     "PhotorealWalkthrough",

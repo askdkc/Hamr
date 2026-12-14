@@ -12,6 +12,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 
 def need(ok, message):
     if not ok:
@@ -439,10 +441,9 @@ def cast(cam, scene, u, v):
 
 def render(sc, root, views, sizes, own, structural):
     r = sc.render
-    r.engine = "CYCLES"
+    configure_cycles(sc)
     r.threads_mode = "FIXED"
     r.threads = 2
-    sc.cycles.device = "CPU"
     sc.cycles.samples = 4
     sc.cycles.seed = 37
     sc.cycles.use_animated_seed = False

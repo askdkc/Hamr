@@ -125,7 +125,7 @@ def contract(refs: dict[str, Any]) -> dict[str, Any]:
             "still_spp": 32,
             "movie": 576,
             "movie_spp": 5,
-            "device": "CPU",
+            "device": "auto",
             "transform": "AgX",
             "seed": 17,
         },

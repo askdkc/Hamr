@@ -281,7 +281,7 @@ def finish_scene(scene, finish):
     if not finish["bloom"]:
         return
     scene.render.use_compositing = True
-    scene.render.compositor_device = "CPU"
+    scene.render.compositor_device = "GPU"
     tree = bpy.data.node_groups.new("Highlight diffusion", "CompositorNodeTree")
     scene.compositor_effects.new("Bloom").node_group = tree
     tree.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")

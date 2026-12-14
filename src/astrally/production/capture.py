@@ -12,6 +12,8 @@ import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
 from mathutils import Vector  # type: ignore[import-not-found]
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 SCENE = bpy.context.scene
 ANCHORS = ("Casket.Body", "Casket.Lid", "Casket.Boss")
 
@@ -42,10 +44,9 @@ def look(
     }
 
 
-def settings(size: int, spp: int) -> None:
+def settings(size: int, spp: int, device: str) -> None:
     s = SCENE
-    s.render.engine = "CYCLES"
-    s.cycles.device = "CPU"
+    configure_cycles(s, device)
     s.cycles.samples = spp
     s.cycles.use_adaptive_sampling = False
     s.cycles.use_animated_seed = False
@@ -98,7 +99,9 @@ def build(folder: Path, brief: dict[str, Any], params: dict[str, Any]) -> None:
         pivot.rotation_euler.x = math.radians(-96 * ease)
         pivot.keyframe_insert(data_path="rotation_euler", index=0, frame=f)
     s.frame_set(1)
-    settings(brief["render"]["still"], brief["render"]["still_spp"])
+    settings(
+        brief["render"]["still"], brief["render"]["still_spp"], brief["render"]["device"].lower()
+    )
     s.render.filepath = "//preview-"
     dest = folder / "scene.blend"
     if dest.exists():
@@ -166,7 +169,7 @@ def flat_pass(folder: Path, brief: dict[str, Any]) -> dict[str, Any]:
     """Render the structural solids only. Decorative parts remain visible in beauty views."""
     s = SCENE
     s.frame_set(1)
-    settings(brief["resolution"], 1)
+    settings(brief["resolution"], 1, brief["render"]["device"].lower())
     s.cycles.use_denoising = False
     s.cycles.pixel_filter_type = "BOX"
     s.render.film_transparent = True
@@ -201,7 +204,7 @@ def main() -> None:
         build(folder, brief, json.loads(Path(src).read_text())["params"])
         audit = geometry()
         audit["beauty"] = {}
-        settings(cfg["view"], cfg["view_spp"])
+        settings(cfg["view"], cfg["view_spp"], cfg["device"].lower())
         for name, (eye, aim, lens, frame) in brief["beauty"].items():
             SCENE.frame_set(frame)
             audit["beauty"][name] = look(SCENE.camera, eye, aim, lens=lens)
@@ -211,19 +214,20 @@ def main() -> None:
             json.dump(audit, file, allow_nan=False, indent=2)
     elif mode == "finish":
         eye, aim, lens = brief["hero"]
-        settings(cfg["still"], cfg["still_spp"])
+        settings(cfg["still"], cfg["still_spp"], cfg["device"].lower())
         for name in ("closed", "open"):
             pos, focus, mm, frame = brief["beauty"][name]
             SCENE.frame_set(frame)
             look(SCENE.camera, pos, focus, lens=mm)
             picture(folder / f"{name}.png")
-        settings(cfg["movie"], cfg["movie_spp"])
+        settings(cfg["movie"], cfg["movie_spp"], cfg["device"].lower())
         look(SCENE.camera, eye, aim, lens=lens)
         for frame in range(1, 61):
             SCENE.frame_set(frame)
             picture(folder / f"f{frame:03d}.png")
     else:
         raise ValueError("Unknown capture mode")
+    print("ASTRALLY_CYCLES=" + ("Metal" if SCENE.cycles.device == "GPU" else "CPU"))
 
 
 if __name__ == "__main__":

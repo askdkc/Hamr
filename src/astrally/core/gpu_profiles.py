@@ -137,7 +137,7 @@ def auto_detect_profile() -> str:
     """Detect the best-matching GPU profile for the current hardware.
 
     Strategy:
-      1. If the CPU architecture is ARM/AArch64 → "pi5"
+      1. On macOS use desktop or cloud limits. Other ARM targets default to "pi5"
       2. If total system RAM ≥ 64 GB → "cloud"
       3. Otherwise → "desktop"
 
@@ -149,8 +149,7 @@ def auto_detect_profile() -> str:
     try:
         machine = platform.machine().lower()
 
-        # ARM-based systems are assumed to be Pi 5 class
-        if machine.startswith("arm") or machine.startswith("aarch"):
+        if machine.startswith(("arm", "aarch")) and platform.system() != "Darwin":
             return "pi5"
 
         # Check system memory

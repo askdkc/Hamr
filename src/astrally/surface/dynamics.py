@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import struct
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from astrally.movie.project import sha256
+from astrally.scripts.compute import available, dispatch
 
 from . import groom_ir
 
@@ -29,6 +31,8 @@ def frames(
     damping=0.16,
     rest_strength=0.0,
     guides_only=False,
+    device="auto",
+    report=None,
 ):
     if not (
         2 <= count <= 120 and 12 <= fps <= 120 and 1 <= substeps <= 12 and 2 <= iterations <= 24
@@ -52,16 +56,64 @@ def frames(
             raise ValueError("expected sphere X Y Z radius in metres")
         center, radius = np.asarray(sphere[:3]), sphere[-1]
     rest = p.sim_guides[..., :3].astype(np.float64)
-    x = rest.copy()
-    speed = np.zeros_like(x)
     dt = 1.0 / (fps * substeps)
-    inv_mass = np.ones(x.shape[1])
-    inv_mass[:2] = 0
     rad = p.sim_guides[..., 3]
     if center is not None and np.any(
         np.linalg.norm(rest[:, :2] - center, axis=-1) < radius + rad[:, :2] - 1e-7
     ):
         raise ValueError("collision sphere intersects a pinned guide root")
+    if device not in ("auto", "metal", "cpu"):
+        raise ValueError("Expected auto, cpu or metal")
+    if report is not None:
+        report["device"] = "cpu"
+    if device == "metal" or (device == "auto" and len(rest) >= 32 and available()):
+        guides, points = rest.shape[:2]
+        if not (guides >= 1 and 4 <= points <= 128 and p.sim_guides.shape == (guides, points, 4)):
+            raise ValueError("Invalid guide dimensions")
+        phases = np.arange((count - 1) * substeps) * dt * (2 * math.pi * 1.25)
+        forces = np.zeros((len(phases), 4), dtype=np.float32)
+        forces[:, :3] = (np.asarray(gravity) + np.sin(phases[:, None]) * wind) * dt**2
+        # Simulate in local space to preserve short edges far from the world origin.
+        origin = rest[0, 0] if center is not None else rest[:, :1]
+        local = p.sim_guides.astype(np.float32, copy=True)
+        local[..., :3] = rest - origin
+        contact = (*(center - origin), radius) if center is not None else (0, 0, 0, 0)
+        params = struct.pack(
+            "5I7f",
+            points,
+            guides,
+            count - 1,
+            substeps,
+            iterations,
+            dt,
+            (1 - damping) / dt,
+            1 - (1 - rest_strength) ** dt,
+            *contact,
+        )
+        poses = dispatch(
+            "guides",
+            local,
+            forces,
+            params,
+            (count - 1, guides, points, 3),
+            np.float32,
+            guides * points,
+            points,
+            device=device,
+        )
+        if poses is not None:
+            if not np.isfinite(poses).all():
+                raise ValueError("nonfinite guide state")
+            if report is not None:
+                report["device"] = "metal"
+            yield p.sim_guides if guides_only else p
+            for pose in poses:
+                yield _pose(p, pose + origin, rest, guides_only)
+            return
+    x = rest.copy()
+    speed = np.zeros_like(x)
+    inv_mass = np.ones(x.shape[1])
+    inv_mass[:2] = 0
     groups = []
     # First-neighbour stretch plus second-neighbour bending distances preserve the
     # initial curvature approximately. This is not a torsional rod constraint.
@@ -104,14 +156,17 @@ def frames(
             speed = (x - prev) * ((1 - damping) / dt)
         if not np.isfinite(x).all():
             raise ValueError("nonfinite guide state")
-        sim = p.sim_guides.copy()
-        sim[..., :3] = x
-        if guides_only:
-            yield sim
-            continue
-        strands = p.strands.copy()
-        strands[..., :3] += (x - rest)[p.render_parent]
-        yield replace(p, sim_guides=sim, strands=strands)
+        yield _pose(p, x, rest, guides_only)
+
+
+def _pose(p, x, rest, guides_only):
+    sim = p.sim_guides.copy()
+    sim[:, 2:, :3] = x[:, 2:]
+    if guides_only:
+        return sim
+    strands = p.strands.copy()
+    strands[:, 2:, :3] += (x[:, 2:] - rest[:, 2:])[p.render_parent]
+    return replace(p, sim_guides=sim, strands=strands)
 
 
 def run(args):
@@ -119,8 +174,11 @@ def run(args):
         raise ValueError("unsupported motion operation")
     _, p, path = groom_ir.verified(args.groom)
     compact = getattr(args, "guides_only", False)
+    report = {}
     process = frames(
         p,
+        device=getattr(args, "device", "auto"),
+        report=report,
         count=args.frames,
         fps=args.fps,
         substeps=args.substeps,
@@ -146,7 +204,8 @@ def run(args):
         "rest_strength": args.rest_strength,
         "damping": args.damping,
         "frames": [],
-        "scope": "guide-only CPU XPBD; no cloth coupling, self-contact or native GPU solving",
+        "device": report["device"],
+        "scope": "guide-only XPBD, without cloth coupling or self-contact",
     }
 
     def lengths(guides):
@@ -206,6 +265,7 @@ def register(ops: argparse._SubParsersAction) -> None:
     p = sub.add_parser("simulate", help="Produce a checked sequence of shared groom packets")
     p.add_argument("groom", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--device", choices=("auto", "cpu", "metal"), default="auto")
     p.add_argument("--frames", type=int, default=30)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--substeps", type=int, default=4)

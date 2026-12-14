@@ -8,6 +8,7 @@ import io
 import json
 import os
 import platform
+import struct
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,9 @@ from time import perf_counter
 import numpy as np
 from PIL import Image, ImageOps
 
+from astrally.scripts.compute import dispatch as metal_dispatch
+
+from . import opencv_accel
 from .upscale_png import write_rgb
 
 MODEL = "Model_S_x4_4bit_int8.npy"
@@ -80,7 +84,11 @@ def setup(model: Path | None):
 
 
 class Upscaler:
-    def __init__(self):
+    def __init__(self, device: str = "auto"):
+        if device not in ("cpu", "metal", "auto"):
+            raise ValueError("Expected auto, cpu or metal")
+        self.device = device
+        self.last_device = None
         home = _home()
         lib = _library(home)
         if not (home / MODEL).is_file() or not lib.is_file():
@@ -103,7 +111,23 @@ class Upscaler:
         h, w, c = image.shape
         if c not in (1, 3) or not 0 < w * h <= MAX_INPUT or image.dtype != np.uint8:
             raise ValueError("Expected 8-bit grey or RGB pixels up to 16 megapixels")
-        out = np.empty((4 * h, 4 * w, c), dtype=np.uint8)
+        shape = (4 * h, 4 * w, c)
+        if self.device == "metal" or (self.device == "auto" and image.size >= 512 * 512):
+            result = metal_dispatch(
+                "upscale4",
+                image,
+                self.table,
+                struct.pack("4I", w, h, c, 0),
+                shape,
+                np.uint8,
+                image.size,
+                device=self.device,
+            )
+            if result is not None:
+                self.last_device = "metal"
+                return result
+        self.last_device = "cpu"
+        out = np.empty(shape, dtype=np.uint8)
         if self.kernel(np.ascontiguousarray(image), self.table, out, w, h, c):
             raise ValueError("Native super-resolution failed")
         return out
@@ -125,13 +149,32 @@ class Upscaler:
                 raise ValueError("Supply a single 8-bit RGB, palette or greyscale still")
             if opened.width * opened.height > MAX_INPUT:
                 raise ValueError("Source exceeds 4096² pixels")
-            image = ImageOps.exif_transpose(opened) if opened.getexif().get(274, 1) != 1 else opened
-            original = image.size
+            tag = opened.getexif().get(274, 1)
+            oriented = None
+            orientation = "pillow" if tag != 1 else "none"
+            if (
+                self.device != "cpu"
+                and opened.mode in ("RGB", "L")
+                and "transparency" not in opened.info
+                and tag in range(2, 9)
+                and opened.width * opened.height > 32768
+                and (
+                    self.device == "metal"
+                    or (tag >= 5 and opened.width * opened.height >= 4096 * 1024)
+                )
+                and opencv_accel.available()
+            ):
+                oriented = opencv_accel.orient(np.asarray(opened), tag)
+            image = ImageOps.exif_transpose(opened) if oriented is None and tag != 1 else opened
+            original = image.size if oriented is None else oriented.shape[1::-1]
             target = _target(original, size)
             profile = image.info.get("icc_profile")
             alpha = "A" in image.mode or "transparency" in image.info
             grey = image.mode in ("L", "LA")
-            if alpha:
+            if oriented is not None:
+                orientation = "opencv-metal"
+                values = oriented[:, :, None] if grey else oriented
+            elif alpha:
                 image = image.convert("LA" if grey else "RGBA").convert("La" if grey else "RGBa")
                 mask = image.getchannel(image.getbands()[-1])
                 values = np.asarray(image)[:, :, :-1].copy()
@@ -142,11 +185,13 @@ class Upscaler:
 
         inference = 0.0
         passes = 0
+        devices = []
         while True:
             begin = perf_counter()
             result = self.infer(values)
             inference += perf_counter() - begin
             passes += 1
+            devices.append(self.last_device)
             if result.shape[1] >= target[0] and result.shape[0] >= target[1]:
                 break
             # A second pass only needs one source sample per 4x4 output block.
@@ -178,6 +223,8 @@ class Upscaler:
             "size": target,
             "model": MODEL,
             "passes": passes,
+            "pass_devices": devices,
+            "orientation": orientation,
             "native_detail": False,
             "inference_ms": round(inference * 1000, 3),
             "total_ms": round((perf_counter() - start) * 1000, 3),
@@ -209,7 +256,7 @@ def dispatch(args):
         if args.action == "setup":
             report = setup(args.model)
         elif args.action == "batch":
-            engine = Upscaler()
+            engine = Upscaler(args.device)
             outputs = [args.directory / f"{p.stem}-sr.png" for p in args.sources]
             if len({p.name.casefold() for p in outputs}) != len(outputs):
                 raise ValueError("Use distinct source names in a batch")
@@ -222,7 +269,7 @@ def dispatch(args):
                 )
             return 0
         else:
-            report = Upscaler().run(args.source, args.output, args.size)
+            report = Upscaler(args.device).run(args.source, args.output, args.size)
         print(json.dumps(report, ensure_ascii=False))
         return 0
     except (
@@ -247,6 +294,7 @@ def register(commands):
     batch.add_argument("directory", type=Path)
     batch.add_argument("sources", nargs="+", type=Path)
     for action in (run, batch):
+        action.add_argument("--device", choices=("auto", "cpu", "metal"), default="auto")
         action.add_argument(
             "--size", help="Exact WIDTHxHEIGHT at original aspect ratio (default 4x)"
         )

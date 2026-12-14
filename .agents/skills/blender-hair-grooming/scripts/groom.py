@@ -236,7 +236,7 @@ def render_atlas(name, columns=8, res=1024, out="//textures", seed=0, color=(0.1
     cam.location, cam.rotation_euler = (0.5, -2.0, 0.5), (np.pi / 2, 0, 0)
     sc.camera = cam
     sc.render.engine = "CYCLES"
-    sc.cycles.samples, sc.cycles.device = 16, "CPU"
+    sc.cycles.samples = 16
     sc.render.resolution_x = sc.render.resolution_y = res
     sc.render.film_transparent = True
     sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "RGBA"
@@ -263,7 +263,7 @@ def render_atlas(name, columns=8, res=1024, out="//textures", seed=0, color=(0.1
             nt.links.new(info.outputs[setup], em.inputs["Color"])
         sc.view_settings.view_transform = "Standard" if key == "BC" else "Raw"  # data maps stay linear
         sc.render.filepath = os.path.join(out_dir, f"T_{name}_{key}.png")
-        with bpy.context.temp_override(scene=sc):
+        with bx.cycles_device(sc, "GPU"), bpy.context.temp_override(scene=sc):
             bpy.ops.render.render(write_still=True, scene=sc.name)
         paths[key] = sc.render.filepath
     for d in (ob, cam):

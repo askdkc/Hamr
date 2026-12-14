@@ -11,6 +11,8 @@ from typing import Any
 import bpy
 from mathutils import Vector
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 
 def luminous(name: str, color: tuple[float, float, float]) -> Any:
     material = bpy.data.materials.new(name)
@@ -159,14 +161,12 @@ def main() -> None:
     rig = bpy.data.objects["Humanoid"]
     keys = bpy.data.meshes["Character"].shape_keys.key_blocks
     scale = rig.data.bones["head"].head_local.z / 0.69
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    configure_cycles(scene)
     scene.cycles.samples = 9
     scene.cycles.seed = 42
     scene.cycles.use_animated_seed = False
     scene.cycles.max_bounces = 1
     scene.cycles.use_denoising = True
-    scene.cycles.denoising_use_gpu = False
     scene.render.use_persistent_data = True
     scene.render.threads_mode = "FIXED"
     scene.render.threads = 4

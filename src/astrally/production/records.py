@@ -74,7 +74,10 @@ def locked(root: Path, expected: str | None = None) -> Data:
         )
         for name, (eye, aim, role) in design.VIEWS.items()
     }
-    if fingerprint(design.contract(expected_views)) != fingerprint(brief):
+    contract = design.contract(expected_views)
+    if brief.get("render", {}).get("device") == "CPU":  # Legacy pinned CPU briefs.
+        contract["render"]["device"] = "CPU"
+    if fingerprint(contract) != fingerprint(brief):
         raise ValueError("Missing frozen gate, camera or scope")
     for name, cam in brief["views"].items():
         path = root / "plates" / f"{name}.png"

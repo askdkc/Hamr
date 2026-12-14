@@ -19,6 +19,10 @@ Astrally checks `--blender-path`, then `BLENDER_PATH`, then the shell search pat
 astrally check-env --blender-path "/Applications/Blender.app"
 ```
 
+Run `astrally --json check-env --metal` to verify native Metal compute and
+Cycles device discovery. See [Metal support and measurements](Metal.md) for
+the individual tools and CPU overrides.
+
 ## Try colors without rebuilding
 
 ```sh

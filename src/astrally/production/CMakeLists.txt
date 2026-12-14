@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(astrally_opencv LANGUAGES CXX)
+find_package(OpenCV 5 CONFIG REQUIRED COMPONENTS core)
+message(STATUS "Astrally OpenCV ${OpenCV_VERSION} from ${OpenCV_DIR}")
+add_library(astrally_opencv SHARED opencv_accel.cpp)
+target_compile_features(astrally_opencv PRIVATE cxx_std_17)
+target_link_libraries(astrally_opencv PRIVATE opencv_core)

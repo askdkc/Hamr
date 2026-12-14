@@ -1,6 +1,7 @@
 """Capture matching presentation instants and retain the weakest frame of each step."""
 
 import json
+import struct
 from bisect import bisect_right
 from fractions import Fraction
 from pathlib import Path
@@ -11,6 +12,7 @@ from PIL import Image, ImageChops
 
 from astrally.movie.project import sha256
 from astrally.reference_video.media import extract, local_input, probe
+from astrally.scripts.compute import available, dispatch
 
 THRESHOLD = 0.95
 
@@ -28,10 +30,32 @@ class MismatchError(ValueError):
         )
 
 
-def similarity(a: Image.Image, b: Image.Image) -> float:
+def similarity(a: Image.Image, b: Image.Image, *, device: str = "auto") -> float:
     """RGB SSIM with 8x8 population statistics and replicated border pixels."""
     if a.size != b.size:
         raise ValueError("Screenshots must have matching dimensions")
+
+    w, h = a.size
+    if device == "metal" or (device == "auto" and w * h >= 65536 and available()):
+        count = ((w + 7) // 8) * ((h + 7) // 8)
+        left, right = (np.asarray(im if im.mode == "RGB" else im.convert("RGB")) for im in (a, b))
+        sums = dispatch(
+            "moments",
+            left,
+            right,
+            struct.pack("2I", w, h),
+            (count, 5, 3),
+            np.uint32,
+            count,
+            device=device,
+        )
+        if sums is not None:
+            # All means and products are exactly representable binary fractions.
+            # Preserve the CPU order of operations and the final float64 reduction.
+            mx, my, xx, yy, xy = (sums[:, i, :] / 64.0 for i in range(5))
+            return _ssim(mx, my, xx - mx * mx, yy - my * my, xy - mx * my)
+    elif device not in ("cpu", "auto"):
+        raise ValueError("Expected auto, cpu or metal")
 
     def blocks(image):
         pixels = np.asarray(image.convert("RGB"), dtype=np.float64)
@@ -46,9 +70,13 @@ def similarity(a: Image.Image, b: Image.Image) -> float:
     mx, my = mean(x), mean(y)
     x -= mx
     y -= my
+    return _ssim(mx, my, mean(x * x), mean(y * y), mean(x * y))
+
+
+def _ssim(mx, my, xx, yy, xy):
     c1, c2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
     level = (2 * mx * my + c1) / (mx**2 + my**2 + c1)
-    detail = (2 * mean(x * y) + c2) / (mean(x * x) + mean(y * y) + c2)
+    detail = (2 * xy + c2) / (xx + yy + c2)
     return float(np.mean(level * detail))
 
 

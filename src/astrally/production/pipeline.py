@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def sources() -> dict[str, str]:
-    return {file: sha256(HERE / file) for file in ("capture.py", "studio.py", "casket.py")}
+    files = ("capture.py", "studio.py", "casket.py", "../scripts/cycles_device.py")
+    return {file: sha256(HERE / file) for file in files}
 
 
 def blender(mode: str, src: Path, folder: Path) -> None:
@@ -32,7 +33,15 @@ def blender(mode: str, src: Path, folder: Path) -> None:
     )
     if not result.success:
         raise ValueError("Local Blender failure " + (result.stdout + result.stderr)[-1700:])
-    save(folder / "runtime.json", {"elapsed": result.elapsed, "device": "Cycles CPU", "threads": 4})
+    devices = [
+        s.split("=")[1] for s in result.stdout.splitlines() if s.startswith("ASTRALLY_CYCLES=")
+    ]
+    if len(devices) != 1 or devices[0] not in ("Metal", "CPU"):
+        raise ValueError("Missing Cycles device evidence")
+    save(
+        folder / "runtime.json",
+        dict(elapsed=result.elapsed, device=f"Cycles {devices[0]}", threads=4),
+    )
 
 
 def take(root: Path, brief: Data, entries: list[Data], change: Data) -> None:

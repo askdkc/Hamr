@@ -13,6 +13,8 @@ from typing import Any
 import bpy  # type: ignore[import-not-found]
 from mathutils import Vector  # type: ignore[import-not-found]
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 Color = tuple[float, float, float]
 Point = tuple[float, float, float]
 
@@ -245,8 +247,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    configure_cycles(scene)
     scene.cycles.samples = 4
     scene.cycles.max_bounces = 0
     scene.cycles.use_denoising = False

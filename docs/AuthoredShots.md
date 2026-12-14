@@ -37,7 +37,7 @@ astrally direct check-render take-b
 astrally direct compare-renders take-a take-b review-a
 ```
 
-Either recipe can run alone. An omitted backend defaults to Blender unless supplied by flag. A conflicting flag fails. The existing avatar, shot comparison and audio-first movie commands retain their previous defaults. Native rendering does not invoke Blender. It draws triangles with the packaged Metal shader, a depth buffer and 4× MSAA. Shader compilation, PNG readback and H.264 encoding are local host tasks. The Blender worker requires Cycles Metal and optionally runs CPU denoising. No CPU render fallback is accepted.
+Either recipe can run alone. An omitted backend defaults to Blender unless supplied by flag. A conflicting flag fails. The existing avatar, shot comparison and audio-first movie commands retain their previous defaults. Native rendering does not invoke Blender. It draws triangles with the packaged Metal shader, a depth buffer and 4× MSAA. Shader compilation, PNG readback and H.264 encoding are local host tasks. The Blender worker requires Cycles Metal and requests GPU denoising when enabled. No CPU render fallback is accepted.
 
 ## Author an opaque Metal mesh
 

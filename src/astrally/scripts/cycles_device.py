@@ -1,5 +1,7 @@
 """Select current Cycles devices for this Blender process only."""
 
+import os
+
 import bpy
 
 
@@ -19,6 +21,8 @@ def metal_devices():
 
 
 def configure(scene, device="auto"):
+    if device == "auto":
+        device = os.environ.get("ASTRALLY_CYCLES_DEVICE", "auto")
     if device not in ("auto", "cpu", "metal"):
         raise ValueError(f"Unknown Cycles device {device!r}")
     scene.render.engine = "CYCLES"
@@ -33,7 +37,7 @@ def configure(scene, device="auto"):
     prefs.compute_device_type = "METAL"
     ids = {d.id for d in devices}
     for d in prefs.devices:
-        d.use = d.id in ids
+        d.use = d.type == "METAL" and d.id in ids
     scene.cycles.device = "GPU"
     scene.cycles.denoising_use_gpu = True
     return "metal"

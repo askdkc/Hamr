@@ -136,7 +136,7 @@ def test_parallel_png_roundtrip():
 
 
 def test_batch(model, tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(sr, "Upscaler", lambda: model)
+    monkeypatch.setattr(sr, "Upscaler", lambda device: model)
     parser = argparse.ArgumentParser()
     sr.register(parser.add_subparsers())
     paths = [tmp_path / f"{i}.png" for i in range(2)]
@@ -147,3 +147,40 @@ def test_batch(model, tmp_path, capsys, monkeypatch):
     reports = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert [Path(r["output"]).name for r in reports] == ["0-sr.png", "1-sr.png"]
     assert args.func(args) == 2
+
+
+def test_metal_parity_on_arbitrary_weights_and_strides(model, monkeypatch):
+    from astrally.scripts import compute
+
+    if compute._host() is None:
+        pytest.skip("requires a live Apple silicon Metal device")
+    rng = np.random.default_rng(11)
+    for shape in ((1, 1, 1), (1, 17, 3), (23, 1, 1), (257, 351, 3)):
+        image = rng.integers(0, 256, shape, dtype=np.uint8)[:, ::-1]
+        monkeypatch.setattr(model, "device", "cpu")
+        expected = model.infer(image)
+        monkeypatch.setattr(model, "device", "metal")
+        np.testing.assert_array_equal(model.infer(image), expected)
+        assert model.last_device == "metal"
+
+
+def test_metal_exif_to_saved_png(model, monkeypatch, tmp_path):
+    if not sr.opencv_accel.probe():
+        pytest.skip("OpenCV Metal bridge unavailable")
+    pixels = np.random.default_rng(3).integers(0, 256, (187, 263, 3), dtype=np.uint8)
+    source = tmp_path / "rotated.png"
+    exif = Image.Exif()
+    exif[274] = 6
+    Image.fromarray(pixels).save(source, exif=exif, icc_profile=b"profile")
+    outputs = []
+    for device in ("cpu", "metal"):
+        monkeypatch.setattr(model, "device", device)
+        out = tmp_path / f"{device}.png"
+        info = model.run(source, out)
+        assert info["orientation"] == ("pillow" if device == "cpu" else "opencv-metal")
+        assert info["pass_devices"] == [device]
+        with Image.open(out) as image:
+            assert image.size == (748, 1052)
+            assert image.info["icc_profile"] == b"profile"
+            outputs.append(image.tobytes())
+    assert outputs[0] == outputs[1]

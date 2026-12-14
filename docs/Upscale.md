@@ -21,7 +21,14 @@ are separate from the Astrally distribution. Verify their terms for your use.
 The SHA-256 is `ad3fe9046bb664afade06c703cd3398273723c19af30400de4c241680085cba9`.
 The model and compiled code live in `~/.cache/astrally/upscale`. Set
 `ASTRALLY_SR_HOME` to a private writable directory to relocate both.
-Run setup again after a kernel change.
+Run setup again after a change to the CPU kernel.
+
+Both `run` and `batch` accept `--device auto|metal|cpu`. Automatic inference tries
+Metal on Apple silicon for at least 262,144 input channel samples per pass.
+The CPU kernel covers smaller jobs and unavailable GPUs. A forced Metal run
+fails if dispatch fails. Check `pass_devices` in the JSON result. The first
+GPU use builds the local host and compiles the shader. Decode, alpha handling,
+resizing and PNG compression still use the CPU.
 
 Each command writes a new PNG and emits one JSON record per image. The original
 is preserved. Batches use one model instance and stop at the first failure.

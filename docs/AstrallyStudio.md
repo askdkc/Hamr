@@ -15,7 +15,7 @@ model, texture, soundtrack or reference image is required for this scene.
 
 From the installed Astrally CLI, choose fresh output paths. Rendering requires
 Blender with Cycles Metal, FFmpeg and ffprobe. The tested setup uses Blender 5.3
-on Apple silicon. The compositor uses CPU bloom and the demo uses denoising.
+on Apple silicon. The compositor requests GPU bloom and the demo uses denoising.
 
 ```sh
 astrally world studio new my-study

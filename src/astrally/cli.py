@@ -316,19 +316,30 @@ def cmd_check_env(args: argparse.Namespace) -> int:
     env = pipeline.check_environment()
 
     blender_ok = env.get("blender_available", False)
+    ready = blender_ok
+    if getattr(args, "metal", False):
+        from astrally.production import opencv_accel
+        from astrally.scripts.compute import probe
+
+        env["metal_compute"] = probe()
+        env["opencv_metal"] = opencv_accel.probe()
+        ready = blender_ok and bool(env.get("metal_devices")) and bool(env["metal_compute"])
 
     if opts.json_output:
         print(format_json_output(env, opts))
-        return 0 if blender_ok else 1
+        return 0 if ready else 1
 
     if should_suppress_output(opts):
-        return 0 if blender_ok else 1
+        return 0 if ready else 1
 
     print(format_output("Astrally Build Environment Check", severity="info", options=opts))
     print("=" * 40)
 
     print(f"  Blender:     {'✓ ' + str(env.get('blender_version', '')) if blender_ok else '✗ Not found'}")
     print(f"  Build script: {'✓ Found' if env.get('build_script') else '✗ Not found'}")
+    if "metal_compute" in env:
+        print("  Metal compute: " + (env["metal_compute"] or "unavailable"))
+        print("  OpenCV Metal: " + (env["opencv_metal"] or "optional bridge unavailable"))
     if blender_ok:
         print(f"  {env.get('blender_path', '')}")
         print("  Built-in character supports .blend, .glb and .vrm")
@@ -336,7 +347,7 @@ def cmd_check_env(args: argparse.Namespace) -> int:
         for label, key in (("VRM Add-on", "vrm_addon"), ("MB-Lab", "mblab_addon")):
             status = {True: "installed", False: "not installed", None: "unknown"}[env.get(key)]
             print(f"  {label} (optional): {status}")
-        return 0
+        return 0 if ready else 1
     print("Blender not found. Install Blender.app or use --blender-path.")
     return 1
 
@@ -517,6 +528,9 @@ def main() -> int:
     # check-env
     env_parser = subparsers.add_parser("check-env", help="Check build environment")
     env_parser.add_argument("--blender-path", help="Blender executable or macOS .app")
+    env_parser.add_argument(
+        "--metal", action="store_true", help="Require Cycles Metal and verify native GPU compute"
+    )
     env_parser.set_defaults(func=cmd_check_env)
 
     # version

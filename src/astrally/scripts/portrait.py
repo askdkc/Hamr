@@ -1525,7 +1525,9 @@ def build_portrait(spec: dict, *, studio: bool) -> dict[str, float]:
         _studio(unit * 100)
         _frame(unit)
         scene = bpy.context.scene
-        configure(scene, options["device"] if options else "auto")
+        backend = configure(scene, options["device"] if options else "auto")
+        if hasattr(scene.render, "compositor_device"):
+            scene.render.compositor_device = "GPU" if backend == "metal" else "CPU"
         scene.cycles.use_adaptive_sampling = False
         scene.cycles.use_denoising = True
         scene.render.use_persistent_data = True

@@ -1,4 +1,4 @@
-"""Render Astrally's shared lake packet as an editable CPU Cycles shot.
+"""Render Astrally's shared lake packet as an editable Cycles shot.
 
 The shot uses real reflected terrain. A painted sky dome and camera-distance
 aerial perspective approximate dawn scattering without a volume march.
@@ -15,6 +15,8 @@ from typing import Any, cast
 
 import bpy  # type: ignore[import-not-found]
 from mathutils import Vector  # type: ignore[import-not-found]
+
+from astrally.scripts.cycles_device import configure as configure_cycles
 
 Point = tuple[float, float, float]
 Face = tuple[int, ...]
@@ -498,9 +500,8 @@ def _bloom(scene: Any, gain: float, sigma: float) -> None:
 def _setup(packet: dict[str, Any], u: Row) -> Any:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
-    s.render.engine = "CYCLES"
-    s.cycles.device = "CPU"
-    s.render.compositor_device = "CPU"
+    backend = configure_cycles(s)
+    s.render.compositor_device = "GPU" if backend == "metal" else "CPU"
     s.cycles.samples = int(u[8][3])
     s.cycles.use_animated_seed = False
     s.cycles.use_adaptive_sampling = False
@@ -509,7 +510,6 @@ def _setup(packet: dict[str, Any], u: Row) -> Any:
     s.cycles.diffuse_bounces = 1
     s.cycles.glossy_bounces = 2
     s.cycles.use_denoising = True
-    s.cycles.denoising_use_gpu = False
     s.cycles.denoising_quality = "FAST" if s.cycles.samples < 8 else "BALANCED"
     s.render.threads_mode = "FIXED"
     s.render.threads = 4
@@ -633,7 +633,8 @@ def main() -> None:
         s.render.filepath = str((out / f"frame-{index:06d}.png").resolve())
         bpy.ops.render.render(write_still=True)
     with (out / "proof.json").open("x", encoding="utf8") as stream:
-        json.dump(dict(device="Cycles CPU", frames=frames), stream, allow_nan=False, indent=2)
+        device = "Cycles Metal" if s.cycles.device == "GPU" else "Cycles CPU"
+        json.dump(dict(device=device, frames=frames), stream, allow_nan=False, indent=2)
 
 
 if __name__ == "__main__":

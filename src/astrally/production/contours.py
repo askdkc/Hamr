@@ -1,11 +1,16 @@
 """Compare aligned, unscaled PNG object-ID passes using pixel centers."""
 
 import math
+import struct
 from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
+
+from astrally.scripts.compute import dispatch
+
+from . import opencv_accel
 
 _Ids = NDArray[np.uint8]
 _Mask = NDArray[np.bool_]
@@ -29,16 +34,49 @@ def _pair(reference: Path, measured: Path) -> tuple[_Ids, _Ids]:
 
 def _contour(region: _Mask) -> _Mask:
     """Inner eight-neighbor boundary including holes and the edge of the canvas."""
-    padded = np.pad(region, 1, constant_values=False)
-    windows = np.lib.stride_tricks.sliding_window_view(padded, (3, 3))
-    return region & ~windows.all(axis=(-2, -1))
+    interior = np.zeros_like(region)
+    columns = region[:, :-2] & region[:, 1:-1] & region[:, 2:]
+    interior[1:-1, 1:-1] = columns[:-2] & columns[1:-1] & columns[2:]
+    return region & ~interior
 
 
-def _mean_distance(source: _Mask, target: _Mask) -> float:
+def _mean_distance(source: _Mask, target: _Mask, *, device: str = "auto") -> float:
     """Exact mean distance from source pixels to their nearest target pixel."""
-    y, x = np.nonzero(source & ~target)
-    if not len(x):
+    indices = np.flatnonzero(source & ~target)
+    if not len(indices):
         return 0.0
+    h, w = target.shape
+    hits = None
+    if target.size < 2**31 and (device == "metal" or (device == "auto" and target.size >= 65536)):
+        hits = dispatch(
+            "nearest_edge",
+            target,
+            indices.astype(np.uint32),
+            struct.pack("2I", w, h),
+            (len(indices),),
+            np.uint16,
+            len(indices),
+            device=device,
+        )
+    if hits is None:
+        distances = _distances(target, indices)
+    else:
+        distances = hits.astype(np.int64)
+        missing = hits == 65535
+        if missing.any():
+            pending = indices[missing]
+            exact = opencv_accel.distances(target, pending)
+            distances[missing] = _distances(target, pending) if exact is None else exact
+
+    # Keep the original reduction order for pinned comparison receipts.
+    total = 0.0
+    for start in range(0, len(indices), 1024):
+        total += float(np.sqrt(distances[start : start + 1024]).sum())
+    return total / np.count_nonzero(source)
+
+
+def _distances(target, indices):
+    y, x = np.divmod(indices, target.shape[1])
 
     # Find the nearest target on each row from the left and right. An empty
     # row gets a distance larger than the diagonal and cannot win the minimum.
@@ -52,12 +90,12 @@ def _mean_distance(source: _Mask, target: _Mask) -> float:
     # Minimize over rows in bounded batches, avoiding a matrix of all contour
     # pairs. Shared pixels contribute zero but still count in the denominator.
     rows = np.arange(height)[:, None]
-    total = 0.0
+    result = np.empty(len(x), dtype=np.int64)
     for start in range(0, len(x), 1024):
         batch = slice(start, start + 1024)
         squared = horizontal_sq[:, x[batch]] + (rows - y[batch]) ** 2
-        total += float(np.sqrt(squared.min(axis=0)).sum())
-    return total / int(source.sum())
+        result[batch] = squared.min(axis=0)
+    return result
 
 
 def compare(reference: Path, measured: Path, *, label: int | None = None) -> dict[str, float]:

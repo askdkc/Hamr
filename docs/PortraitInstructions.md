@@ -66,7 +66,7 @@ Unknown fields, duplicate keys, unsupported values, malformed guides and nonfini
 | hair.style | Required bob, twin-tails, straight, long-straight, wavy or wild-curly |
 | hair.length | short, medium, shoulder, shoulder-plus, long or very-long. Relative to the style. A long bob stays a bob |
 | hair | volume, highlight_strength and bloom each 0–1. color.roots, mid, tips. fringe classic, swept, layered or woven adds progressively more temple detail. finish standard, directional or satin. The last two require layered or woven and allow bloom |
-| hair.groom | Optional CPU anime curves. Required preset anime and device cpu when present. guide_count 64–3000, strand_count 100–150000 including flyaways with enough regular strands for all guides, points 16–64, seed 0–2147483647, samples 1–4096. Use the small example for review |
+| hair.groom | Optional anime curves. Set preset to anime and device to auto, metal or cpu. guide_count 64–3000, strand_count 100–150000 including flyaways with enough regular strands for all guides, points 16–64, seed 0–2147483647, samples 1–4096. Use the small example for review |
 | portrait.cut | fringe parted, blunt or diagonal. left_length and right_length each 0.55–1.25. crown smooth or pointed-pair. accessory none, leaf-left or leaf-right. guides described below |
 | portrait.outfit | tunic or high-collar. One optional clothing list item may specify primary_hex, accent_hex and trim_hex |
 | export.format | Required blend |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import struct
 
 import numpy as np
 from PIL import Image
@@ -10,6 +11,7 @@ from pydantic import Field
 
 from astrally.harness.contracts import Vec
 from astrally.movie.project import Record
+from astrally.scripts.compute import available, dispatch
 
 
 class EmptyVolumeError(ValueError):
@@ -103,7 +105,49 @@ def _surface(field, origin, step):
     return dict(version="astrally.world-mesh/1", vertices=vertices.tolist(), faces=faces.tolist())
 
 
-def fuse(views, masks, center, span, resolution, corrections):
+def _classify(constraints, origin, step, n, device):
+    """Certify flat silhouette regions, leaving a conservative border for the CPU."""
+    if not constraints or n > 256 or sum(mask.size for _, mask in constraints) > 128_000_000:
+        return None
+    cameras = bytearray()
+    labels = []
+    offset = 0
+    nonnegative = True
+    for view, mask in constraints:
+        h, w = mask.shape
+        scale = w / view.width
+        axes = view.axes()
+        projection = np.column_stack(
+            (
+                axes * (step * scale),
+                (origin - view.target) @ axes.T * scale + np.array([w, h]) / 2,
+            )
+        )
+        # Keep the float32 dot-product error well below the half-pixel margin.
+        # Extremely narrow crops or large coordinates use the reference path.
+        bound = np.abs(projection) @ [n, n, n, 1]
+        if not np.all(bound < 100000) or scale > 1e8:
+            return None
+        cameras.extend(struct.pack("8f4I", *projection.ravel(), w, h, offset, view.crop))
+        label = np.full(mask.shape, 2, dtype=np.uint8)
+        label[mask == 0] = 0
+        label[mask == 1] = 1
+        labels.append(label.ravel())
+        nonnegative = nonnegative and bool(np.all(mask >= 0))
+        offset += mask.size
+    return dispatch(
+        "silhouette",
+        np.concatenate(labels),
+        np.frombuffer(cameras, np.uint8),
+        struct.pack("4I", n, len(constraints), nonnegative, 0),
+        (n, n, n),
+        np.uint8,
+        n**3,
+        device=device,
+    )
+
+
+def fuse(views, masks, center, span, resolution, corrections, *, device="auto"):
     """Intersect all observed cones, applying signed silhouette residuals in each camera."""
     step = span / resolution
     origin = np.array(center) - span / 2 - step / 2
@@ -114,15 +158,33 @@ def fuse(views, masks, center, span, resolution, corrections):
         mask = masks[name]
         # Interior stays solid, excess shrinks and missed coverage expands at the boundary.
         constraints.append((view, mask + corrections.get(name, 0)))
+    if device not in ("cpu", "metal", "auto"):
+        raise ValueError("Expected auto, cpu or metal")
+    labels = None
+    if device == "metal" or (device == "auto" and resolution >= 40 and available()):
+        labels = _classify(constraints, origin, step, resolution, device)
+        if labels is None and device == "metal":
+            raise ValueError("Silhouette projection exceeds Metal precision or size limits")
     for start in range(1, n - 1, 8):
         end = min(start + 8, n - 1)
-        grid = np.mgrid[start:end, 1 : n - 1, 1 : n - 1].reshape(3, -1).T
+        block = field[start:end, 1:-1, 1:-1]
+        if labels is None:
+            grid = np.mgrid[start:end, 1 : n - 1, 1 : n - 1].reshape(3, -1).T
+        else:
+            block[:] = labels[start - 1 : end - 1]
+            pending = np.nonzero(block == 2)
+            if not len(pending[0]):
+                continue
+            grid = np.column_stack(pending) + [start, 1, 1]
         points = origin + grid * step
         value = np.ones(len(grid))
         for view, mask in constraints:
             xy = view.project(points, mask.shape[::-1])
             value = np.minimum(value, _sample(mask, xy, float(view.crop)))
-        field[start:end, 1:-1, 1:-1] = value.reshape(end - start, resolution, resolution)
+        if labels is None:
+            block[:] = value.reshape(block.shape)
+        else:
+            block[pending] = value
     return _surface(field, origin, step)
 
 

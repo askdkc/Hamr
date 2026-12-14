@@ -178,7 +178,7 @@ the full job. Existing Blender character commands and the
 
 This route uses the installed Astrally package, Apple clang with C++20 and
 Objective-C++, macOS Metal and Metal Performance Shaders (MPS), Blender
-with CPU Cycles and compositor nodes, Python with NumPy and Pillow, FFmpeg
+with Cycles and compositor nodes, Python with NumPy and Pillow, FFmpeg
 with libx264/AAC and ffprobe. The tested combination used Apple M6, clang
 21, Blender 5.3.1 and FFmpeg 9.1. No online assets, credentials or generation
 services are needed. Local rendering work remains inside a fresh take folder.
@@ -327,7 +327,7 @@ bloom, converts to sRGB and writes to a shared RGBA8 texture for PPM readback.
 The executable takes no scene-supplied shader through the public CLI.
 
 [cycles.py](../src/astrally/direct/cycles.py) builds independent mesh geometry,
-material nodes, animated water normals, reed shape keys and CPU Cycles
+material nodes, animated water normals, reed shape keys and Cycles (Metal when available)
 lighting. The compositor uses denoising and glare. The sky has a warm
 dawn gradient, and a separate restrained specular light limits the sun path.
 In very cool scenes that tint can conflict with the requested palette.

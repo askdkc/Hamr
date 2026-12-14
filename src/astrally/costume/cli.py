@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from astrally.blender_bridge.runner import resolve_blender
+from astrally.blender_bridge.runner import BLENDER_IMPORT, resolve_blender
 from astrally.movie.project import fingerprint, read_json, sha256
 from astrally.production import records
 
@@ -40,7 +40,11 @@ def tools_pin():
     return fingerprint(
         {
             f.name: sha256(f)
-            for f in [*base.glob("*.py"), base.parent / "production" / "contours.py"]
+            for f in [
+                *base.glob("*.py"),
+                base.parent / "production" / "contours.py",
+                base.parent / "scripts" / "cycles_device.py",
+            ]
         }
     )
 
@@ -82,6 +86,8 @@ def run(args):
             "2",
             "--python-exit-code",
             "1",
+            "--python-expr",
+            BLENDER_IMPORT,
             "--python",
             str(Path(__file__).with_name("sample.py")),
             "--",

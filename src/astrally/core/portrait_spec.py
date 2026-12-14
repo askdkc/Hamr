@@ -419,7 +419,11 @@ def parse_portrait(raw):
         number(hair.get(k, 0), "hair." + k, 0, 1)
     if "groom" in hair:
         require(hair["groom"].get("preset") == "anime", "hair.groom.preset", "anime")
-        require(hair["groom"].get("device") == "cpu", "hair.groom.device", "cpu")
+        require(
+            hair["groom"].get("device") in ("auto", "metal", "cpu"),
+            "hair.groom.device",
+            "auto, metal or cpu",
+        )
     for obj in [body.get("skin", {}), eyes, *raw.get("clothing", [])]:
         for k, v in obj.items():
             if k.endswith("_hex"):

@@ -11,6 +11,8 @@ import numpy as np
 from mathutils import Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
+from astrally.scripts.cycles_device import configure as configure_cycles
+
 
 def geometry(obj, graph):
     """Use evaluated vertices for both rigidity and world-space triangle intersections."""
@@ -124,8 +126,7 @@ def check_framing(scene, graph, plan, key, projection, camera):
 
 def capture(scene, plan, sizes, stress, out):
     render = scene.render
-    render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
+    configure_cycles(scene)
     scene.cycles.samples = 4
     scene.cycles.use_denoising = False
     scene.cycles.use_animated_seed = False

@@ -22,7 +22,7 @@ DIFFERENCES = {
     "metal": "Ray intersections, height strips, conifer and reed cutouts, "
     "procedural eroded slabs, single reflected ray, analytic aerial perspective, "
     "MPS Gaussian bright pass.",
-    "cycles": "Cycles CPU meshes, shader nodes, directional light with reduced specular "
+    "cycles": "Cycles meshes, shader nodes, directional light with reduced specular "
     "energy, denoised multibounce reflection, camera-distance haze, compositor bloom.",
 }
 
@@ -104,7 +104,7 @@ def paths(out: Path, engine: Engine, job: Data) -> list[Path]:
 
 
 def _camera(proof: Data, job: Data) -> None:
-    if proof["device"] != "Cycles CPU":
+    if proof["device"] not in ("Cycles CPU", "Cycles Metal"):
         raise ValueError("unexpected Cycles device")
     for n, (frame, v) in enumerate(
         zip(proof["frames"], job["uniforms"], strict=True), job["start"]
