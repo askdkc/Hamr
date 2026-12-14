@@ -27,17 +27,21 @@ astrally direct smooth clean takes/blur90 --edit cut.json --project . --audio mi
 - `--audio` は区間と長さが一致する16ビットPCM WAV（モノラルまたはステレオ）。音のない試写では省ける。
   音付きは `master.mov`、無音は `picture.mov` を確認する。元の作画枚数と時刻は変わらない。
 
-## Metalでの露光
+## Metalでの動きの推定と露光
 
 macOSでは標準の `--shutter-backend auto` が同梱のソースをAppleのClangでビルドし、Metalを優先する。
 Command Line ToolsとMetal対応GPUが必要。初期化できない場合はCPUに切り替え、理由を `execution.fallback` に残す。
 Metalが必要な時は `metal` を明示する。初期化に失敗すれば停止し、処理途中のGPUエラーはどの設定でも停止する。
 CPUとの比較には `--shutter-backend cpu` で同じ連番、角度、マスク、編集点を別の保存先に指定する。
 
-OpenCVがCPUで前後の動きを推定し、対応点を照合する。Metalが軌道の長さ、画面への拡大、マスクと線形光の積算を処理する。
-`report.json` の `execution` で `backend`、`device`、`gpu_frames`、`gpu_ms` を確認する。
+OpenCVで輝度画像を作り、長辺を最大1024 pxに縮小する。Metalは粗い解像度から順に前後の動きを推定し、
+対応点を照合する。続いて出力解像度でマスクを適用し、線形光で積算する。
+CPU版のOpenCV DISとは推定方法が異なるため、細い線や遮蔽の境界を見比べる。
+`report.json` の `execution` で `backend`、`device` と `tracking`（Metalでは `metal-pyramid`）を確認する。
+推定した組数は `flow_gpu_pairs`、合計GPU時間は `flow_gpu_ms`。カット、止め、急な明度変化は推定を省くため、
+組数は `flow_pairs` と照合する。露光は `gpu_frames` と `gpu_ms` で別に確認する。
 0度の時は `off`。前後に同じショットの絵がないコマは露光を省く。
-`frames[].exposure_ms` は各コマの露光呼び出しの経過時間。光学フロー、ビルド、画像入出力、動画圧縮は含まない。
+`frames[].flow_ms` は次のコマとの動きの推定、`frames[].exposure_ms` は露光の呼び出しにかかった時間。ビルド、画像入出力、動画圧縮は含まない。
 
 ## 比較と採否
 

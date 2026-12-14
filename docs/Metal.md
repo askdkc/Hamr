@@ -37,7 +37,15 @@ verifies a transpose and flip on a Metal device and caches the library.
 Check `opencv_metal` separately from `metal_compute` and `metal_devices`.
 A missing adapter leaves the existing CPU paths available. The installed
 C++ backend supports flips, transposes and memory copies. Python OpenCV
-still handles DIS optical flow, remapping, filters and video diagnostics.
+still handles CPU DIS optical flow, remapping, filters and video diagnostics.
+
+Japanimation uses its own Metal kernels independently of the OpenCV adapter.
+For nonzero shutters, `--shutter-backend metal` runs bidirectional patch matching
+on a luminance pyramid, subpixel refinement, consistency checks and exposure.
+Tracking uses up to 1024 pixels on the long side. The shutter integrates at
+output resolution. OpenCV prepares grayscale inputs and checks for flashes.
+Explicit cuts, holds and flashes skip the flow dispatch. Compare `flow_gpu_pairs`
+with `flow_pairs` in the execution record to verify coverage.
 
 The full distance search computes row distances in parallel, transposes
 them with OpenCV Metal, and scans contiguous columns with exact integer

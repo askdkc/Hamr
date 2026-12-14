@@ -45,7 +45,11 @@ def test_masked_exposure_and_buffer_reuse(shape):
         gpu.close()
 
 
-def test_auto_and_forced_gpu_on_moving_plates(tmp_path):
+@pytest.mark.parametrize("cpu_flow", [True, False])
+def test_auto_and_forced_gpu_on_moving_plates(tmp_path, monkeypatch, cpu_flow):
+    def forbid_dis(*args):
+        pytest.fail("Metal tracking must not invoke CPU DIS")
+
     paths = []
     masks = tmp_path / "masks"
     masks.mkdir()
@@ -61,9 +65,18 @@ def test_auto_and_forced_gpu_on_moving_plates(tmp_path):
         mask[:90] = 255
         Image.fromarray(mask).save(masks / path.name)
         paths.append(path)
-    for backend in ("cpu", "auto", "metal"):
+    if not cpu_flow:
+        monkeypatch.setattr(cv, "DISOpticalFlow_create", forbid_dis)
+    for backend in ("cpu", "auto", "metal") if cpu_flow else ("auto", "metal"):
         report = expose(
-            paths, tmp_path / backend, (320, 180), 90, cuts=(3,), protect=masks, backend=backend
+            paths,
+            tmp_path / backend,
+            (320, 180),
+            90,
+            cuts=(3,),
+            protect=masks,
+            backend=backend,
+            cpu_flow=cpu_flow,
         )
         assert report["frames"][2]["next_pair"] == "cut"
         if backend == "cpu":
@@ -71,11 +84,71 @@ def test_auto_and_forced_gpu_on_moving_plates(tmp_path):
         info = report["execution"]
         assert info["backend"] == "metal" and info["gpu_frames"] == 6
         assert info["gpu_ms"] > 0 and info["device"]
+        assert info["tracking"] == ("opencv-dis" if cpu_flow else "metal-pyramid")
+        assert info["flow_pairs"] == 4
+        assert info["flow_gpu_pairs"] == (0 if cpu_flow else 4)
+        assert (info["flow_gpu_ms"] > 0) == (not cpu_flow)
+        for row in report["frames"]:
+            assert (row["flow_ms"] > 0) == (row["next_pair"] == "tracked")
         for path in paths:
-            clean, cpu, metal = [
-                np.asarray(Image.open(p))
-                for p in (path, tmp_path / "cpu" / path.name, tmp_path / backend / path.name)
+            clean, metal = [
+                np.asarray(Image.open(p)) for p in (path, tmp_path / backend / path.name)
             ]
             assert np.array_equal(metal[:90], clean[:90])
             assert not np.array_equal(metal[90:], clean[90:])
-            assert cv.absdiff(cpu, metal).max() <= 1
+            if cpu_flow:
+                # With identical motion, only rounding differences are acceptable.
+                cpu = np.asarray(Image.open(tmp_path / "cpu" / path.name))
+                assert cv.absdiff(cpu, metal).max() <= 1
+            else:
+                # The vertical stroke travels 16 px, so a 90-degree shutter
+                # should soften it horizontally over a four-pixel span.
+                x = 55 + 16 * int(path.stem.split("-")[1]) + 36
+                assert metal[105, x - 1, 0] > clean[105, x - 1, 0] + 30
+                assert metal[105, x, 0] < clean[105, x, 0] - 20
+
+
+@pytest.mark.parametrize(
+    "size, shift", [((79, 51), (-3, 2)), ((1024, 576), (28, -11)), ((321, 183), (7.5, -2.25))]
+)
+def test_bidirectional_tracking(size, shift):
+    w, h = size
+    rng = np.random.default_rng(60)
+    a = cv.GaussianBlur(rng.integers(0, 256, (h, w), np.uint8), (5, 5), 0)
+    dx, dy = shift
+    b = cv.warpAffine(a, np.float32([[1, 0, dx], [0, 1, dy]]), size, borderMode=cv.BORDER_REFLECT)
+    gpu = MetalExposure(size, size, 90, _LINEAR, track=True)
+    try:
+        forward, backward = gpu.estimate(a, b)
+        for field, sign in [(forward, 1), (backward, -1)]:
+            assert np.isfinite(field).all()
+            interior = field[h // 4 : 3 * h // 4, w // 4 : 3 * w // 4]
+            error = np.linalg.norm(interior - sign * np.array(shift), axis=2)
+            assert np.percentile(error, 90) < 0.3
+        assert gpu.pairs == 1 and gpu.flow_ms > 0
+    finally:
+        gpu.close()
+
+
+def test_opposing_motion_and_stationary_background():
+    size = (512, 256)
+    rng = np.random.default_rng(38)
+    a = np.full(size[::-1], 60, np.uint8)
+    b = a.copy()
+    for x, dx in ((40, 14), (312, -11)):
+        texture = rng.integers(20, 235, (144, 144), np.uint8)
+        a[56:200, x : x + 144] = texture
+        b[56:200, x + dx : x + dx + 144] = texture
+    gpu = MetalExposure(size, size, 90, _LINEAR, track=True)
+    try:
+        forward, backward = gpu.estimate(a, b)
+        for x, dx in ((40, 14), (312, -11)):
+            for field, offset, expected in ((forward, 0, dx), (backward, dx, -dx)):
+                region = field[80:176, x + offset + 24 : x + offset + 120]
+                error = np.linalg.norm(region - [expected, 0], axis=2)
+                assert np.percentile(error, 90) < 0.3
+                assert not field[:40].any()
+        # A second dispatch must not retain motion from the previous pair.
+        assert not np.any(gpu.estimate(a, a))
+    finally:
+        gpu.close()

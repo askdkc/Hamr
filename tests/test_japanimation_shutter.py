@@ -174,12 +174,16 @@ def test_explicit_metal_never_falls_back(tmp_path, monkeypatch):
     assert not (tmp_path / "strict").exists()
     report = expose(paths, tmp_path / "auto", SIZE, 90)
     assert report["execution"]["backend"] == "cpu"
+    assert report["execution"]["tracking"] == "opencv-dis"
+    assert report["execution"]["flow_pairs"] == 1
     assert report["execution"]["fallback"] == "GPU unavailable for test"
     off = expose(paths, tmp_path / "off", SIZE, 0, backend="metal")
     assert off["execution"]["backend"] == "off"
+    assert off["execution"]["tracking"] == "off" and off["execution"]["flow_pairs"] == 0
 
 
-def test_runtime_failure_does_not_switch_backends(tmp_path, monkeypatch):
+@pytest.mark.parametrize("cpu_flow", [True, False])
+def test_runtime_failure_does_not_switch_backends(tmp_path, monkeypatch, cpu_flow):
     from astrally.direct import shutter_metal
 
     closed = []
@@ -190,6 +194,9 @@ def test_runtime_failure_does_not_switch_backends(tmp_path, monkeypatch):
         def __init__(self, *args):
             pass
 
+        def estimate(self, *args):
+            raise RuntimeError("Flow command failed")
+
         def apply(self, *args):
             raise RuntimeError("Command failed")
 
@@ -199,6 +206,6 @@ def test_runtime_failure_does_not_switch_backends(tmp_path, monkeypatch):
     monkeypatch.setattr(shutter_metal, "MetalExposure", Broken)
     monkeypatch.setattr(sys, "platform", "darwin")
     paths = plates(tmp_path / "clean")
-    with pytest.raises(RuntimeError, match="Command failed"):
-        expose(paths, tmp_path / "out", SIZE, 90)
+    with pytest.raises(RuntimeError, match="Command failed" if cpu_flow else "Flow command failed"):
+        expose(paths, tmp_path / "out", SIZE, 90, cpu_flow=cpu_flow)
     assert closed == [True]

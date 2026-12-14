@@ -26,8 +26,9 @@ authorized production. Keep the production credo internal.
 4. Register the camera and layers. At movie assembly, follow the [motion blur pass](references/shutter.md).
    Run `astrally direct smooth` on the clean composites for a separate 90° trial when smoother
    motion is requested. Use the pinned edit where applicable. Protect ink, contacts and drawn
-   smears. For required Apple GPU runs use `--shutter-backend metal` and check the device,
-   processed frame count and GPU time in `report.json`. Compare against the clean take at
+   smears. For required Apple GPU runs use `--shutter-backend metal`. In `report.json` check
+   the device, `tracking` (`metal-pyramid`), tracked pairs, exposed frames and separate GPU
+   times for flow and exposure. Compare against the clean take at
    speed before choosing a shutter or retaining 0°.
    Never count exposure samples as drawings, blur across cuts or process an accepted movie.
 5. Check the timed cut, independent stills and decoded

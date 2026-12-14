@@ -63,12 +63,15 @@ def _reliable(cv, grid, source, target, flow, reverse):
     return motion * np.minimum(1, support.astype(np.float32) / 24)[..., None]
 
 
-def _pair(cv, estimator, grid, a, b):
+def _pair(cv, estimator, grid, a, b, tracker):
     if np.array_equal(a, b):
-        return np.zeros_like(grid), np.zeros_like(grid), "hold"
+        still = np.zeros((*a.shape, 2), np.float32)
+        return still, still, "hold"
     # Explicit edit boundaries take priority. This guard also catches flashes.
     if cv.mean(cv.absdiff(a, b))[0] > 55:
         return None, None, "discontinuity"
+    if tracker is not None:
+        return (*tracker.estimate(a, b), "tracked")
     forward = estimator.calc(a, b, None)
     backward = estimator.calc(b, a, None)
     return (
@@ -150,6 +153,7 @@ def expose(
     cuts: tuple[int, ...] = (),
     protect: Path | None = None,
     backend: str = "auto",
+    cpu_flow: bool = False,
 ) -> Data:
     """Write an isolated PNG sequence. Frame and cut numbers are absolute."""
     if not paths or not 0 <= shutter <= 360 or min(size) < 16 or max(size) > 8192:
@@ -164,25 +168,34 @@ def expose(
     flow_size = tuple(max(16, round(n * scale)) for n in size)
     if backend not in ("auto", "cpu", "metal"):
         raise ValueError("Unknown shutter backend")
-    gpu = None
-    info = dict(requested=backend, backend="cpu" if shutter else "off", tracking="opencv-dis")
+    gpu = tracker = None
+    info = dict(
+        requested=backend,
+        backend="cpu" if shutter else "off",
+        tracking="opencv-dis" if shutter else "off",
+    )
     if shutter and (backend == "metal" or (backend == "auto" and sys.platform == "darwin")):
         from .shutter_metal import MetalExposure
 
         try:
-            gpu = MetalExposure(size, flow_size, shutter, _LINEAR)
+            gpu = MetalExposure(size, flow_size, shutter, _LINEAR, not cpu_flow)
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
             if backend == "metal":
                 raise
             info["fallback"] = str(exc)
         else:
             info.update(backend="metal", device=gpu.device)
+            if not cpu_flow:
+                tracker = gpu
+                info["tracking"] = "metal-pyramid"
     try:
         destination.mkdir()
         rows = _sequence(
-            cv, paths, destination, size, flow_size, shutter, start, cuts, protect, gpu
+            cv, paths, destination, size, flow_size, shutter, start, cuts, protect, gpu, tracker
         )
+        info["flow_pairs"] = sum(row["next_pair"] == "tracked" for row in rows)
         if gpu is not None:
+            info.update(flow_gpu_ms=gpu.flow_ms, flow_gpu_pairs=gpu.pairs)
             info.update(gpu_ms=gpu.gpu_ms, gpu_frames=gpu.frames)
         return dict(shutter_degrees=shutter, opencv=cv.__version__, execution=info, frames=rows)
     finally:
@@ -190,9 +203,11 @@ def expose(
             gpu.close()
 
 
-def _sequence(cv, paths, destination, size, flow_size, shutter, start, cuts, protect, gpu):
-    grid = _grid(*flow_size)
-    estimator = cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_MEDIUM)
+def _sequence(cv, paths, destination, size, flow_size, shutter, start, cuts, protect, gpu, tracker):
+    grid = estimator = None
+    if shutter and tracker is None:
+        grid = _grid(*flow_size)
+        estimator = cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_MEDIUM)
 
     def load(path):
         rgb = _read(path, size)
@@ -206,11 +221,15 @@ def _sequence(cv, paths, destination, size, flow_size, shutter, start, cuts, pro
         number = start + index
         name = f"frame-{number:06d}.png"
         forward, state = None, "end"
+        flow_ms = 0.0
         if index + 1 < len(paths):
             following, next_gray = load(paths[index + 1])
             backward, state = None, "cut" if number + 1 in cuts else "disabled"
             if shutter and state != "cut":
-                forward, backward, state = _pair(cv, estimator, grid, gray, next_gray)
+                began = perf_counter()
+                forward, backward, state = _pair(cv, estimator, grid, gray, next_gray, tracker)
+                if state == "tracked":
+                    flow_ms = (perf_counter() - began) * 1000
         mask = _read(protect / name, size, mask=True) if protect else None
         result = current
         exposure_ms = 0.0
@@ -233,6 +252,7 @@ def _sequence(cv, paths, destination, size, flow_size, shutter, start, cuts, pro
             dict(
                 frame=number,
                 next_pair=state,
+                flow_ms=flow_ms,
                 exposure_ms=exposure_ms,
                 source_sha256=sha256(path),
                 mask_sha256=sha256(protect / name) if protect else None,

@@ -138,7 +138,8 @@ python /path/to/astrally/tools/japanimation/exposures.py cut.json --delivery 108
   奥行きに応じて視差を付ける。光源、髪の縁、床の影と反射を合わせる。白と暗色の背景で透過の穴や白縁を検査する。
 - 滑らかな動きを求められたら、合成連番から動画を作る時に [モーションブラーの比較](../.agents/skills/japanimation-workflow/references/shutter.md)を行う。
   `astrally direct smooth` で処理前と90度の別テイクを作り、カット境界と目や手の線を実速で確かめて採否を記録する。
-  Apple GPUで露光する時は `--shutter-backend metal` を指定し、`report.json` で機器、処理枚数とGPU時間を確認する。
+  Apple GPUで動きの推定と露光を行う時は `--shutter-backend metal` を指定する。
+  `report.json` の `execution` で機器、`tracking` が `metal-pyramid` であること、推定した組数と露光した枚数、各処理のGPU時間を確認する。
 - [独立レビュー](../.agents/skills/astrally-cinematic-review/SKILL.md)に従い、
   顔の寄り、手や足の接触、全景などを選ぶ。不合格なら該当レイヤーを直し、同じ時刻で再確認する。
 - 書き出した動画を再度デコードし、解像度、時刻、フレーム数、音の長さを確認する。

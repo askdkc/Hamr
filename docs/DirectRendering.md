@@ -41,12 +41,14 @@ These technical previews do not confer world or character approval.
 
 For [Japanimation frame assembly](../.agents/skills/japanimation-workflow/references/shutter.md),
 use `astrally direct smooth FRAMES NEW_TAKE --edit cut.json --shutter 90` after checking clean
-artwork. Install the optional `motion` extra for OpenCV tracking. On macOS the default
-`--shutter-backend auto` uses Apple Clang and Metal for the full-resolution exposure
-pass, recording a CPU fallback if initialization fails. Use `--shutter-backend metal`
-to require the GPU or `--shutter-backend cpu` for the reference path. Check the
-execution record for the actual device, GPU frame count and command time. Tracking
-and encoding remain separate from GPU time. The pass also runs before
+artwork. Install the optional `motion` extra for OpenCV preprocessing. On macOS the default
+`--shutter-backend auto` uses Apple Clang and Metal for bidirectional optical flow and
+full-resolution exposure, recording a CPU fallback if initialization fails. Use
+`--shutter-backend metal` to require both GPU passes or `--shutter-backend cpu` for
+OpenCV DIS and CPU exposure. The estimators can produce different motion near edges.
+In `report.json`, check `execution.tracking` for `metal-pyramid`, `flow_gpu_pairs` and
+`flow_gpu_ms` for tracking, and `gpu_frames` and `gpu_ms` for exposure. These GPU
+times exclude encoding. The pass also runs before
 encoding with `direct sandbox run ... --shutter 90` or `direct finish RUN --shutter 90`.
 Those commands default to 0° and keep the original frames. Sandbox previews reset at edit
 boundaries and store the processed sequence in `exposed/`. Use the separate smooth command

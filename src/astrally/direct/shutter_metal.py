@@ -45,10 +45,13 @@ def _library() -> ct.CDLL:
     lib.shutter_create.argtypes = [ct.c_uint] * 4 + [
         ct.c_float,
         ct.c_char_p,
+        ct.c_char_p,
         ct.c_void_p,
         ct.c_char_p,
     ]
     lib.shutter_create.restype = ct.c_void_p
+    lib.shutter_flow.argtypes = [ct.c_void_p] * 3 + [ct.c_char_p]
+    lib.shutter_flow.restype = ct.c_double
     lib.shutter_run.argtypes = [ct.c_void_p] * 5 + [ct.c_char_p]
     lib.shutter_run.restype = ct.c_double
     lib.shutter_destroy.argtypes = [ct.c_void_p]
@@ -57,22 +60,40 @@ def _library() -> ct.CDLL:
 
 
 class MetalExposure:
-    def __init__(self, size, flow_size, shutter, linear):
+    def __init__(self, size, flow_size, shutter, linear, track=False):
         self.lib = _library()
         self.message = ct.create_string_buffer(2048)
         shader = (_BASE / "shutter.metal").read_bytes()
+        flow_shader = (_BASE / "flow.metal").read_bytes() if track else None
         self.rgb_shape = (*size[::-1], 3)
         self.flow_shape = (*flow_size[::-1], 2)
         if linear.shape != (256,) or linear.dtype != np.float32 or not linear.flags.c_contiguous:
             raise ValueError("Expected a contiguous float32 sRGB lookup table")
         self.handle = self.lib.shutter_create(
-            *size, *flow_size, shutter, shader, linear.ctypes.data, self.message
+            *size, *flow_size, shutter, shader, flow_shader, linear.ctypes.data, self.message
         )
         if not self.handle:
             raise RuntimeError(self.message.value.decode(errors="replace"))
         self.device = self.message.value.decode(errors="replace")
         self.gpu_ms = 0.0
         self.frames = 0
+        self.flow_ms = 0.0
+        self.pairs = 0
+
+    def estimate(self, a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Track both directions in one command, returning confidence-filtered fields."""
+        if not self.handle or a.shape != self.flow_shape[:2] or b.shape != a.shape:
+            raise ValueError("Invalid Metal tracking context or frame dimensions")
+        pair = np.ascontiguousarray(np.stack((a, b), axis=-1), dtype=np.uint8)
+        fields = np.empty((2, *self.flow_shape), dtype=np.float32)
+        elapsed = self.lib.shutter_flow(
+            self.handle, pair.ctypes.data, fields.ctypes.data, self.message
+        )
+        if elapsed < 0:
+            raise RuntimeError(self.message.value.decode(errors="replace"))
+        self.flow_ms += elapsed
+        self.pairs += 1
+        return fields[0], fields[1]
 
     def close(self):
         self.lib.shutter_destroy(self.handle)
