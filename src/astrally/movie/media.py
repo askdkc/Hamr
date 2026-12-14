@@ -6,8 +6,10 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 from fractions import Fraction
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from .audio import wav_layout
@@ -71,14 +73,87 @@ def _input(path: Path, fmt: str = "mov", *, threads: str = DECODE_THREADS) -> li
     ]
 
 
-def _probe(path: Path, *, audio: bool) -> dict[str, Any]:
+def _uhd_frames(path: Path) -> list[dict[str, Any]] | None:
+    """Collect timestamps and digests in one decode when the native toolchain is present."""
+    source = Path(__file__).resolve().parents[1] / "direct" / "uhd_decode.cpp"
+    prefix = Path("/opt/homebrew")
+    if (
+        sys.platform != "darwin"
+        or not source.is_file()
+        or not (prefix / "include/libavformat/avformat.h").is_file()
+    ):
+        return None
+    with TemporaryDirectory() as folder:
+        binary = Path(folder) / "verify"
+        try:
+            built = subprocess.run(
+                [
+                    "/usr/bin/clang++",
+                    "-std=c++17",
+                    "-O2",
+                    f"-I{prefix}/include",
+                    f"-L{prefix}/lib",
+                    str(source),
+                    "-lavformat",
+                    "-lavcodec",
+                    "-lavutil",
+                    "-o",
+                    str(binary),
+                ],
+                capture_output=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if built.returncode:
+            return None
+        # A decode error must fail validation. Only a missing build can fall back.
+        rows = _run([str(binary), str(path.resolve())])
+    frames = []
+    for row in rows.splitlines():
+        pts, duration, digest = row.split()
+        if len(bytes.fromhex(digest)) != 32:
+            raise ValueError("Incomplete UHD frame hash")
+        frames.append(
+            dict(
+                media_type="video",
+                pts=int(pts),
+                duration=int(duration),
+                width=3840,
+                height=2160,
+                pix_fmt="yuv420p",
+                sha256=digest,
+            )
+        )
+    return frames
+
+
+def _probe(path: Path, *, audio: bool, uhd: bool = False) -> dict[str, Any]:
     entries = (
         "stream=codec_name,width,height,time_base,start_pts,duration_ts,sample_rate,channels,"
         "sample_aspect_ratio:stream_side_data=rotation:stream_disposition=attached_pic:"
         "frame=media_type,pts,duration,pkt_duration,nb_samples,width,height,pix_fmt:frame_side_data="
     )
-    args = ["ffprobe", "-v", "error", *_input(path), "-show_entries", entries, "-of", "json"]
-    data: dict[str, Any] = json.loads(_run(args))
+    args = ["ffprobe", "-v", "error", *_input(path), "-of", "json"]
+    frames = _uhd_frames(path) if uhd else None
+    data: dict[str, Any] = json.loads(
+        _run([*args, "-show_entries", entries if frames is None else entries.split(":frame=")[0]])
+    )
+    if frames is not None:
+        if audio:
+            samples = json.loads(
+                _run(
+                    [
+                        *args,
+                        "-select_streams",
+                        "a:0",
+                        "-show_entries",
+                        "frame=media_type,pts,duration,pkt_duration,nb_samples",
+                    ]
+                )
+            )
+            frames.extend(samples.get("frames", []))
+        data["frames"] = frames
     codecs = [s.get("codec_name") for s in data.get("streams", [])]
     expected = ["h264", "pcm_s16le"] if audio else ["h264"]
     if codecs != expected:
@@ -125,6 +200,8 @@ def _video(
     ):
         raise ValueError(f"{path}: expected {width}x{height} unrotated square-pixel yuv420p")
     _check_clock(stream, decoded, frames, fps, "video")
+    if decoded and "sha256" in decoded[0]:
+        return [bytes.fromhex(f["sha256"]) for f in decoded]
     raw = ["-map", "0:v:0", "-fps_mode", "passthrough", "-threads:v", "1"]
     rows = _run([*_FFMPEG, *_input(path), *raw, "-f", "framehash", "-hash", "sha256", "-"])
     hashes = [
@@ -153,7 +230,7 @@ def _report(data: dict[str, Any], hashes: list[bytes], fps: int) -> dict[str, An
 
 def inspect_clip(path: Path, *, frames: int, fps: int, width: int, height: int) -> dict[str, Any]:
     """Require a single silent H.264 track with the exact planned decoded timeline."""
-    data = _probe(path, audio=False)
+    data = _probe(path, audio=False, uhd=frames >= 48 and (width, height) == (3840, 2160))
     hashes = _video(path, data, frames, fps, width, height)
     return _report(data, hashes, fps)
 
@@ -184,6 +261,30 @@ def _master(master: Path, frames: int, fps: int) -> dict[str, Any]:
 
 
 def _encode(clips: list[Path], master: Path, destination: Path, fps: int) -> None:
+    if len(clips) == 1:
+        # The input is already frame-accurate H.264. Remux, then verify every decoded
+        # frame, timestamp and PCM sample through the same checks as a multi-shot edit.
+        _run(
+            [
+                *_FFMPEG,
+                *_input(clips[0]),
+                *_input(master, "wav"),
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-map_metadata",
+                "-1",
+                "-map_chapters",
+                "-1",
+                "-c",
+                "copy",
+                "-f",
+                "mov",
+                str(destination.absolute()),
+            ]
+        )
+        return
     # Concat opens every decoder up front. Bound the total extra workers.
     threads = str(max(1, int(DECODE_THREADS) // len(clips)))
     inputs = [arg for path in clips for arg in _input(path, threads=threads)]
@@ -214,11 +315,22 @@ def _movie(
     audio = _master(master, sum(counts), fps)
     expected = []
     for path, count in zip(clips, counts, strict=True):
-        expected.extend(_video(path, _probe(path, audio=False), count, fps, width, height))
+        expected.extend(
+            _video(
+                path,
+                _probe(path, audio=False, uhd=count >= 48 and (width, height) == (3840, 2160)),
+                count,
+                fps,
+                width,
+                height,
+            )
+        )
     if encode:
         _encode(clips, master, destination, fps)
 
-    data = _probe(destination, audio=True)
+    data = _probe(
+        destination, audio=True, uhd=sum(counts) >= 48 and (width, height) == (3840, 2160)
+    )
     hashes = _video(destination, data, sum(counts), fps, width, height)
     if hashes != expected:
         raise ValueError("Decoded frames differ from the accepted shot sequence")

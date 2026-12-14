@@ -46,6 +46,19 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
         metavar="ID",
         help="Require this character's approved ideal cels in KEYS/character.json",
     )
+    tween.add_argument(
+        "--on",
+        type=int,
+        choices=(1, 2, 3),
+        default=1,
+        help="Expose each drawing for N output frames, restarting at every key",
+    )
+    tween.add_argument("--reuse", type=Path, help="Reuse matching verified pairs from a prior take")
+    tween.add_argument(
+        "--batch",
+        action="store_true",
+        help="Group equal RIFE intervals (requires rife-metal --batch)",
+    )
     tween.add_argument("--factor", type=int, default=1, help="Integer fps multiplier (default 1)")
     tween.add_argument(
         "--hold",
@@ -58,6 +71,13 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
     tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
     tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")
+    hybrid = ops.add_parser("hybrid", help="Composite registered RGBA takes with Cycles plates")
+    hybrid.set_defaults(func=main)
+    hybrid.add_argument("recipe", type=Path, help="Japanimation hybrid.json")
+    hybrid.add_argument("out", type=Path, help="New review take directory")
+    hybrid.add_argument("--edit", type=Path, help="Pinned Japanimation cut.json")
+    hybrid.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
+    hybrid.add_argument("--reuse", type=Path, help="Recheck and reuse unchanged frames from a take")
     smooth = ops.add_parser("smooth", help="Expose Japanimation frames and verify a new MOV take")
     _sequence(smooth, "Finished frame-NNNNNN.png composites")
     smooth.add_argument("--protect", type=Path, help="Grayscale masks, white protects ink")
@@ -164,6 +184,10 @@ def main(args: argparse.Namespace) -> int:
             from . import rife
 
             result = rife.command(args)
+        elif op == "hybrid":
+            from . import hybrid
+
+            result = hybrid.command(args)
         elif op == "smooth":
             from . import smooth
 

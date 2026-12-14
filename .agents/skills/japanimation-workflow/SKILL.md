@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Plan 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -14,7 +14,16 @@ Animate **characters only**, one transparent cel sequence per character. Preserv
 hand-drawn performance, including intentional exaggeration, line work and timing.
 Use the [CG workflow](../astrally-cg-production/SKILL.md) for the world, backgrounds,
 camera, props, effects, lighting and physical contact. Treat environment and camera
-cards as CG handoff instructions. For a background-only cut go straight to CG.
+cards as CG handoff instructions. For `astrally docs japanimation --plan cel-cg`, register
+each character to a camera-invisible Cycles mesh. Export the uncomposited world,
+depth and per-frame projections using the [hybrid steps](../../../docs/JAPANIMATION-WORKFLOW.md).
+Keep shadows, reflections and contacts in the CG pass. For a background-only cut go straight to CG.
+
+Use the OpenAI SVG & 3D Design skill (`svg-3d-design:svg-3d-design`) for title art,
+emblems, prop designs and 3D asset handoff. Follow the CG production skill's
+editable artwork checks. Plan with `astrally docs japanimation --plan svg-3d-design cel-cg`.
+Keep vector and 3D sources editable. Composite their renders separately from the
+character in-betweens.
 
 Aim for **1/4 speed** relative to the original acting plan. At the same fps, allow about
 four times as long for each move (12 frame intervals become 48). Apply this once.
@@ -28,7 +37,8 @@ gestures. Check the clean acting at normal playback speed before adding blur.
 2. Plan camera bounds and verify native detail with [check_canvas.py](scripts/check_canvas.py).
    Require at least 3840×2160 original art for 1080p and 7680×4320 for UHD 4K.
    Increase coverage for larger moves. Reject enlarged roughs and small atlas cells as masters.
-3. Draw each performance frame individually at 24 fps or higher. Preserve the exposure sheet,
+3. Use 24 fps or higher. Draw on ones by default. For directed hybrid timing use
+   `--on 2` or `--on 3` per character. Keep camera and world on ones. Preserve the exposure sheet,
    key drawings, breakdowns, in-betweens, cleanup and finished cels. Check the character layer
    without camera or effects. Correct spacing, facial acting, grip, contact and secondary motion.
    Use the [continuity guide](references/continuity.md) to chart spacing before in-betweening
@@ -46,7 +56,10 @@ gestures. Check the clean acting at normal playback speed before adding blur.
    For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
    Preserve intentional accents. Review flagged intervals and boundaries at speed even when
    the measurements meet the chosen limits.
-4. Match the reviewed cels to the CG camera, edit clock, ground and prop contacts,
+4. Run `astrally direct hybrid hybrid.json NEW_TAKE` for the registered review composite.
+   Prefer `--batch` for compatible RIFE-Metal builds. Use `--reuse PREVIOUS_TAKE` on
+   inbetween and hybrid revisions, then review the complete result.
+   Match the reviewed cels to the CG camera, edit clock, ground and prop contacts,
    occlusion mattes, cast shadows and reflections. Recheck the composite at speed.
    Return drift in the world to CG and acting defects to drawing. At movie assembly, follow the [motion blur pass](references/shutter.md).
    Run `astrally direct smooth` on the clean composites for a separate 90° trial when smoother

@@ -1,0 +1,288 @@
+"""Register character-only takes against the per-frame Cycles camera and depth."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+from typing import Annotated
+
+import numpy as np
+from PIL import Image, ImageChops
+from pydantic import Field, FiniteFloat
+
+from astrally.movie.project import Record, Sha, Text, fingerprint, read_json, sha256
+
+from .backends import Data, save
+from .rife import _png
+from .smooth import read_edit
+
+Positive = Annotated[FiniteFloat, Field(gt=0)]
+
+
+class Layer(Record):
+    take: Text
+    anchor: list[FiniteFloat] = Field(min_length=2, max_length=2)
+    pixels_per_unit: Positive
+    matte: Text | None = None
+    light: Text | None = None
+
+
+class Recipe(Record):
+    layout: Text
+    characters: dict[Text, Layer]
+
+
+class Projection(Record):
+    x: FiniteFloat
+    y: FiniteFloat
+    z: Positive
+    pixels_per_unit: Positive
+
+
+class Plate(Record):
+    frame: int
+    beauty: Sha
+    depth: Sha
+    exr: Sha
+    camera: Text
+    proxies: dict[Text, Projection]
+
+
+class Layout(Record):
+    fps: int = Field(ge=24, le=120)
+    start: int = Field(ge=0)
+    end: int = Field(le=1000000, alias="endExclusive")
+    size: list[Annotated[int, Field(gt=0)]] = Field(min_length=2, max_length=2)
+    objects: dict[Text, Text]
+    scene: Text
+    scene_sha256: Sha
+    blender: Text
+    frames: list[Plate] = Field(min_length=1)
+
+
+def _check(path: Path, expected: str) -> None:
+    if path.is_symlink() or sha256(path) != expected:
+        raise ValueError(f"Changed or linked input: {path}")
+
+
+def _draw(
+    plate: Image.Image,
+    depth: np.ndarray,
+    path: Path,
+    layer: Layer,
+    projection: Projection,
+    passes: dict[str, Path],
+) -> None:
+    cel = _png(path)
+    if cel.mode != "RGBA" or cel.getchannel("A").getextrema()[0] == 255:
+        raise ValueError(f"Expected a transparent character cel: {path}")
+    scale = projection.pixels_per_unit / layer.pixels_per_unit
+    # Evaluate only the intersection with the output raster. Filter premultiplied ink.
+    ax, ay = layer.anchor
+    x, y = projection.x - ax * scale, projection.y - ay * scale
+    left, top = max(0, int(x)), max(0, int(y))
+    right = min(plate.width, int(x + cel.width * scale + 1))
+    bottom = min(plate.height, int(y + cel.height * scale + 1))
+    if left >= right or top >= bottom:
+        return
+    box = left, top, right, bottom
+    tile = cel.transform(
+        (right - left, bottom - top),
+        Image.Transform.AFFINE,
+        (1 / scale, 0, (left - x) / scale, 0, 1 / scale, (top - y) / scale),
+        Image.Resampling.BICUBIC,
+    )
+    color = tile.convert("RGB")
+    if "light" in passes:
+        light = _png(passes["light"], plate.size).crop(box).convert("RGB")
+        color = ImageChops.multiply(color, light)
+    if "matte" in passes:
+        visible = _png(passes["matte"], plate.size).crop(box).convert("L")
+    else:
+        visible = Image.fromarray(
+            (depth[top:bottom, left:right] >= projection.z).astype("uint8") * 255
+        )
+    plate.paste(color, (left, top), ImageChops.multiply(tile.getchannel("A"), visible))
+
+
+def _render(
+    folder: Path,
+    name: str,
+    output: Path,
+    size: tuple[int, int],
+    layers: list[tuple[Path, Layer, Projection, dict[str, Path]]],
+) -> None:
+    plate = _png(folder / name, size)
+    if plate.mode != "RGB":
+        raise ValueError(f"Expected an opaque RGB plate: {name}")
+    depth = np.load((folder / name).with_suffix(".npy"), allow_pickle=False, mmap_mode="r")
+    if depth.shape != size[::-1] or depth.dtype != np.float32 or not np.isfinite(depth).all():
+        raise ValueError(f"Invalid depth: {name}")
+    for args in layers:
+        _draw(plate, depth, *args)
+    plate.save(output, compress_level=1)
+
+
+def _reports(root: Path, recipe: Recipe, layout: Layout, edit: Data) -> dict[str, Data]:
+    reports = {}
+    if layout.objects.keys() != recipe.characters.keys():
+        raise ValueError("Character and proxy IDs differ")
+    for key, layer in recipe.characters.items():
+        report = read_json(root / layer.take / "report.json")
+        if (
+            report.get("character") != key
+            or not report.get("guide_sha256")
+            or report["edit"] != edit
+            or report["fps"] != layout.fps
+            or report["start"] != layout.start
+            or report["endExclusive"] != layout.end
+            or len(report["frames"]) != len(layout.frames)
+        ):
+            raise ValueError(f"Character, edit or clock mismatch: {key}")
+        reports[key] = report
+    if any(set(cast) != recipe.characters.keys() for cast in edit.get("castByShot", {}).values()):
+        raise ValueError("Split the edit where the cast changes")
+    cuts = [report["cuts"] for report in reports.values()]
+    if any(c != cuts[0] for c in cuts) or (edit and cuts and cuts[0] != edit["cuts"]):
+        raise ValueError("Character cuts differ")
+    return reports
+
+
+def _reuse(previous: Path | None, old: Data, target: Path, signature: str) -> bool:
+    if previous is None or old.get("signature") != signature:
+        return False
+    source = previous / "frames" / target.name
+    if source.is_symlink() or not source.is_file():
+        return False
+    shutil.copyfile(source, target)
+    return bool(sha256(target) == old["sha256"])
+
+
+def command(args: argparse.Namespace) -> Data:
+    begin = perf_counter()
+    root = args.recipe.parent
+    recipe = Recipe.model_validate(read_json(args.recipe))
+    folder = root / recipe.layout
+    layout = Layout.model_validate(read_json(folder / "layout.json"))
+    if len(layout.frames) != layout.end - layout.start:
+        raise ValueError("Layout range mismatch")
+    if args.out.exists() or args.out.is_symlink():
+        raise FileExistsError("Use a new take directory")
+    clock = args.edit, args.project, layout.start, layout.end
+    edit = read_edit(*clock, include_cast=True) if args.edit else {}
+    if edit and edit["fps"] != layout.fps:
+        raise ValueError("Layout and edit fps differ")
+    reports = _reports(root, recipe, layout, edit)
+    previous = {}
+    if args.reuse:
+        previous = {row["frame"]: row for row in read_json(args.reuse / "report.json")["frames"]}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.out.parent) as temp:
+        work = Path(temp).resolve()
+        frames = work / "frames"
+        frames.mkdir()
+
+        def composite(index: int) -> tuple[Data, dict[Path, str]]:
+            inputs: dict[Path, str] = {}
+            plate = layout.frames[index]
+            number = index + layout.start
+            if plate.frame != number or plate.proxies.keys() != recipe.characters.keys():
+                raise ValueError(f"Missing or misregistered proxy at {number}")
+            name = f"frame-{number:06d}.png"
+            target = frames / name
+            inputs[folder / name] = plate.beauty
+            inputs[(folder / name).with_suffix(".npy")] = plate.depth
+            draws = []
+            sources = {}
+            order = sorted(plate.proxies, key=lambda k: (-plate.proxies[k].z, k))
+            for key in order:
+                layer = recipe.characters[key]
+                row = reports[key]["frames"][index]
+                if row["frame"] != number:
+                    raise ValueError(f"Misregistered cel at {number}")
+                path = root / layer.take / "frames" / name
+                inputs[path] = row["sha256"]
+                passes = {
+                    k: root / v / name
+                    for k, v in (("matte", layer.matte), ("light", layer.light))
+                    if v
+                }
+                hashes = {k: sha256(p) for k, p in passes.items()}
+                inputs.update({p: hashes[k] for k, p in passes.items()})
+                sources[key] = {
+                    "cel": row["sha256"],
+                    "kind": row["kind"],
+                    "passes": hashes,
+                    "anchor": layer.anchor,
+                    "pixels_per_unit": layer.pixels_per_unit,
+                }
+                draws.append((path, layer, plate.proxies[key], passes))
+            signature = fingerprint(["hybrid/1", layout.size, plate.model_dump(), sources])
+            reused = _reuse(args.reuse, previous.get(number, {}), target, signature)
+            if not reused:
+                _render(folder, name, target, (layout.size[0], layout.size[1]), draws)
+            return {
+                "frame": number,
+                "signature": signature,
+                "sources": sources,
+                "sha256": sha256(target),
+                "reused": reused,
+            }, inputs
+
+        # Decode and encode independent frames in parallel. Keep the number of live
+        # full-resolution plates bounded, including the 8K review path.
+        pixels = layout.size[0] * layout.size[1]
+        workers = min(len(layout.frames), 4, max(1, 34_000_000 // pixels))
+        rows: list[Data] = []
+
+        def verify_inputs(inputs: dict[Path, str]) -> None:
+            for path, expected in inputs.items():
+                _check(path, expected)
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(composite, range(len(layout.frames))))
+            rows = [row for row, _ in results]
+            list(pool.map(verify_inputs, (inputs for _, inputs in results)))
+        if (
+            Recipe.model_validate(read_json(args.recipe)) != recipe
+            or Layout.model_validate(read_json(folder / "layout.json")) != layout
+            or _reports(root, recipe, layout, edit) != reports
+            or (args.edit and read_edit(*clock, include_cast=True) != edit)
+        ):
+            raise ValueError("Inputs changed during compositing")
+        cuts = next(iter(reports.values()))["cuts"] if reports else edit.get("cuts", [])
+        summary = dict(
+            fps=layout.fps,
+            start=layout.start,
+            endExclusive=layout.end,
+            cuts=cuts,
+            reused=sum(row["reused"] for row in rows),
+            review="pending",
+            seconds=perf_counter() - begin,
+        )
+        save(
+            work / "report.json",
+            dict(
+                **summary,
+                frames=rows,
+                recipe=recipe.model_dump(),
+                layout_sha256=sha256(folder / "layout.json"),
+                scene_sha256=layout.scene_sha256,
+                characters={k: fingerprint(report) for k, report in reports.items()},
+                edit=edit,
+            ),
+        )
+        if args.out.exists() or args.out.is_symlink():
+            raise FileExistsError("Use a new take directory")
+        os.rename(work, args.out)
+    return dict(
+        **summary,
+        frames=len(rows),
+        directory=str(args.out / "frames"),
+        report=str(args.out / "report.json"),
+    )

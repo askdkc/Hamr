@@ -10,19 +10,24 @@ import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from typing import TYPE_CHECKING
 
 from PIL import Image
 from pydantic import Field
 
-from astrally.movie.project import Approved, Record, Text, read_json, sha256
+from astrally.movie.project import Approved, Record, Text, fingerprint, read_json, sha256
 
 from .backends import Data, save
 from .smooth import read_edit
+
+if TYPE_CHECKING:
+    from .rife_mlx import Interpolator
 
 
 def _engine(args: argparse.Namespace) -> tuple[list[str], Data]:
@@ -62,10 +67,22 @@ def _png(path: Path, size: tuple[int, int] | None = None) -> Image.Image:
         return result
 
 
-def _infer(cmd: list[str], a: Path, b: Path, times: list[float], output: Path) -> list[Path]:
+def _run(
+    cmd: list[str], jobs: list[tuple[Path, Path, Path]], times: list[float], batch: bool
+) -> None:
     steps = ",".join(map(str, times))
+    if batch:
+        if any(c in str(p) for row in jobs for p in row for c in "\t\r\n"):
+            raise ValueError("Batch paths must not contain tabs or line breaks")
+        stdin = "".join("\t".join(map(str, row)) + "\n" for row in jobs)
+        options = ["--batch"]
+    else:
+        ((a, b, output),) = jobs
+        stdin = None
+        options = ["-0", str(a), "-1", str(b), "-o", str(output)]
     run = subprocess.run(
-        [*cmd, "-0", str(a), "-1", str(b), "--timesteps", steps, "-o", str(output)],
+        [*cmd, *options, "--timesteps", steps],
+        input=stdin,
         capture_output=True,
         text=True,
         timeout=1200,
@@ -74,6 +91,9 @@ def _infer(cmd: list[str], a: Path, b: Path, times: list[float], output: Path) -
         raise RuntimeError(
             f"rife-metal failed ({run.returncode}): {(run.stderr or run.stdout)[-1500:]}"
         )
+
+
+def _outputs(output: Path, times: list[float]) -> list[Path]:
     if len(times) == 1:
         return [output]
     # 0.1.8 rounds the suffix to four decimals and trims trailing zeros.
@@ -84,56 +104,110 @@ def _infer(cmd: list[str], a: Path, b: Path, times: list[float], output: Path) -
         not math.isclose(t, actual, abs_tol=0.000051)
         for t, (actual, _) in zip(times, named, strict=True)
     ):
-        raise ValueError(f"Unexpected rife-metal outputs for timesteps {steps}")
+        raise ValueError(f"Unexpected rife-metal outputs for timesteps {times}")
     return [path for _, path in named]
+
+
+@dataclass(frozen=True)
+class _Pair:
+    a: Path
+    b: Path
+    first: int
+    transparent: bool
+
+
+def _finish_prediction(
+    path: Path, mask: Path | None, target: Path, size: tuple[int, int], compression: int
+) -> None:
+    im = _png(path, size)
+    if im.mode == "RGBA" and im.getchannel("A").getextrema() != (255, 255):
+        raise ValueError("Unexpected transparent RIFE output")
+    if mask is None:
+        path.rename(target)
+        return
+    alpha = _png(mask, size).convert("L")
+    r, g, blue = im.convert("RGB").split()
+    Image.merge("RGBa", (r, g, blue, alpha)).convert("RGBA").save(
+        target, compress_level=compression
+    )
+    mask.unlink()
+    path.unlink()
 
 
 def _generate(
     cmd: list[str],
-    a: Path,
-    b: Path,
+    pairs: list[_Pair],
     count: int,
     size: tuple[int, int],
-    transparent: bool,
     dest: Path,
-    first: int,
+    step: int,
+    batch: bool,
 ) -> None:
-    with TemporaryDirectory(dir=dest.parent) as temp:
+    pixels = size[0] * size[1]
+    workers = min(4, max(1, 16_000_000 // pixels)) if batch else 1
+    compression = 1 if batch else 6
+    with (
+        TemporaryDirectory(dir=dest.parent) as temp,
+        ThreadPoolExecutor(max_workers=workers) as pool,
+    ):
         folder = Path(temp)
-        if transparent:
-            # The CLI only interpolates RGB. Do not leak hidden RGB into the cel edges.
-            for name, path in (("a", a), ("b", b)):
-                cel = _png(path, size).convert("RGBA")
-                color = Image.new("RGB", size)
-                color.paste(cel, mask=cel.getchannel("A"))
-                color.save(folder / f"{name}.png")
-                cel.getchannel("A").convert("RGB").save(folder / f"{name}-alpha.png")
-            a, b = folder / "a.png", folder / "b.png"
-        # Bound the number of full-sized results in flight. Avoid suffix collisions.
-        batch = 16 if count <= 10000 else 1
-        for offset in range(1, count, batch):
-            times = [i / count for i in range(offset, min(offset + batch, count))]
-            rgb = _infer(cmd, a, b, times, folder / "color.png")
-            if transparent:
-                masks = _infer(
-                    cmd, folder / "a-alpha.png", folder / "b-alpha.png", times, folder / "mask.png"
+        jobs = []
+        for pair in pairs:
+            output = folder / f"{pair.first}-color.png"
+            if not pair.transparent:
+                jobs.append((pair.a, pair.b, output))
+                continue
+            # Prepare a shared endpoint once, without leaking hidden RGB into edges.
+            a, b = (pair.a.stem, pair.b.stem) if batch else ("a", "b")
+            for name, path in ((a, pair.a), (b, pair.b)):
+                if not (folder / f"{name}.png").exists():
+                    cel = _png(path, size).convert("RGBA")
+                    color = Image.new("RGB", size)
+                    color.paste(cel, mask=cel.getchannel("A"))
+                    color.save(folder / f"{name}.png", compress_level=compression)
+                    cel.getchannel("A").convert("RGB").save(
+                        folder / f"{name}-alpha.png", compress_level=compression
+                    )
+            jobs.append((folder / f"{a}.png", folder / f"{b}.png", output))
+            jobs.append(
+                (
+                    folder / f"{a}-alpha.png",
+                    folder / f"{b}-alpha.png",
+                    folder / f"{pair.first}-mask.png",
                 )
-            for i, path in enumerate(rgb):
-                im = _png(path, size)
-                if im.mode == "RGBA" and im.getchannel("A").getextrema() != (255, 255):
-                    raise ValueError("Unexpected transparent RIFE output")
-                target = dest / f"frame-{first + offset + i:06d}.png"
-                if transparent:
-                    alpha = _png(masks[i], size).convert("L")
-                    r, g, blue = im.convert("RGB").split()
-                    Image.merge("RGBa", (r, g, blue, alpha)).convert("RGBA").save(target)
-                    masks[i].unlink()
-                    path.unlink()
-                else:
-                    path.rename(target)
+            )
+        # Limit simultaneous outputs, also avoiding rounded timestep collisions.
+        limit = 16
+        if batch:
+            # Limit temporary results by total pixels as well as timestep count.
+            limit = min(96, max(1, 96_000_000 // (pixels * len(jobs))))
+        if count > 10000:
+            limit = 1
+        for offset in range(step, count, limit * step):
+            times = [i / count for i in range(offset, min(offset + limit * step, count), step)]
+            if batch:
+                _run(cmd, jobs, times, True)
+            else:
+                for job in jobs:
+                    _run(cmd, [job], times, False)
+            pending = []
+            for pair in pairs:
+                rgb = _outputs(folder / f"{pair.first}-color.png", times)
+                masks = (
+                    _outputs(folder / f"{pair.first}-mask.png", times) if pair.transparent else None
+                )
+                for i, path in enumerate(rgb):
+                    target = dest / f"frame-{pair.first + offset + i * step:06d}.png"
+                    mask = masks[i] if masks else None
+                    pending.append(
+                        pool.submit(_finish_prediction, path, mask, target, size, compression)
+                    )
+            # All intermediate names must be free before the next timestep chunk.
+            for future in pending:
+                future.result()
 
 
-def _mlx_engine(args: argparse.Namespace):
+def _mlx_engine(args: argparse.Namespace) -> Interpolator:
     from .rife_mlx import Interpolator
 
     model = args.model
@@ -145,15 +219,22 @@ def _mlx_engine(args: argparse.Namespace):
     return Interpolator(model.resolve(strict=True))
 
 
-def _generate_mlx(engine, a, b, count, size, transparent, dest, first):
+def _generate_mlx(
+    engine: Interpolator, pair: _Pair, count: int, size: tuple[int, int], dest: Path, step: int
+) -> None:
+    a, b, first, transparent = pair.a, pair.b, pair.first, pair.transparent
     keys = [_png(path, size) for path in (a, b)]
     masks = None
-    times = range(1, count)
+    times = range(step, count, step)
     if transparent:
         keys = [im.convert("RGBA") for im in keys]
-        masks = engine.frames(*(im.getchannel("A") for im in keys), (i / count for i in times))
+        masks = engine.frames(
+            keys[0].getchannel("A"), keys[1].getchannel("A"), (i / count for i in times)
+        )
         keys = [Image.merge("RGB", im.convert("RGBa").split()[:3]) for im in keys]
-    for i, im in zip(times, engine.frames(*keys, (i / count for i in times)), strict=True):
+    for i, im in zip(
+        times, engine.frames(keys[0], keys[1], (i / count for i in times)), strict=True
+    ):
         if masks is not None:
             alpha = next(masks).convert("L")
             im = Image.merge("RGBa", (*im.split(), alpha)).convert("RGBA")
@@ -240,10 +321,35 @@ def _snapshot(
     return originals, size
 
 
+def _reuse_pair(
+    previous: Path | None,
+    rows: dict[int, Data],
+    signature: str,
+    frames: Path,
+    first: int,
+    count: int,
+    step: int,
+) -> bool:
+    if not previous:
+        return False
+    for number in range(first + step, first + count, step):
+        row = rows.get(number, {})
+        if row.get("kind") != "rife" or row.get("pair") != signature:
+            return False
+        target = frames / f"frame-{number:06d}.png"
+        source = previous / "frames" / target.name
+        if source.is_symlink() or not source.is_file():
+            return False
+        shutil.copyfile(source, target)
+        if sha256(target) != row["sha256"]:
+            return False
+    return True
+
+
 def command(args: argparse.Namespace) -> Data:
     mlx = getattr(args, "backend", "metal") == "mlx"
-    if mlx and (args.rife_metal or args.tier != "hq"):
-        raise ValueError("MLX uses the full hq model and does not run --rife-metal")
+    if mlx and (args.rife_metal or args.tier != "hq" or args.batch):
+        raise ValueError("MLX uses the full hq model and does not run --rife-metal or --batch")
     paths = sorted(args.frames.glob("frame-*.png"))
     if len(paths) < 2 or not all(re.fullmatch(r"frame-[0-9]{6}\.png", p.name) for p in paths):
         raise ValueError("Expected at least two frame-NNNNNN.png keys")
@@ -254,6 +360,10 @@ def command(args: argparse.Namespace) -> Data:
     edit = read_edit(args.edit, args.project, start, end, include_cast=True) if args.edit else {}
     fps = edit.get("fps", args.fps)
     factor = args.factor
+    step = args.on
+    prior = {}
+    if args.reuse:
+        prior = {row["frame"]: row for row in read_json(args.reuse / "report.json")["frames"]}
     if type(fps) is not int or not 24 <= fps <= 120 or factor < 1 or fps * factor > 120:
         raise ValueError("Use 24–120 fps and a positive factor yielding at most 120 fps")
     if end * factor > 1000000:
@@ -277,16 +387,68 @@ def command(args: argparse.Namespace) -> Data:
         # Validate every inference pair before starting either backend.
         held = {keys[-1]}
         for left, right in pairwise(keys):
-            if right in cuts or left in holds or originals[left].pixels == originals[right].pixels:
-                held.add(left)
-            elif (
-                guide and (right - left) * factor > 1 and left not in ideals and right not in ideals
+            if (
+                right in cuts
+                or left in holds
+                or (right - left) * factor <= step
+                or originals[left].pixels == originals[right].pixels
             ):
+                held.add(left)
+            elif guide and left not in ideals and right not in ideals:
                 raise ValueError(f"Missing approved ideal for interpolation {left}–{right}")
         records: list[Data] = []
         execution: Data = {}
-        engine = None
-        generated = 0
+        signatures = {}
+        misses: dict[int, list[_Pair]] = {}
+        generated = reused = 0
+        if len(held) < len(keys):
+            if mlx:
+                engine = _mlx_engine(args)
+                execution = engine.info.copy()
+            else:
+                cmd, execution = _engine(args)
+            engine_id = fingerprint(execution)
+            if args.reuse and not execution.get("model_sha256"):
+                raise ValueError("Pair reuse requires a pinned model. Specify --model")
+            begin = perf_counter()
+            for left, right in pairwise(keys):
+                if left in held:
+                    continue
+                a, b = originals[left], originals[right]
+                first, count = left * factor, (right - left) * factor
+                signature = fingerprint(
+                    ["rife/1", engine_id, a.digest, b.digest, first, count, step]
+                )
+                cached = _reuse_pair(args.reuse, prior, signature, frames, first, count, step)
+                signatures[left] = (signature, cached)
+                generated += (count - 1) // step
+                if cached:
+                    reused += (count - 1) // step
+                else:
+                    misses.setdefault(count, []).append(
+                        _Pair(a.path, b.path, first, a.transparent or b.transparent)
+                    )
+            for count, pairs in misses.items():
+                if mlx:
+                    for pair in pairs:
+                        _generate_mlx(engine, pair, count, size, frames, step)
+                else:
+                    limit = min(16, max(1, 16000000 // (size[0] * size[1]))) if args.batch else 1
+                    for offset in range(0, len(pairs), limit):
+                        _generate(
+                            cmd,
+                            pairs[offset : offset + limit],
+                            count,
+                            size,
+                            frames,
+                            step,
+                            args.batch,
+                        )
+            execution.update(
+                pairs=sum(map(len, misses.values())),
+                seconds=perf_counter() - begin,
+                batch=args.batch,
+            )
         for left, right in zip(keys, [*keys[1:], end], strict=True):
             first, count = left * factor, (right - left) * factor
             a = originals[left]
@@ -296,42 +458,21 @@ def command(args: argparse.Namespace) -> Data:
             if count == 1:
                 continue
             hold = left in held
-            if not hold:
-                b = originals[right]
-                if engine is None:
-                    if mlx:
-                        engine = _mlx_engine(args)
-                        execution = engine.info.copy()
-                    else:
-                        engine, execution = _engine(args)
-                    execution.update(pairs=0, seconds=0.0)
-                begin = perf_counter()
-                generate = _generate_mlx if mlx else _generate
-                generate(
-                    engine,
-                    a.path,
-                    b.path,
-                    count,
-                    size,
-                    a.transparent or b.transparent,
-                    frames,
-                    first,
-                )
-                execution["pairs"] += 1
-                execution["seconds"] += perf_counter() - begin
-                generated += count - 1
             for i in range(1, count):
                 path = frames / f"frame-{first + i:06d}.png"
-                if hold:
-                    shutil.copyfile(a.path, path)
-                    row: Data = dict(kind="hold", source=left)
+                if hold or i % step:
+                    sample = first if hold else first + i - i % step
+                    shutil.copyfile(frames / f"frame-{sample:06d}.png", path)
+                    row: Data = dict(kind="hold", source=left, exposure=sample)
                 else:
                     row = dict(
                         kind="rife",
+                        pair=signatures[left][0],
+                        reused=signatures[left][1],
                         left=left,
                         right=right,
                         timestep=i / count,
-                        alpha=a.transparent or b.transparent,
+                        alpha=a.transparent or originals[right].transparent,
                     )
                 records.append(dict(frame=first + i, sha256=sha256(path), **row))
         if args.edit and read_edit(args.edit, args.project, start, end, include_cast=True) != edit:
@@ -349,7 +490,9 @@ def command(args: argparse.Namespace) -> Data:
             endExclusive=end * factor,
             cuts=[c * factor for c in sorted(cuts)],
             keys=len(keys),
+            on=step,
             generated=generated,
+            reused=reused,
             held=len(records) - len(keys) - generated,
             review="pending",
         )

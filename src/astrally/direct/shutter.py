@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
+from typing import TYPE_CHECKING
 
 import numpy as np
 from PIL import Image
@@ -13,6 +16,9 @@ from PIL import Image
 from astrally.movie.project import sha256
 
 from .backends import Data
+
+if TYPE_CHECKING:
+    from . import shutter_metal, shutter_mlx
 
 _VALUES = np.arange(256, dtype=np.float32) / 255
 _LINEAR = np.where(_VALUES <= 0.04045, _VALUES / 12.92, ((_VALUES + 0.055) / 1.055) ** 2.4)
@@ -168,7 +174,8 @@ def expose(
     flow_size = tuple(max(16, round(n * scale)) for n in size)
     if backend not in ("auto", "cpu", "metal", "mlx"):
         raise ValueError("Unknown shutter backend")
-    gpu = tracker = None
+    gpu: shutter_metal.MetalExposure | shutter_mlx.MLXExposure | None = None
+    tracker: shutter_metal.MetalExposure | shutter_mlx.MLXExposure | None = None
     info = dict(
         requested=backend,
         backend="cpu" if shutter else "off",
@@ -204,7 +211,7 @@ def expose(
         info["flow_pairs"] = sum(row["next_pair"] == "tracked" for row in rows)
         if gpu is not None:
             info.update(flow_gpu_pairs=gpu.pairs, gpu_frames=gpu.frames)
-            if backend == "mlx":
+            if hasattr(gpu, "wall_ms"):
                 info.update(flow_wall_ms=gpu.flow_ms, exposure_wall_ms=gpu.wall_ms)
             else:
                 info.update(flow_gpu_ms=gpu.flow_ms, gpu_ms=gpu.gpu_ms)
@@ -214,7 +221,67 @@ def expose(
             gpu.close()
 
 
+def _clean_sequence(
+    paths: list[Path],
+    destination: Path,
+    size: tuple[int, int],
+    start: int,
+    cuts: tuple[int, ...],
+    protect: Path | None,
+) -> list[Data]:
+    """Keep plain opaque 8-bit PNGs lossless without a second compression pass."""
+
+    def stage(index: int) -> Data:
+        number = start + index
+        path = paths[index]
+        name = f"frame-{number:06d}.png"
+        output = destination / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing or linked frame: {path}")
+        # Validate the isolated snapshot. Never hard-link a review take to mutable inputs.
+        shutil.copyfile(path, output)
+        digest = sha256(output)
+        with output.open("rb") as stream:
+            eight_bit = stream.read(25)[24:] == b"\x08"
+        with Image.open(output, formats=["PNG", "PPM"]) as im:
+            plain = (
+                eight_bit
+                and im.format == "PNG"
+                and im.mode in ("RGB", "RGBA")
+                and not im.info.keys() - {"srgb"}
+            )
+            if plain:
+                if im.size != size or im.n_frames != 1:
+                    raise ValueError(f"Expected a single {size} image: {path}")
+                im.load()
+                if im.mode == "RGBA" and im.getchannel("A").getextrema() != (255, 255):
+                    raise ValueError("Composite transparent layers before exposure: " + str(path))
+        if not plain:
+            Image.fromarray(_read(output, size)).save(output, compress_level=1)
+        if protect:
+            _read(protect / name, size, mask=True)
+        if sha256(path) != digest:
+            raise ValueError(f"Source changed during exposure: {path}")
+        state = "end" if index + 1 == len(paths) else "cut" if number + 1 in cuts else "disabled"
+        return dict(
+            frame=number,
+            next_pair=state,
+            flow_ms=0.0,
+            exposure_ms=0.0,
+            source_sha256=digest,
+            mask_sha256=sha256(protect / name) if protect else None,
+            output_sha256=digest if plain else sha256(output),
+            changed=False,
+        )
+
+    workers = min(6, len(paths), max(1, 50_000_000 // (size[0] * size[1])))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(stage, range(len(paths))))
+
+
 def _sequence(cv, paths, destination, size, flow_size, shutter, start, cuts, protect, gpu, tracker):
+    if not shutter:
+        return _clean_sequence(paths, destination, size, start, cuts, protect)
     grid = estimator = None
     if shutter and tracker is None:
         grid = _grid(*flow_size)

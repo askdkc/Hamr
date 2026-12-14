@@ -33,6 +33,14 @@ Use [the bundled tools](docs/WorldHarness.md#blender-tools) on saved
 copies. Keep the artwork, fit, source comparison and independent review rules
 in force. Treat a tool result as evidence for its specific check only.
 
+## SVG & 3D Design in Astrally
+
+Use the OpenAI **SVG & 3D Design** plugin skill (`svg-3d-design:svg-3d-design`)
+for editable vector artwork, original 3D assets and dimensioned parts. Invoke it
+at design and export review through the [CG production skill](.agents/skills/astrally-cg-production/SKILL.md).
+Use approved references and preserve the artwork, fit and independent review gates.
+If the host lacks the plugin, record that fact and continue the local workflow.
+
 ## Japanese frame-by-frame animation
 
 For Japanese-style frame-by-frame animation, animate characters only. Give the

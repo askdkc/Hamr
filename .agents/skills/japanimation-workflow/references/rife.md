@@ -70,6 +70,17 @@ astrally direct smooth composites48 takes/preview48 --fps 48 --shutter 0
 制作時は常に `--character ID` を指定する。指定がなくても `character.json` または
 編集表の `castByShot` があれば人物用の検査を行う。どれもない旧形式は単体の技術試験用とする。
 
+## コマ打ちと再計算
+
+- 標準の `--on 1` は全コマを補間する。`--on 2` または `--on 3` は人物の表示を出力側の2コマまたは3コマごとに更新する。
+  各原画と理想形で数え直す。例として0→5を2コマ打ちにすると、2・4だけを推論し、1は0、3は2の絵を使う。
+  5は原画をそのまま表示する。カットや止めをまたいで推論しない。保持した行の `exposure` は表示元の出力番号。
+- `rife-metal --help` に `--batch` があれば `direct inbetween` にも付ける。同じ長さの区間と色・アルファをまとめて処理する。
+  MLXはプロセス内で処理するため、この指定を省く。
+- `--reuse takes/rife` で先行テイクを指定する。明示したモデルか同梱モデルが必要。
+  `generated` は補間画像の総数、`reused` はそのうち再利用した数、`execution.pairs` は今回推論した区間数。
+  新しいテイクは常に確認待ちとし、[ハイブリッド撮影](../../../../docs/JAPANIMATION-WORKFLOW.md)には人物単体を検査してから渡す。
+
 ## 判定
 
 `frames/` は全コマのPNG連番。`report.json` の `frames[].kind` は原画が `key`、

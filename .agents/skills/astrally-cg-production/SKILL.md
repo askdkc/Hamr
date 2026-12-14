@@ -37,6 +37,23 @@ for the body study, with a fitted opaque base layer for minors or realistic
 human designs. Add views until every required detail is visible. Missing
 artwork blocks production. Follow the [image board contract](../../../docs/ImageBoard.md).
 
+## Editable artwork and 3D assets
+
+Use OpenAI [SVG & 3D Design](plugin://svg-3d-design@openai-curated-remote)
+through `svg-3d-design:svg-3d-design` when the asset inventory calls for a vector
+design or original 3D object. Start with the requested size, references and
+protected contours. After artwork approval, route geometry through the existing
+Blender workflow. Use the plugin's physical design guide for measured fits.
+
+- For SVG, group editable paths by part, render the intended PNG size and compare
+  silhouette, overlaps and transparency. Check the uncompressed SVG fits within
+  the byte size of the actual PNG export.
+- For 3D, model thickness and connections, inspect the shot angle and a second
+  angle, and reopen the export to check materials, normals and contacts.
+- Test a representative edit on a copy. Record the source, preview, dimensions,
+  hashes and outstanding checks in the handoff. Keep the evidence out of blind review.
+  If the skill is unavailable, record the local method actually used.
+
 ## Whole-model inspection after any defect
 
 At every stage, treat one defect as a reason to check the entire model.

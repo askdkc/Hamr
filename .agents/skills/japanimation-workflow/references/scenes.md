@@ -223,6 +223,26 @@
 - 再検査　最初に跳ねる層を特定。前後の原画を保って中間原画と間隔を直し、意図した打点と復帰、隣のカットまで実速再生する。
 - 技法　[spacing](techniques.md#spacing) [register](techniques.md#register) [arc](techniques.md#arc) [smear](techniques.md#smear)
 
+### svg-3d-design
+
+**SVG & 3D Design で題字と立体小物を設計する**
+
+- 検索　SVG ベクター 題字 紋章 ロゴ 道具の設計 立体小物 パラメトリック CAD 3Dアセット
+- 作画　OpenAIの SVG & 3D Design スキルを使う。承認画と表示寸法を揃え、題字や紋章の輪郭と重なりを編集可能なパスに分ける。
+- 撮影　立体小物の厚み、支点、手との接点をBlenderで確認する。人物セルとは別に、カメラと同じ時刻で出力する。
+- 再検査　SVGは納品寸法でのPNGと見比べる。3Dは本番の画角と別角度で接続を確認する。保存版を開き直し、一部を編集して全体への影響を調べる。
+- 技法　[design](techniques.md#design) [guide](techniques.md#guide) [book](techniques.md#book)
+
+### cel-cg
+
+**2Dセルと不可視プロキシで撮影する**
+
+- 検索　hybrid ハイブリッド 不可視プロキシ 3Dプロキシ 2Dセル 3DCG合成 2コマ打ち 3コマ打ち 接地影 深度 OpenEXR Cycles
+- 作画　承認したアートワークと投影ガイドから人物別に原画と理想形を描く。中割りは透過セルだけに適用し、人物別に1〜3コマ打ちを選ぶ。
+- 撮影　Blenderで人物の代理形状をカメラから隠し、影と反射を残す。毎コマの投影と奥行きを使って astrally direct hybrid hybrid.json NEW_TAKE で合成する。
+- 再検査　同じセルの表示中も足と床の接点、前景の遮蔽、影の向きを追う。顔の回り込みには追加原画、手と道具の交差には専用マスクを用意する。
+- 技法　[guide](techniques.md#guide) [register](techniques.md#register) [book](techniques.md#book) [multi](techniques.md#multi) [palette](techniques.md#palette)
+
 ### rife
 
 **原画の間を補間して動きを試す**
