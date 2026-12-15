@@ -34,7 +34,7 @@ def _private_cache() -> Path | None:
 @contextmanager
 def compiled_host(
     name: Literal[
-        "character", "host", "contact", "sakuga", "sakuga_flow", "fields", "fields_gpu"
+        "character", "host", "contact", "sakuga", "sakuga_flow", "fields", "fields_gpu", "school"
     ],
     log: Path | None = None,
 ) -> Iterator[Path]:
@@ -46,6 +46,7 @@ def compiled_host(
         "sakuga_flow",
         "fields",
         "fields_gpu",
+        "school",
     ):
         raise ValueError("unknown packaged host")
     source = Path(__file__).with_name(name + ".mm")
@@ -54,7 +55,7 @@ def compiled_host(
         flags.extend(["-framework", framework])
     if name == "host":
         flags.extend(["-framework", "MetalPerformanceShaders"])
-    if name in ("sakuga_flow", "fields_gpu"):
+    if name in ("sakuga_flow", "fields_gpu", "school"):
         flags.append("-dynamiclib")
     if name in ("contact", "sakuga", "fields"):
         source = source.with_suffix(".cpp")

@@ -83,6 +83,7 @@ def test_stdio(tmp_path):
                 "astrally_shot",
                 "astrally_fit",
                 "astrally_check",
+                "astrally_world_query",
             }
             assert all(t.annotations.readOnlyHint for t in tools)
             resource = (await client.list_resources()).resources[0]
@@ -95,6 +96,29 @@ def test_stdio(tmp_path):
                 assert not response.isError, response.content
                 assert response.structuredContent is None and len(response.content) == 1
                 return response.content[0].text
+
+            from astrally.procedural.compiler import build
+
+            source = tmp_path / "world.json"
+            source.write_text(
+                json.dumps(
+                    dict(
+                        version="astrally.world/2",
+                        seed=1,
+                        generators=dict(
+                            trolley=dict(
+                                type="physics.body", size_m=[1, 1, 1], velocity_m_s=[1, 0, 0]
+                            )
+                        ),
+                    )
+                )
+            )
+            assert json.loads(await call("astrally_check", files=["world.json"]))["valid"]
+            build(source, tmp_path / "graph")
+            status = json.loads(await call("astrally_world_query", directory="graph", seconds=0.5))
+            assert status["objects"][0]["position"] == [0.5, 0, 0]
+            assert not (tmp_path / "graph/lock").exists()
+            assert (await client.call_tool("astrally_world_query", {"directory": ".."})).isError
 
             brief = "駅の看板がちらつく"
             summary = json.loads(await call("astrally_plan", brief=brief))

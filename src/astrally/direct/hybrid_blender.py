@@ -67,7 +67,7 @@ def project(scene, camera, obj, w, h):
     }
 
 
-def export(scene, proxies, folder):
+def export(scene, proxies, folder, *, evaluate=None, completed=(), on_plate=None):
     render = scene.render
     if render.use_border or render.use_multiview or render.pixel_aspect_x != render.pixel_aspect_y:
         raise ValueError("Use a full frame, single camera and square pixels")
@@ -86,9 +86,12 @@ def export(scene, proxies, folder):
     layer.use_pass_z = layer.use_pass_normal = layer.use_pass_vector = True
     setup_composite(scene, layer)
     settings = render.image_settings
-    rows = []
-    for frame in range(scene.frame_start, scene.frame_end + 1):
+    rows = list(completed)
+    w, h = render.resolution_x, render.resolution_y
+    for frame in range(scene.frame_start + len(rows), scene.frame_end + 1):
         scene.frame_set(frame)
+        if evaluate is not None:
+            evaluate(frame)
         camera = scene.camera
         if not camera or camera.data.type not in ("PERSP", "ORTHO"):
             raise ValueError("Expected a perspective or orthographic shot camera")
@@ -123,6 +126,8 @@ def export(scene, proxies, folder):
                 "proxies": {k: project(scene, camera, obj, w, h) for k, obj in proxies.items()},
             }
         )
+        if on_plate is not None:
+            on_plate(frame, rows[-1])
     return {
         "fps": render.fps,
         "start": scene.frame_start,

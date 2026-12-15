@@ -11,6 +11,8 @@ include CHANGELOG.md
 include CONTRIBUTING.md
 recursive-include src/astrally/surface/data *.json *.png *.svg
 recursive-include src/astrally/surface *.mm *.metal
+recursive-include src/astrally/procedural *.html
+recursive-include examples/procedural *.json *.sculta
 recursive-include examples/world *.json *.jpg
 prune output
 prune private

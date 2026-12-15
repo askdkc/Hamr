@@ -80,6 +80,10 @@ def check_file(path: Path) -> dict:
     version = data.get("version")
     if version == "astrally.creation/1":
         return {"kind": "routing", **plan(Creation.model_validate(data))}
+    if version == "astrally.world/2":
+        from astrally.procedural.compiler import build
+
+        return {"kind": "world", **build(path)}
     if version == "astrally.world/1":
         world = World.model_validate(data)
         pins = [
@@ -225,6 +229,25 @@ def create_server(root: Path):
     def astrally_check(files: Annotated[list[str], Field(min_length=1, max_length=16)]) -> str:
         """Check relative character YAML, world/board/lock JSON or plan create-3d routing."""
         return compact(check_files(root, files))
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_world_query(
+        directory: str,
+        seconds: Annotated[float, Field(ge=0, le=600)] = 0,
+        camera: str | None = None,
+        object_id: str | None = None,
+        limit: Annotated[int, Field(ge=1, le=100)] = 10,
+    ) -> str:
+        """Inspect World v2 at an absolute time. Pass a picked object ID to isolate it."""
+        from astrally.procedural.compiler import load_query
+        from astrally.procedural.observe import query
+
+        path = local(root, str(Path(directory) / "manifest.json")).parent
+        world = load_query(path)
+        default = "main" if "main" in world["cameras"] else next(iter(world["cameras"]))
+        return compact(
+            query(path, world, seconds, camera or default, limit=limit, object_id=object_id)
+        )
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_shot(lock: str, shot: str) -> str:

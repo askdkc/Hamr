@@ -1,0 +1,278 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 120526,
+  "duration": 2,
+  "generators": {
+    "platform": {
+      "type": "transport.station",
+      "approach_m": 100
+    },
+    "train": {
+      "type": "mechanical.train",
+      "origin": [
+        0,
+        -5,
+        0
+      ],
+      "velocity_m_s": [
+        0,
+        4,
+        0
+      ],
+      "parent": "platform"
+    },
+    "ground": {
+      "type": "terrain.heightfield",
+      "origin": [
+        0,
+        0,
+        -0.4
+      ],
+      "relief_m": 0,
+      "size_m": 320
+    },
+    "street": {
+      "type": "path.road",
+      "points": [
+        [
+          11,
+          -40,
+          -0.3
+        ],
+        [
+          11,
+          5,
+          -0.3
+        ],
+        [
+          15,
+          42,
+          -0.3
+        ]
+      ]
+    },
+    "actor": {
+      "type": "physics.body",
+      "origin": [
+        3,
+        -5,
+        1.97
+      ],
+      "size_m": [
+        0.42,
+        0.29,
+        1.7
+      ],
+      "floor_m": 1.12,
+      "velocity_m_s": [
+        0,
+        1.2,
+        0
+      ]
+    },
+    "seat": {
+      "type": "solid.sculta",
+      "source": {
+        "file": "seat.sculta",
+        "sha256": "668dce457cc1a5cf961059131c8d0ef121127ec0018ee5d9433c640d63f32e3b"
+      },
+      "size_m": [
+        1.6,
+        0.46,
+        0.085
+      ],
+      "origin": [
+        5.65,
+        0,
+        1.55
+      ],
+      "positions_m": [
+        [
+          0,
+          -8,
+          0
+        ],
+        [
+          0,
+          -2,
+          0
+        ],
+        [
+          0,
+          4,
+          0
+        ]
+      ],
+      "color": [
+        0.42,
+        0.16,
+        0.055
+      ],
+      "metal": 0.05
+    },
+    "canal": {
+      "type": "path.waterway",
+      "points": [
+        [
+          -8,
+          -40,
+          -0.32
+        ],
+        [
+          -7,
+          4,
+          -0.32
+        ],
+        [
+          -9,
+          42,
+          -0.32
+        ]
+      ],
+      "width_m": 5
+    },
+    "supports": {
+      "type": "solid.sculta",
+      "source": {
+        "file": "support.sculta",
+        "sha256": "b7ea67c7c7d7e89d02926fecc52e2c5ecfb0a9153a54ac9028c4390d76d6cc09"
+      },
+      "size_m": [
+        0.095,
+        0.37,
+        0.3875
+      ],
+      "origin": [
+        5.65,
+        0,
+        1.31375
+      ],
+      "positions_m": [
+        [
+          -0.6,
+          -8,
+          0
+        ],
+        [
+          0.6,
+          -8,
+          0
+        ],
+        [
+          -0.6,
+          -2,
+          0
+        ],
+        [
+          0.6,
+          -2,
+          0
+        ],
+        [
+          -0.6,
+          4,
+          0
+        ],
+        [
+          0.6,
+          4,
+          0
+        ]
+      ],
+      "color": [
+        0.1,
+        0.13,
+        0.17
+      ],
+      "metal": 0.7
+    },
+    "east": {
+      "type": "architecture.district",
+      "origin": [
+        25,
+        0,
+        -0.4
+      ],
+      "floors": 6,
+      "blocks": 9,
+      "lit": 0.01
+    },
+    "west": {
+      "type": "architecture.district",
+      "origin": [
+        -21,
+        0,
+        -0.4
+      ],
+      "floors": 9,
+      "blocks": 10,
+      "lit": 0.01
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        3.8,
+        -10,
+        2.55
+      ],
+      "target": [
+        3,
+        -4,
+        2
+      ],
+      "lens_mm": 32,
+      "position_end": [
+        3.6,
+        -8,
+        2.5
+      ],
+      "ease": true
+    },
+    "reverse": {
+      "position": [
+        2.2,
+        0.6,
+        2.55
+      ],
+      "target": [
+        3,
+        -4,
+        2
+      ],
+      "lens_mm": 28
+    },
+    "close": {
+      "position": [
+        3.8,
+        -6,
+        1.41
+      ],
+      "target": [
+        3,
+        -5,
+        1.12
+      ],
+      "lens_mm": 32,
+      "f_stop": 4.5
+    }
+  },
+  "environment": {
+    "sky": [
+      0.52,
+      0.67,
+      0.94
+    ],
+    "sun": [
+      0.8,
+      -0.3,
+      0.37
+    ],
+    "power": 5,
+    "sun_rate": 0.05,
+    "fog": 0.003
+  },
+  "sounds": []
+}

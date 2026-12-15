@@ -2,6 +2,24 @@
 
 SERVICES = (
     (
+        "procedural-objects",
+        "in-world",
+        "world generate; world checkout",
+        "Revolve or sweep profiles, instance local meshes and recover editable revisions",
+    ),
+    (
+        "procedural-world",
+        "in-world",
+        "world generate; world query; world simulate; world repair; world revise",
+        "Metric worlds, instances, impact response, multi-view diagnoses and revisions",
+    ),
+    (
+        "procedural-preview",
+        "in-world",
+        "world explore; world inspect; world render; world check-take",
+        "Three.js WebGPU exploration and resumable technical Cycles captures of World v2",
+    ),
+    (
         "film-direction",
         "in-world",
         "world cues; world studio proof; world verify",

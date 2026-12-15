@@ -19,7 +19,11 @@ from .services import capabilities
 
 def main(args):
     try:
-        if args.op == "studio":
+        if getattr(args, "procedural", False):
+            from astrally.procedural.cli import command
+
+            data = command(args)
+        elif args.op == "studio":
             from .studio import command
 
             data = command(args)
@@ -35,8 +39,11 @@ def main(args):
             else:
                 data = cues(World.model_validate(read_json(args.world)))
         elif args.op == "schema":
+            from astrally.procedural.schema import WorldV2
+
             data = {
                 "world": World.model_json_schema(),
+                "world_v2": WorldV2.model_json_schema(),
                 "go": Go.model_json_schema(),
                 "review": ArtReview.model_json_schema(),
             }
@@ -84,6 +91,9 @@ def main(args):
 def register(sub):
     p = sub.add_parser("world", help="Compose editable 3D worlds and verified shots from one brief")
     ops = p.add_subparsers(dest="op", required=True)
+    from astrally.procedural.cli import register as register_procedural
+
+    register_procedural(ops, main)
     check = ops.add_parser("compare", help="Check a step against the original video")
     check.set_defaults(func=main)
     check.add_argument("original", type=Path)

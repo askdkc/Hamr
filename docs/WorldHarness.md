@@ -1,5 +1,10 @@
 # Astrally: one editable world
 
+For generated environments, see [Procedural World v2](ProceduralWorld.md).
+It adds shared geometry, a walkable preview, time queries, contact checks and
+technical Cycles takes to the same CLI. Existing World v1 projects keep the
+production and approval workflow below.
+
 Apply the [production credo](../SOUL.md#astrallys-production-credo) at every
 stage. A passing score still requires visual inspection. One defect triggers
 a [whole-model inspection](#whole-model-inspection).

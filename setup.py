@@ -30,6 +30,7 @@ GUIDES = [
     "PortraitInstructions",
     "PortraitLayers",
     "PortraitTextiles",
+    "ProceduralWorld",
     "PropSync",
     "ReferenceVideo",
     "Sculta",
@@ -48,6 +49,19 @@ def production_files():
         Path("docs/assets/eyes-v1.png"),
         Path("examples/fiber/parting.json"),
         Path("examples/fiber/study.py"),
+        Path("examples/procedural/sections.json"),
+        *(
+            Path("examples/procedural") / folder / name
+            for folder in ("", "cinema")
+            for name in (
+                "cathedral.json",
+                "station.json",
+                "school.json",
+                "japanimation.json",
+                "seat.sculta",
+                "support.sculta",
+            )
+        ),
         *(Path("docs") / f"{name}.md" for name in GUIDES),
         skills / "japanimation-workflow/scripts/check_canvas.py",
         skills / "japanimation-workflow/scripts/check_spacing.py",

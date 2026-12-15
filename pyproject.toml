@@ -65,6 +65,7 @@ documentation = "https://github.com/askdkc/astrally#readme"
 [tool.setuptools.package-data]
 "astrally.docs" = ["skills.txt"]
 "astrally.scripts" = ["*.m", "*.metal"]
+"astrally.procedural" = ["*.html"]
 "astrally.harness" = ["*.html"]
 "astrally.direct" = ["*.html", "*.mm", "*.metal", "*.cpp"]
 "astrally.production" = ["*.html", "*.cpp", "CMakeLists.txt", "data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
