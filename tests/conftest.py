@@ -39,6 +39,14 @@ def pytest_configure(config):
     )
 
 
+def pytest_runtest_setup(item):
+    """Also protect integration tests that launch Blender directly."""
+    if item.get_closest_marker("blender"):
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip Blender-dependent tests if Blender is not available."""
     import os

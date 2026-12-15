@@ -1,5 +1,9 @@
 #!/bin/sh
 set -eu
+if [ "${CODEX_SANDBOX:-}" = seatbelt ] && [ "$(uname -s)" = Darwin ]; then
+    echo "Blender was not started. Run this check outside the macOS Codex sandbox with approval (require_escalated)." >&2
+    exit 2
+fi
 audit="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/audit_pair.py"
 run=$(mktemp -d)
 trap 'rm -rf -- "$run"' EXIT

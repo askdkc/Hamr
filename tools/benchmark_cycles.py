@@ -11,7 +11,11 @@ from statistics import median
 import numpy as np
 from PIL import Image
 
-from astrally.blender_bridge.runner import resolve_blender, verify_metal_traces
+from astrally.blender_bridge.runner import (
+    require_blender_access,
+    resolve_blender,
+    verify_metal_traces,
+)
 from astrally.direct.hybrid import Layout
 from astrally.movie.project import sha256
 
@@ -122,6 +126,7 @@ def main():
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("Provide a positive run count")
+    require_blender_access()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     command = [

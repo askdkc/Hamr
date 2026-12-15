@@ -76,6 +76,13 @@ fit and review requirements for production.
 
 ## Before the first Blender run
 
+On macOS, run Blender jobs outside the Codex Seatbelt sandbox from the first
+attempt. Request `require_escalated` for the specific command that launches
+Blender, including via Astrally, Python, benchmarks and `RUN_BLENDER=1` tests.
+Even background CPU renders can abort when macOS denies WindowServer or
+LaunchServices access. If blocked, do not retry in the sandbox or clear its
+environment marker. Keep planning, tool listings and non-Blender tests sandboxed.
+
 Honor an existing setup or a prior answer in the handoff or
 [local preference](docs/WorldHarness.md#blender-mcp-setup). If the user skips
 MCP, continue with local Blender jobs and leave MCP-only actions pending.

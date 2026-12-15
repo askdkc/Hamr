@@ -171,6 +171,7 @@ for path in Path({str(output)!r}).glob("frame-*.exr"):
 @pytest.mark.parametrize("render", [True, False])
 def test_headless_mac_arguments_and_script_isolation(monkeypatch, render):
     monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.delenv("CODEX_SANDBOX", raising=False)
     monkeypatch.delenv("ASTRALLY_CYCLES_DEVICE", raising=False)
     args = ["試作 1.blend", "--camera", "Scene Camera"]
     flags = blender_worker("script.py", *args, render=render)
@@ -187,6 +188,7 @@ def test_headless_mac_arguments_and_script_isolation(monkeypatch, render):
 
 def test_explicit_project_and_per_job_devices(monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.delenv("CODEX_SANDBOX", raising=False)
     monkeypatch.setenv("ASTRALLY_CYCLES_DEVICE", "cpu")
     assert blender_worker("x.py", device="metal")[-2:] == ["--cycles-device", "METAL"]
     assert blender_worker("x.py")[-2:] == ["--cycles-device", "CPU"]

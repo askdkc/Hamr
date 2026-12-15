@@ -82,6 +82,7 @@ def test_command_forwarding_and_rejected_check(tmp_path: Path) -> None:
         "Body",
         "Shirt",
         BLENDER_PATH=str(fake),
+        CODEX_SANDBOX="",  # Simulate a permitted launch of the shell stub.
         LOG=str(log),
         ASTRALLY_CYCLES_DEVICE="auto",
     )

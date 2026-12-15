@@ -264,6 +264,14 @@ def main():
     if args.which:
         print(exe)
         return 0
+    # This script can run standalone without the Astrally package.
+    if sys.platform == "darwin" and os.environ.get("CODEX_SANDBOX") == "seatbelt":
+        print(json.dumps({
+            "ok": False,
+            "error": "Blender was not started. Run this job outside the macOS Codex sandbox "
+                     "with approval (require_escalated), even for background CPU renders.",
+        }))
+        return 2
     cmd = [exe, "-b"]
     if not args.user_prefs:
         cmd.append("--factory-startup")

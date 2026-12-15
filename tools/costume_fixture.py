@@ -374,6 +374,9 @@ if __name__ == "__main__":
         scene(base / "vest", False)
         scene(base / "belt", True)
     else:
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
         base = Path(sys.argv[1]).resolve()
         write(base / "vest", False)
         write(base / "belt", True)

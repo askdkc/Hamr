@@ -103,13 +103,14 @@ def profile():
 
 def main():
     from astrally import Spec
-    from astrally.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import require_blender_access, resolve_blender
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--size", type=int, default=1024)
     parser.add_argument("--samples", type=int, default=32)
     args = parser.parse_args()
+    require_blender_access()
     folder = args.output.resolve()
     folder.mkdir(parents=True, exist_ok=False)
     spec = Spec.from_yaml(Path(__file__).resolve().parents[1] / "examples/tsubaki.yaml")

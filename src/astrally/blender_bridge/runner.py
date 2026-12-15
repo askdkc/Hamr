@@ -50,6 +50,18 @@ def cycles_backend(device: str = "auto", env: dict[str, str] | None = None) -> s
     return device.upper()
 
 
+def require_blender_access() -> None:
+    """Check the launching process, independent of any child environment overrides."""
+    # Even CPU renders can initialize Cocoa through Blender's offscreen GPU context.
+    # Arbitrary scripts can render without the caller setting render=True.
+    if sys.platform == "darwin" and os.environ.get("CODEX_SANDBOX") == "seatbelt":
+        raise PermissionError(
+            "Blender was not started. The macOS Codex sandbox can block WindowServer "
+            "and LaunchServices. Run this job outside the sandbox with approval "
+            "(require_escalated), including for background CPU renders."
+        )
+
+
 def blender_worker(
     script: str | Path,
     *args: str,
@@ -58,6 +70,7 @@ def blender_worker(
     env: dict[str, str] | None = None,
 ) -> list[str]:
     """Build the final Blender arguments, after any .blend file and before launch."""
+    require_blender_access()
     backend = cycles_backend(device, env)
     if any(arg == "--cycles-device" or arg.startswith("--cycles-device=") for arg in args):
         raise ValueError("Set the Cycles device on the worker, not in its script arguments")
@@ -175,17 +188,26 @@ def run_blender_script(
     if not script_path.exists():
         raise FileNotFoundError(f"Blender script not found: {script_path}")
 
+    executable = resolve_blender(blender_path or (env or {}).get("BLENDER_PATH"))
+    try:
+        worker = blender_worker(
+            script_path, *(script_args or []), render=render, device=cycles_device, env=env
+        )
+    except PermissionError as exc:
+        detail = str(exc)
+        if not shutil.which(executable, path=(env or {}).get("PATH")):
+            detail = f"Blender executable not found at {executable}. {detail}"
+        return BlenderResult(exit_code=-2, stdout="", stderr=detail, elapsed=0.0)
+
     cmd = [
-        resolve_blender(blender_path or (env or {}).get("BLENDER_PATH")),
+        executable,
         "--background",
         "--python-exit-code",
         "1",
         "--python-expr",
         BLENDER_IMPORT,
         *(blender_args or []),
-        *blender_worker(
-            script_path, *(script_args or []), render=render, device=cycles_device, env=env
-        ),
+        *worker,
     ]
 
     # Environment

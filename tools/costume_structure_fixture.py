@@ -338,6 +338,9 @@ if __name__ == "__main__":
     if "--" in sys.argv:
         scene(target)
     else:
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
         chart(target)
         subprocess.run(
             [

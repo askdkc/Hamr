@@ -129,7 +129,6 @@ def render(
     if not names:
         raise ValueError("no captures requested")
 
-    out.mkdir(parents=True, exist_ok=True)
     request, log = out / "request.json", out / "blender.log"
     scene = out / "world.blend"
     results = out / "captures.json"
@@ -150,7 +149,6 @@ def render(
         worker=_sources(hybrid),
         denoise=denoise,
     )
-    _prepare(out, request, spec, resume)
     script = Path(__file__).with_name("blender_procedural.py")
     command = [
         resolve_blender(),
@@ -164,6 +162,9 @@ def render(
         "1",
         *blender_worker(script, str(request), render=True, device=device),
     ]
+    # A blocked launch must leave the take available for the approved retry.
+    out.mkdir(parents=True, exist_ok=True)
+    _prepare(out, request, spec, resume)
     # Darwin reports the child process's physical footprint separately from RSS.
     if sys.platform == "darwin" and device == "metal":
         command = ["/usr/bin/time", "-l", *command]
