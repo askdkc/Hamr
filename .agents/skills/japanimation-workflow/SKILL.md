@@ -54,6 +54,9 @@ in a separate test. Render every frame in Cycles and inspect the moving result.
 Simulate the world before drawing it. Animate the causes, not just the pixels.
 Physics establishes consistency. Art direction establishes beauty.
 
+For every character, apply the [Character Art Quality Gate](../astrally-image-board/SKILL.md#character-art-quality-gate)
+before drawing turnarounds or selecting ideal cels. Reject a generic master
+even when the motion, physics and rendering tests pass.
 For a new shot, establish intent and obtain the human director's GO on the
 complete locked board, including the shot art. Then build the physical scene
 and evaluate the acting before drawing the shot keys. Start with

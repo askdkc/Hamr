@@ -308,6 +308,7 @@ def _art(world, root):
     from astrally.production import board
 
     design = board.checked(world.board.resolve(root))
+    board.require_character_art(design.board)
     go = Go.model_validate(read_json(world.go.resolve(root)))
     if (
         go.board_sha256 != design.digest

@@ -160,6 +160,14 @@ class TurnaroundBoard(Board):
             check_cast(self, root)
 
 
+def require_character_art(board: BoardBase) -> None:
+    """Keep legacy locks readable without issuing new unreviewed character approvals."""
+    if isinstance(board, LegacyBoard):
+        raise ValueError("new production needs an explicit cast declaration")
+    if board.cast and (not isinstance(board, TurnaroundBoard) or not board.character_art):
+        raise ValueError("character production requires a v3 board with character_art reviews")
+
+
 class Lock(Record):
     board: TurnaroundBoard | Board | LegacyBoard = Field(discriminator="version")
     digest: Sha
@@ -171,15 +179,17 @@ def write_once(path: Path, data: dict) -> None:
         f.write("\n")
 
 
-def freeze(spec: Path) -> Path:
+def freeze(spec: Path, *, diagnostic: bool = False) -> Path:
     raw = read_json(spec)
     if raw.get("version") == "astrally.image-board/1":
         raise ValueError("new locks require a cast declaration and board version 2 or 3")
     schema = TurnaroundBoard if raw.get("version") == "astrally.image-board/3" else Board
     board = schema.model_validate(raw)
     board.check(spec.parent)
+    if not diagnostic:
+        require_character_art(board)
     lock = spec.with_name(spec.stem + ".lock.json")
-    # Omit the optional plan so existing board fingerprints remain stable.
+    # Omit absent pins so existing board fingerprints remain stable.
     digest = fingerprint(board.model_dump(exclude_none=True))
     write_once(lock, Lock(board=board, digest=digest).model_dump(exclude_none=True))
     return lock
@@ -269,7 +279,9 @@ def render(lock: Path, shot: str, recipe_path: Path, out: Path) -> dict:
 
     recipe = Recipe.model_validate(read_json(recipe_path))
     target = check_recipe(recipe, recipe_path.parent, lock, shot)
-    fit = require_fit(checked(lock), lock.parent, recipe_path)
+    state = checked(lock)
+    fit = require_fit(state, lock.parent, recipe_path)
+    require_character_art(state.board)
     result = producer.render(recipe_path, out, backend=None)
     job = read_json(out / "job.json")
     if Recipe.model_validate(job["recipe"]) != recipe:
@@ -314,6 +326,9 @@ def verify(lock: Path, shot: str, out: Path) -> dict:
 def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("board", help="Lock Astra's image board before producing shots")
     ops = group.add_subparsers(dest="board_op", required=True)
+    art = ops.add_parser("art-check", help="Validate master or sheet review evidence")
+    art.set_defaults(func=main)
+    art.add_argument("input", type=Path)
     audit = ops.add_parser("preflight", help="Check opposing artwork before fitting any mesh")
     audit.set_defaults(func=main)
     audit.add_argument("input", type=Path, help="Locked version 3 board")
@@ -378,7 +393,15 @@ def register(sub: argparse._SubParsersAction) -> None:
             op.add_argument(
                 "--for",
                 dest="contract",
-                choices=["board", "motion", "mechanism", "quality", "observations"],
+                choices=[
+                    "board",
+                    "master",
+                    "sheet",
+                    "motion",
+                    "mechanism",
+                    "quality",
+                    "observations",
+                ],
                 default="board",
             )
         else:
@@ -395,6 +418,7 @@ def main(args: argparse.Namespace) -> int:
     try:
         op = args.board_op
         if op == "schema":
+            from .art import Master, Sheet
             from .mechanism import Plan
             from .motion import Motion
             from .quality import Observations
@@ -402,6 +426,8 @@ def main(args: argparse.Namespace) -> int:
 
             result = {
                 "board": TurnaroundBoard,
+                "master": Master,
+                "sheet": Sheet,
                 "mechanism": Plan,
                 "motion": Motion,
                 "quality": QualityPlan,
@@ -411,6 +437,10 @@ def main(args: argparse.Namespace) -> int:
             path = args.input.resolve(strict=True)
             if op == "lock":
                 result = {"lock": str(freeze(path))}
+            elif op == "art-check":
+                from .art import check_file
+
+                result = check_file(path)
             elif op == "preflight":
                 from .fit import INITIAL_TARGET
                 from .preflight import preflight

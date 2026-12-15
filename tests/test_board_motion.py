@@ -244,8 +244,10 @@ def test_blink_and_cast_fit(tmp_path, monkeypatch, capsys):
             )
         )
     spec = tmp_path / "board.json"
-    board.write_once(
-        spec,
+    from test_character_art import add_test_reviews
+
+    add_test_reviews(
+        tmp_path,
         dict(
             version="astrally.image-board/3",
             cast={"test": actor},

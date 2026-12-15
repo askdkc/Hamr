@@ -74,7 +74,7 @@ def _fixture(root):
     board.write_once(path, plan)
     data["quality"] = dict(file=path.name, sha256=sha256(path))
     board.write_once(spec, data)
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     obs["board_sha256"] = board.checked(lock).digest
     evidence = folder / "observations.json"
     board.write_once(evidence, obs)
@@ -233,7 +233,7 @@ def test_unpinned_quality_stays_diagnostic(tmp_path):
     data = _design(tmp_path)
     spec = tmp_path / "board.json"
     board.write_once(spec, data)
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     assert "quality" not in read_json(lock)["board"]
     source = tmp_path / "actor.json"
     source.write_text("{}")

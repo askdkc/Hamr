@@ -1,8 +1,65 @@
 # Image-board-first Astrally production
 
+## Character art review
+
+Inventory the cast, then apply the [Character Art Quality Gate](../.agents/skills/astrally-image-board/SKILL.md#character-art-quality-gate)
+per character, including standalone model sheets. Keep the brief and user references
+separate from rejected examples. Preserve independent review records with the
+exact files inspected. Use relative `file` and `sha256` for each asset, resolved
+from its containing JSON file. Use new paths for revisions.
+
+### Before building the design model
+
+```sh
+astrally board schema --for master
+astrally board art-check master.json
+```
+
+The creator supplies two or more distinct proposals. In
+`astrally.character-master/1`, each entry of `candidates` has a short ID,
+`front` and `three_quarter` image assets and the independent director's
+`critique`. Record the actor ID, the creator and director IDs, the selected
+candidate ID, and visible evidence for identity, acting, silhouette, costume,
+line and color. Only `decision` set to `accept` allows building the editable
+design model. If no proposal works, archive the rejection and start over.
+Do not generate turnarounds for rejected candidates.
+
+### Before releasing the character sheet
+
+```sh
+astrally board schema --for sheet
+astrally board art-check sheet.json
+```
+
+Use `astrally.character-sheet/1`. Pin the accepted `master` JSON and a
+self-contained editable `model`. For each of the eight named `views`, record
+the actual exported image, model digest, pose ID and camera values. Use
+orthographic projection, zero roll and elevation, a shared target, scale and
+canvas. Measure azimuth from −Y toward +X, starting at front with 0° and
+continuing in the cast order below through 315°. Negative equivalents work.
+The loose angle tolerance in reconstruction diagnostics does not apply here.
+Put the five other image assets in `studies`, keyed by the same names as in
+the cast. A third agent inspects the individual images, approved design pair
+and editable source and records the observations and final decision.
+
+A standalone sheet needs no dummy shot. For shot production, add a top-level
+`character_art` mapping to a version 3 board. For example, the value for
+`lead` is the asset pointing to the reviewed `sheet.json`. Cover exactly the
+cast. Each reviewed image must match the corresponding panel by SHA-256.
+Locking and reopening recheck the review chain including the candidate files,
+design model and studies. Keep these review records out of blind review inputs.
+
+These are local attestations. The CLI checks pins, distinct declared roles,
+decisions, coverage and camera records. It cannot authenticate reviewers,
+establish how the images were made or judge appeal. Inspect the reopened
+scene and reproduce the views. A successful check reports `evidence_valid`
+and leaves `art_approved` false. Keep the later fit, performance quality,
+user GO and final review requirements. Legacy locks remain readable for
+diagnostics. A new character production requires reviewed version 3 artwork.
+
 ## Required artwork
 
-First list the cast and count the images needed for the brief. Create and
+After master approval, use the design model to create and
 inspect at least thirteen separate images per character before composing shots.
 Use a consistent neutral pose, scale and hairstyle. Include the feet and
 crown in all eight views. Study the unclothed silhouette using a non-explicit
@@ -52,7 +109,7 @@ shot picks up the action or sound. In `preserve`, name the detail that must
 survive the move. Compare adjacent panels before locking them. Put frame numbers
 and music cues in the [world's shot beats](WorldHarness.md) once timing is set.
 
-Astra reads the user's request and authors visual panels before opening the 3D production pass. Astrally locks the brief and the exact stills, hands them back as explicit visual targets, and links the chosen panel to the actual authored Metal or Blender render. No image-model API, upload, or authentication is performed by this CLI.
+Astra reads the user's request and authors visual panels before building shot assets. Astrally locks the brief and the exact stills, hands them back as explicit visual targets, and links the chosen panel to the actual authored Metal or Blender render. No image-model API, upload, or authentication is performed by this CLI.
 
 Put the board, source images and shot recipes in one production directory. Each panel declares `id`, `role`, `image` (`file` and `sha256`), `direction` and a nonempty `preserve` list. The board declares `version: "astrally.image-board/3"`, `author: "Astra"`, the original `request`, `cast`, and one or more `panels`. This author field is a declaration, not model attestation. At least one panel must be a `shot`. Include all required cast panels and any additional artwork the brief needs.
 

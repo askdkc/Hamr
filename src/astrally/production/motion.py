@@ -115,6 +115,7 @@ def _inputs(lock, args, plan):
         plan.original_video.resolve(lock.parent)
     target = board._target(lock, plan.shot)
     fit = require_fit(state, lock.parent, scene)
+    board.require_character_art(state.board)
     if plan.eyes and not args.evidence_root:
         raise ValueError("supply --evidence-root for eye controls")
     sources = verify_sources(args.evidence_root, [e.trace for e in plan.eyes.values()])

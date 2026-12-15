@@ -177,8 +177,10 @@ def _art(spec, world, technical, approval):
         raise ValueError("GO must be from the user and pin the exact board digest")
     from astrally.production.fit import require_fit
 
+    fit = require_fit(design, target.parent, spec)
+    board.require_character_art(design.board)
     return {
-        **require_fit(design, target.parent, spec),
+        **fit,
         "board_sha256": design.digest,
         "user_go": go.model_dump(),
         "technical_only": False,

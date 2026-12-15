@@ -124,8 +124,17 @@ and its [production workflow](docs/JAPANIMATION-WORKFLOW.md).
 ## Highest priority — artwork comes first
 
 For every new production or design revision, first inventory the cast and all
-required artwork. Create and inspect the actual images before shot boards,
-modeling, rigging, animation or rendering. For **every character**, require at
+required artwork. Apply the [Character Art Quality Gate](.agents/skills/astrally-image-board/SKILL.md#character-art-quality-gate)
+even for a standalone character sheet. Separate character creation, art direction
+and visual QA across independent agents. Compare distinct designs. Reject generic
+work and restart a failed master from scratch, regardless of downstream cost.
+No turnaround before approval of the front and three-quarter master. Only then
+build the editable design model and project all eight orthographic views from
+that same revision. Require independent visual acceptance before releasing
+the sheet, composing shots, production modeling, rigging or animation.
+A polished layout, SSIM, FPS, test counts and render speed cannot grant approval.
+
+For **every character**, require at
 least thirteen distinct images on a version 3 board. Capture eight head-to-toe
 directions in the same pose and scale, covering front, back, both profiles
 and all four diagonals. Add one

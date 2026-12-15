@@ -363,8 +363,10 @@ The 95% threshold never replaces exact character fit or creative approval.
 
 ## 0. Complete the mandatory artwork pass
 
-Inventory and create the [required artwork](ImageBoard.md#required-artwork)
-first. Inspect at least thirteen distinct studies per character before composing
+Inventory the cast and follow the [character art review](ImageBoard.md#character-art-review).
+Approve the master before making any turnaround. Project the eight directions
+from one editable design model, complete the [required artwork](ImageBoard.md#required-artwork)
+and obtain independent review of all thirteen or more studies before composing
 shots. Stop for missing views or details. Include the whole set in the board
 submitted for GO.
 

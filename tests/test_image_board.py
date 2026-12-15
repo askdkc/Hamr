@@ -235,7 +235,7 @@ def test_every_character_requires_complete_distinct_artwork(tmp_path):
             board.freeze(spec)
     sheets["front"] = "two-front"
     spec.write_text(json.dumps(data))
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     assert board.handoff(lock, "hero")["cast"] == data["cast"]
     (tmp_path / "two-mouth_shape.png").unlink()
     with pytest.raises(ValueError, match="stale or missing"):
@@ -277,7 +277,7 @@ def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
     spec, data = setup_board(tmp_path)
     add_character(tmp_path, data, "lead")
     spec.write_text(json.dumps(data))
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     state = board.checked(lock)
     world = SimpleNamespace(board=shot.Asset(file=lock.name, sha256=sha256(lock)), shots=["hero"])
     go = tmp_path / "go.json"
@@ -322,7 +322,10 @@ def test_fit_repair_loop_and_world_gate(tmp_path, capsys, pixel):
             with pytest.raises(ValueError, match="repair"):
                 _art(source, world, False, go)
         else:
-            assert report["exact"] and _art(source, world, False, go)["character_fit_sha256"]
+            assert report["exact"] and require_fit(state, tmp_path, source)["character_fit_sha256"]
+            # A legacy exact fit remains inspectable but cannot replace art review.
+            with pytest.raises(ValueError, match="character_art"):
+                _art(source, world, False, go)
             source.write_text("changed")
             with pytest.raises(ValueError, match="stale"):
                 require_fit(state, tmp_path, source)
@@ -339,7 +342,7 @@ def test_initial_fit_requires_every_view_of_every_character(tmp_path):
     for name in ("one", "two"):
         add_character(tmp_path, data, name)
     spec.write_text(json.dumps(data))
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     for i in (1, 2):
         source = tmp_path / f"model-{i}.blend"
         source.write_text(str(i))

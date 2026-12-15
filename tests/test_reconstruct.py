@@ -202,7 +202,7 @@ def test_ten_registered_views_with_crops(tmp_path, monkeypatch, automatic):
             panels=panels,
         ),
     )
-    lock = board.freeze(tmp_path / "board.json")
+    lock = board.freeze(tmp_path / "board.json", diagnostic=True)
     recipe = tmp_path / "setup.json"
     board.write_once(
         recipe, dict(version="astrally.reconstruct/1", subjects=dict(lead=dict(views=views)))

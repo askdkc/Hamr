@@ -78,7 +78,7 @@ class Creation(Record):
 
 
 def plan(recipe: Creation) -> dict:
-    return {
+    report = {
         "finish": "Blender",
         "parts": {
             name: {
@@ -90,6 +90,31 @@ def plan(recipe: Creation) -> dict:
             for name, part in recipe.parts.items()
         },
     }
+    surfaces = [
+        name for name, part in recipe.parts.items() if part.kind not in {"rig", "shot", "fx"}
+    ]
+    if surfaces:
+        report["surface_plan"] = {
+            "parts": surfaces,
+            "geometry": (
+                "At closest framing, preserve silhouette, contact and deformation with a "
+                "simple base mesh. Use subdivision where curvature needs it."
+            ),
+            "relief": (
+                "Model visible relief or use true displacement. Reserve normal and bump "
+                "maps for fine shading."
+            ),
+            "material": (
+                "Keep base color free of cast shadows and reflections. Tune roughness, "
+                "metallic and subsurface scattering to the approved material."
+            ),
+            "lighting": (
+                "Compare neutral geometry and materials at fixed camera, time and exposure. "
+                "Relight from left, right and rear. Check indirect light and shot playback "
+                "at delivery resolution."
+            ),
+        }
+    return report
 
 
 def local(root: Path, name: str, suffix: str) -> Path:

@@ -26,8 +26,17 @@ When topology changes, rebuild dependent maps, weights and motion caches.
 ## Highest priority — artwork comes first
 
 For every new production or design revision, first inventory the cast and all
-required artwork. Create and inspect the actual images before shot boards,
-modeling, rigging, animation or rendering. For **every character**, require at
+required artwork. Apply the [Character Art Quality Gate](../astrally-image-board/SKILL.md#character-art-quality-gate)
+even for a standalone character sheet. Separate character creation, art direction
+and visual QA across independent agents. Compare distinct designs. Reject generic
+work and restart a failed master from scratch, regardless of downstream cost.
+No turnaround before approval of the front and three-quarter master. Only then
+build the editable design model and project all eight orthographic views from
+that same revision. Require independent visual acceptance before releasing
+the sheet, composing shots, production modeling, rigging or animation.
+A polished layout, SSIM, FPS, test counts and render speed cannot grant approval.
+
+For **every character**, require at
 least thirteen distinct images. Show the whole figure in eight directions
 using a common pose and scale. Include front, back, both profiles and the
 four diagonals on a version 3 board. Add one
@@ -99,7 +108,7 @@ Start from the requested deliverable, approved references, intended display size
 
 For every new or revised film, animation or walkthrough, follow the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md) from planning through playback. Reserve the full-quality sequence for a passing independent still review.
 
-For a new production brief, start with [Astra’s image-board workflow](../astrally-image-board/SKILL.md) before building 3D. Keep any supplied source art as a separate fidelity target. This is not required for isolated diagnostics of an existing take.
+For a new production brief, start with [Astra’s image-board workflow](../astrally-image-board/SKILL.md) before building shot assets. Keep any supplied source art as a separate fidelity target. This is not required for isolated diagnostics of an existing take.
 
 ## Match the artwork on every character revision
 

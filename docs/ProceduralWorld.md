@@ -262,6 +262,29 @@ local finish and atmosphere with Cycles. Three.js uses the same geometry,
 linear colour attributes, clock and sun direction, with approximate lighting
 and simpler material response.
 
+## Separate body and clothing diagnostics
+
+When the locked front and the neutral body study share a camera, the two
+silhouettes can differ because the coat has thickness. An opt-in diagnostic
+uses a shared volume and a removable costume component. Keep the quality plan,
+registration, approved artwork and user GO together. Use the plan's exact
+camera document. The tool only supports one upright actor with registered
+alpha silhouettes. It reports contradictory landmarks and compares all 13
+images, including opaque facial close-ups. Native captures come from the
+reopened mesh. Diagnostic masks do not substitute for production observations.
+
+```sh
+.venv/bin/python tools/fit_layers.py boards/lead/board.lock.json \
+    boards/lead/cameras.json work/fit-01
+```
+
+The tool returns a nonzero status on a failed fit. Review the eight-view
+comparison, mask differences and quality report in that revision. Preserve
+the original inputs, including on legacy locks. Follow the independent
+[character art gate](ImageBoard.md) before creating any production revision.
+Use a new board lock and GO for changed art. Neither a silhouette score nor
+a diagnostic model authorizes animation.
+
 ## Authoring rules
 
 `astrally world schema` returns `world_v2` beside the World v1 contract. All

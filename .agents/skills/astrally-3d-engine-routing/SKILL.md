@@ -19,7 +19,15 @@ building. See the [recipe and checks](../../../docs/3D-CREATION-WORKFLOW.md).
 | Hero vehicle body, face, body, hair, garments, foliage, terrain | Blender | Approved shapes from opposing views, deformation and silhouette |
 | Rig, fluids, volumes, FX, camera, lights and motion | Blender | Playback, occlusion, contacts and temporal stability |
 
-1. Reuse reviewed Blender masters. Change only the needed layers. Keep an existing
+For each part in `surface_plan`, [assign detail at the closest framing](../../../docs/3D-CREATION-WORKFLOW.md#形状と質感を分けて設計する).
+Keep the editable base mesh simple while preserving silhouette, contact and
+deformation. Use subdivision selectively for curvature, geometry or true
+displacement for visible relief, and normal or bump maps for fine shading.
+Keep pigment, roughness and scattering separate. On the reopened revision,
+compare neutral geometry, relit materials and shot lighting at the same
+camera, time and exposure. Check indirect light and playback at delivery scale.
+
+1. Reuse character masters only while they pass the current [art review](../astrally-image-board/SKILL.md#character-art-quality-gate). Change only the needed layers. Keep an existing
    finished object in Blender even if it started as a solid. Never feed a finished
    asset back through Sculta. Preserve the editable master and the script separately.
 2. Check the installed `sculta spec`. Test one representative module before placing

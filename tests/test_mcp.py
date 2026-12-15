@@ -50,7 +50,7 @@ def make_lock(root):
             )
         )
     )
-    return board.freeze(path)
+    return board.freeze(path, diagnostic=True)
 
 
 def make_captures(tmp_path):

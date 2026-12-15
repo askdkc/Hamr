@@ -9,7 +9,7 @@ from pathlib import Path
 from astrally.docs.production import agent_context
 from astrally.docs.scene import scene_skills
 from astrally.movie.project import read_json
-from astrally.production.board import checked
+from astrally.production.board import checked, require_character_art
 
 from .comparison import compare
 from .contracts import World
@@ -49,7 +49,9 @@ def main(args):
                 "review": ArtReview.model_json_schema(),
             }
         elif args.op == "go":
-            pin = checked(args.lock.resolve(strict=True)).digest
+            state = checked(args.lock.resolve(strict=True))
+            require_character_art(state.board)
+            pin = state.digest
             if args.user.casefold() == "astra":
                 raise ValueError("only the user can give GO")
             data = Go(

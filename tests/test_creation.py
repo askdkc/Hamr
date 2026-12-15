@@ -29,7 +29,20 @@ def test_plan_without_tools(tmp_path, monkeypatch):
         "accessory",
     }
     assert all(row["review"] for row in plan["parts"].values())
+    surface = plan["surface_plan"]
+    assert set(surface["parts"]) == set(parts) - {"rig", "shot", "fx"}
+    assert "silhouette" in surface["geometry"]
+    assert "displacement" in surface["relief"] and "bump" in surface["relief"]
+    assert "roughness" in surface["material"]
+    assert "exposure" in surface["lighting"]
     assert list(tmp_path.iterdir()) == [spec]
+
+
+def test_plan_without_surfaces():
+    parts = {kind: dict(kind=kind) for kind in ("rig", "shot", "fx")}
+    report = creation.plan(Creation(version="astrally.creation/1", parts=parts))
+    assert "surface_plan" not in report
+    assert set(report["parts"]) == set(parts)
 
 
 @pytest.mark.parametrize(

@@ -87,7 +87,7 @@ def test_eight_directions_required(tmp_path):
 def test_all_directions_reopened(tmp_path, monkeypatch, capsys):
     spec = tmp_path / "board.json"
     board.write_once(spec, _design(tmp_path))
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     original = reconstruct._candidate
 
     def limited(*args):
@@ -149,7 +149,7 @@ def test_preflight_stops_before_solving(tmp_path, monkeypatch, capsys):
     next(p for p in data["panels"] if p["id"] == key)["image"]["sha256"] = sha256(path)
     spec = tmp_path / "board.json"
     board.write_once(spec, data)
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     views = {
         panel: dict(azimuth=board.TURNAROUND.get(role, 0))
         for role, panel in data["cast"]["lead"].items()
@@ -209,7 +209,7 @@ def test_preflight_auto_and_assembly(tmp_path):
 
     spec = tmp_path / "board.json"
     board.write_once(spec, _design(tmp_path))
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     out = tmp_path / "check"
     report = preflight(lock, None, out)
     assert report["conflicts"] == 0 and len(report["pairs"]) == 4
@@ -237,7 +237,7 @@ def test_preflight_incomplete_is_not_a_pass(tmp_path, capsys):
     spec = tmp_path / "board.json"
     data = _design(tmp_path)
     board.write_once(spec, data)
-    lock = board.freeze(spec)
+    lock = board.freeze(spec, diagnostic=True)
     views = {data["cast"]["lead"][role]: dict(azimuth=az) for role, az in board.TURNAROUND.items()}
     parser = argparse.ArgumentParser()
     board.register(parser.add_subparsers())
