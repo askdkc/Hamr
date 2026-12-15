@@ -1,0 +1,327 @@
+{
+ "file": "master.blend",
+ "sha256": "c0bbc0a161043ccd54fb68c58c5d6102c234b1c5b0825e2167d2f1ac650585ec",
+ "units": 1.0,
+ "images": [],
+ "objects": [
+  {
+   "name": "Anatomy",
+   "type": "MESH",
+   "parent": "FitnessRig",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.8422330617904663,
+    0.30756479501724243,
+    1.639319896697998
+   ],
+   "modifiers": [
+    "ARMATURE",
+    "SUBSURF"
+   ],
+   "materials": [
+    "Training suit"
+   ],
+   "vertices": 10582,
+   "faces": 10590,
+   "custom_normals": false,
+   "xyz": "e15ef944b46e158265365f90f485164ceaccf2e082a16c501fa8653dc3901478",
+   "indices": "9c8c4432ea827dd02dac276e714ac0dac66d133de5d2b5c2211808bdf49b1b8d",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [
+    "Basis",
+    "Deltoids",
+    "Upper arms",
+    "Forearms",
+    "Upper back",
+    "Core",
+    "Gluteals",
+    "Quadriceps",
+    "Hamstrings",
+    "Calves"
+   ],
+   "groups": 16,
+   "colors": []
+  },
+  {
+   "name": "Anatomy.eye.L",
+   "type": "MESH",
+   "parent": "FitnessRig",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.023998107761144638,
+    0.023895971477031708,
+    0.024022459983825684
+   ],
+   "modifiers": [
+    "ARMATURE",
+    "SUBSURF"
+   ],
+   "materials": [
+    "Eyes"
+   ],
+   "vertices": 546,
+   "faces": 544,
+   "custom_normals": false,
+   "xyz": "bc4772f866951c19192da34c3edb8995ee1d05b32875817e9d39b4d649cf69a6",
+   "indices": "e74e453c5919f75403d5d7d3d5a95491481a5aa2f6ac575382dee892ceb68c6e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 16,
+   "colors": []
+  },
+  {
+   "name": "Anatomy.eye.R",
+   "type": "MESH",
+   "parent": "FitnessRig",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.024004526436328888,
+    0.02391737699508667,
+    0.024022459983825684
+   ],
+   "modifiers": [
+    "ARMATURE",
+    "SUBSURF"
+   ],
+   "materials": [
+    "Eyes.001"
+   ],
+   "vertices": 546,
+   "faces": 544,
+   "custom_normals": false,
+   "xyz": "64f42beb0662d7fa5f0940c7a3134904826c55ea8716fdbf5db72c1442d95b1e",
+   "indices": "e74e453c5919f75403d5d7d3d5a95491481a5aa2f6ac575382dee892ceb68c6e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 16,
+   "colors": []
+  },
+  {
+   "name": "FitnessRig",
+   "type": "ARMATURE",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.8119999766349792,
+    0.14799998700618744,
+    1.5820000171661377
+   ],
+   "modifiers": [],
+   "bones": 16
+  },
+  {
+   "name": "Softbox 0",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Softbox 1",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Softbox 2",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Softbox 3",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 000",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 045",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 090",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 135",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 180",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 225",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 270",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Ortho 315",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  }
+ ]
+}

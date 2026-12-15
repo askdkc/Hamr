@@ -33,6 +33,14 @@ review. Give reviewers the actual media. Keep working notes out of blind review.
 Test engine fixes on copies before adopting them in a cut. Save validated
 methods with reusable assets, guides, regression cases or benchmarks.
 
+## Editable head templates
+
+For a new head or a hair change, run `astrally docs japanimation --plan face-library`.
+Follow the [template handoff](references/face-library.md) and inspect the
+[visual source catalog](references/face-references.md). Check `astrally faces list --approved`
+before selecting a master. Derive a single editable character, verify the fit and pin it
+before animation. Unapproved candidates are available only for design study.
+
 ## World-first Animation Production
 
 Simulate the world before drawing it. Animate the causes, not just the pixels.

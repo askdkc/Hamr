@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J10",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Nao",
+    "cheek": 0.021,
+    "jaw": 0.043,
+    "tip": 0.07,
+    "length": 0.937,
+    "nose": 0.64,
+    "center": 0.411,
+    "width": 0.382,
+    "level": -0.041,
+    "opening": 0.166,
+    "slope": -0.016,
+    "roundness": 0.32,
+    "peak": -0.12,
+    "radius": 0.092,
+    "brow": 0.166,
+    "bow": 0.019,
+    "lash": 0.94,
+    "lips": 0.24,
+    "mouth": -0.611,
+    "tint": "a78839"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "423857",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Low Poly Short Hairstyle",
+        "scale": [
+          1.24,
+          1.19,
+          1.2
+        ],
+        "crown_offset": 0.27,
+        "part": 0.3,
+        "length": 0.91,
+        "wave": 0.025,
+        "vertices": 13305
+      },
+      "B": {
+        "source": "Bob Haircut",
+        "scale": [
+          1.61,
+          1.6,
+          1.39
+        ],
+        "crown_offset": 0.065,
+        "part": 0.3,
+        "length": 0.91,
+        "wave": 0.025,
+        "vertices": 15296
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "e0d618274aec1fe9e12458f7ae1cec485072512c801d7fb8bac2fc689a15b8a1",
+  "previous": "a2faad238742f55e5bc475c7d0b188cd31b58f4dd411b7fb556f3a25ef4972e7"
+}

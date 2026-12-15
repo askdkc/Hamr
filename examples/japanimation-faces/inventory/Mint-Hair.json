@@ -1,0 +1,225 @@
+{
+ "file": "Mint-Hair.blend",
+ "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+ "units": 1.0,
+ "images": [
+  {
+   "name": "diffuse",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "diffuse.001",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "diffuse.002",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "diffuse.003",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "normal",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "normal.001",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "normal.002",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "normal.003",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "orm",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "orm.001",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "orm.002",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "orm.003",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  }
+ ],
+ "objects": [
+  {
+   "name": "Bob Haircut",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.3267627954483032,
+    1.359322428703308,
+    1.8900103569030762
+   ],
+   "modifiers": [],
+   "materials": [
+    "Bob Haircut"
+   ],
+   "vertices": 15296,
+   "faces": 18676,
+   "custom_normals": true,
+   "xyz": "ac0ff23f335c3ae91f8615abe50bdb1e7ced2b08ad1cf9b72f211373c1c1aaae",
+   "indices": "9ead1456fc37b590f90385dd6269903bf683e89781c5cf793f0173b3143666d6",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Long Female Hairstyle",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.0527371168136597,
+    1.0493403673171997,
+    1.8785450458526611
+   ],
+   "modifiers": [],
+   "materials": [
+    "Long Female Hairstyle"
+   ],
+   "vertices": 14430,
+   "faces": 19470,
+   "custom_normals": true,
+   "xyz": "a582b980c770fc032b05a6be7bff30c61767974f857538090905d03d2f83c102",
+   "indices": "62f6c0797157d5940f85bbdc809cd5391ec11a7d369924d839a5363cbcb73f2f",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Low Poly Short Hairstyle",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.690645694732666,
+    1.8447670936584473,
+    1.8886433839797974
+   ],
+   "modifiers": [],
+   "materials": [
+    "Low Poly Short Hairstyle"
+   ],
+   "vertices": 13305,
+   "faces": 19882,
+   "custom_normals": true,
+   "xyz": "3fa60f4b44689f57b7453c3c80f1185171e2947034b561639ad3113570dc404c",
+   "indices": "0f797e3c65fd48344a05ae9656aa3217f03e0dbef12169d91c01b63acac8c1eb",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Ponytail Hairstyle",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.8934833407402039,
+    1.1395885944366455,
+    1.8901547193527222
+   ],
+   "modifiers": [],
+   "materials": [
+    "Ponytail Hairstyle"
+   ],
+   "vertices": 14033,
+   "faces": 19222,
+   "custom_normals": true,
+   "xyz": "ac3e719e85b5bbe8af872508f0d9b2d21d3908c0f72f3df1ee879ad34062089f",
+   "indices": "261836ee558263aed66efd49724f58413bcf48a00ae9a46d906bd4a0099ae05f",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  }
+ ]
+}

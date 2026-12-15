@@ -5,6 +5,7 @@ recursive-include src/astrally/production *.html *.cpp CMakeLists.txt
 recursive-include src/astrally/scripts *.py *.m *.metal
 recursive-include tests *.py *.smt2
 recursive-include examples *.yaml
+recursive-include src/astrally/face/templates/data *.blend *.json
 include LICENSE
 include README.md
 include CHANGELOG.md

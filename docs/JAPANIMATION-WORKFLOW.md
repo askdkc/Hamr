@@ -71,6 +71,14 @@
 シミュレーションや描画機能に反映する。再現入力と期待結果を回帰テストやベンチマークに残し、
 作業票から保存先、実行方法、適用範囲と限界をたどれるようにする。
 
+## 顔と髪のテンプレート
+
+新しい人物の造形では `astrally docs japanimation --plan face-library` で手順を確認し、
+`astrally faces list --approved` で承認版を探す。
+[編集手順と確認項目](../.agents/skills/japanimation-workflow/references/face-library.md)に従い、
+[参考資料と採寸表](../.agents/skills/japanimation-workflow/references/face-references.md)も参照する。
+未承認のモデルはデザイン検討用。採用した人物は派生版を一度だけ保存し、カット間で同じ版を引き継ぐ。
+
 ## World-first Animation Production
 
 世界をシミュレーションしてから、その瞬間を描く。動きの原因を制御し、物理でつながりを保ち、演出で見せたい形を決める。

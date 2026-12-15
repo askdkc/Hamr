@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J05",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Mugi",
+    "cheek": 0.047,
+    "jaw": 0.089,
+    "tip": 0.048,
+    "length": 0.902,
+    "nose": 0.45,
+    "center": 0.405,
+    "width": 0.394,
+    "level": -0.046,
+    "opening": 0.331,
+    "slope": -0.009,
+    "roundness": 0.92,
+    "peak": -0.16,
+    "radius": 0.155,
+    "brow": 0.264,
+    "bow": 0.087,
+    "lash": 0.86,
+    "lips": 0.285,
+    "mouth": -0.564,
+    "tint": "399ca8"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "cb7882",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Bob Haircut",
+        "scale": [
+          1.61,
+          1.6,
+          1.39
+        ],
+        "crown_offset": 0.065,
+        "part": 0.01,
+        "length": 1.38,
+        "wave": 0.075,
+        "vertices": 15296
+      },
+      "B": {
+        "source": "Long Female Hairstyle",
+        "scale": [
+          2.17,
+          2.01,
+          2.1
+        ],
+        "crown_offset": -0.6,
+        "part": 0.01,
+        "length": 1.38,
+        "wave": 0.075,
+        "vertices": 14430
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "71aaa8f6c80ebf3f8738c3554f019d273bf8209694b608e5cb4fd047f442c234",
+  "previous": "00ef083ff18f6cb5927e983721d260f958ccbf66d8a5242c6b6a8243409ff18f"
+}

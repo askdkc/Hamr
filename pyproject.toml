@@ -74,6 +74,7 @@ documentation = "https://github.com/askdkc/astrally#readme"
     "data/Hair-Fur/*.md", "data/Hair-Fur/*.txt", "data/Hair-Fur/*.jpg",
     "data/Hair-Fur/*/*.blend", "data/Hair-Fur/licenses/*.txt",
 ]
+"astrally.face.templates" = ["data/*.blend", "data/*.json"]
 "astrally.master" = ["data/*/asset.json", "data/*/master.blend"]
 "astrally.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
 
