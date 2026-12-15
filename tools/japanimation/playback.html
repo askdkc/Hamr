@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夏のエンドロール｜動画比較</title>
+<style>
+:root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;background:#10131a;color:#eeeee9}
+body{max-width:1120px;margin:auto;padding:24px}header,.tools,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(21px,3vw,32px);font-weight:550;margin:0}
+p{color:#b7c3cf;margin:10px 0 15px}video{width:100%;background:#08090b;aspect-ratio:16/9}
+button,select,textarea{font:inherit;padding:8px 16px;border:1px solid #465062;background:#1d2330;border-radius:6px;color:inherit}
+button{cursor:pointer}button:hover,button:focus-visible{border-color:#f9bb88}button.active,#save{background:#ffd19c;color:#1d2330}
+textarea{width:100%;box-sizing:border-box;margin:10px 0;resize:vertical}label{display:inline-flex;align-items:center;gap:8px}
+#info{margin-left:auto;color:#ffd19c}nav{margin:14px 0}small{color:#acb6c5}
+</style>
+<header><h1>夏のエンドロール　動画比較</h1><select aria-label="再生条件" id="rate"><option value="60">60 fps・等速</option><option value="slow">120 fps → 60 fps・半速</option><option value="120">120 fps・等速</option></select></header>
+<p>合図、夕景、走りの順で各0.5秒。半速は無音で、全180コマを3秒で再生します。等速の確認は表示機器のリフレッシュレートに合わせてください。</p>
+<video id="v" controls playsinline preload="auto"></video>
+<nav id="choices"><span id="info" role="status"></span></nav>
+<div class="tools">
+<label>動き<select id="motion"><option value="">未評価</option><option>自然</option><option>気になる</option><option>判断保留</option></select></label>
+<label>作画<select id="art"><option value="">未評価</option><option>自然</option><option>気になる</option><option>判断保留</option></select></label>
+<label>使用画面<select id="screen"><option>未確認</option><option>60 Hz</option><option>120 Hz</option><option>その他</option></select></label>
+</div>
+<textarea id="notes" rows="2" placeholder="気になった場面、肘・手首・拳・髪の状態、残したい表現など" aria-label="所見"></textarea>
+<div class="tools"><button id="save">評価を保存</button><small>記録はこの画面内のみです。保存するとJSONファイルがダウンロードされます。自動送信はありません。</small></div>
+<script>
+const $=id=>document.getElementById(id), v=$('v'), results={}, items=[...'ABCD'];
+for(let i=3;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[items[i],items[j]]=[items[j],items[i]]}
+let key, current=0;
+function show(){
+ key=items[current]+'-'+$('rate').value;
+ const r=results[key]??={plays:0};
+ v.src=key+'.mp4';
+ for(const id of ['motion','art','notes'])$(id).value=r[id]||'';
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===current));
+ $('info').textContent='最後まで再生した回数 '+r.plays;
+}
+items.forEach((_,i)=>{const b=document.createElement('button');b.textContent='試写 '+(i+1);b.onclick=()=>{current=i;show()};$('choices').insertBefore(b,$('info'))});
+$('rate').onchange=show;
+for(const id of ['motion','art','notes','screen'])$(id).oninput=()=>{results[key][id]=$(id).value;results[key].screen=$('screen').value};
+v.onended=()=>{const r=results[key]; r.plays++;r.screen=$('screen').value;r.rate=v.playbackRate;r.dropped=v.getVideoPlaybackQuality?.().droppedVideoFrames??null;$('info').textContent='最後まで再生した回数 '+r.plays};
+$('save').onclick=()=>{const link=document.createElement('a');link.download='endroll-review.json'; link.href=URL.createObjectURL(new Blob([JSON.stringify({order:items,results},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)};
+show()
+</script>
+</html>
