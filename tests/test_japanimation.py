@@ -73,6 +73,11 @@ def test_new_cut_separates_direction_evidence_and_pending_acceptance() -> None:
     )
     assert "監督のGO" in fields["制作開始の判断"]
     assert "fps" in fields["納品条件"]
+    assert all(term in fields["3D人物の造形"] for term in ("Python", "mm", "カーブ", "0枚"))
+    assert all(term in fields["Cycles動作確認"] for term in ("瞬き", "笑顔", "振り向き"))
+    assert all(
+        term in fields["Astraの初回確認"] for term in ("初版動画", "全指摘", "再出力版", "全編再生")
+    )
     assert "再現手順" in fields["技術比較"]
     assert "ピークメモリ" in fields["実測と採否"]
     assert {"技術検証", "独立レビュー", "Astraの判断と残る課題", "共通化"} <= fields.keys()

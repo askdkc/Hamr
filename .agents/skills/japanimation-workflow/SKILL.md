@@ -41,6 +41,14 @@ Follow the [template handoff](references/face-library.md) and inspect the
 before selecting a master. Derive a single editable character, verify the fit and pin it
 before animation. Unapproved candidates are available only for design study.
 
+For each [3D character](../../../docs/JAPANIMATION-WORKFLOW.md#3dキャラクターの生成と動作確認),
+set facial dimensions in millimeters from Python and measure them again after
+reopening. Generate one curve per hair strand and exclude polygon hair cards.
+Build every character material, including skin, entirely with procedural
+material nodes. Verify zero texture images, including inside node groups.
+After model, fit and rig approval, animate a blink, smile and turn to look back
+in a separate test. Render every frame in Cycles and inspect the moving result.
+
 ## World-first Animation Production
 
 Simulate the world before drawing it. Animate the causes, not just the pixels.
@@ -142,8 +150,12 @@ Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
    times for flow and exposure. Compare against the clean take at
    speed before choosing a shutter or retaining 0°.
    Never count exposure samples as drawings, blur across cuts or process an accepted movie.
-5. Check the timed cut, independent stills and decoded
-   playback in the order required by the project. Record actual evidence and unresolved defects.
+5. Before the director sees the first cut, complete one [internal review and re-export](../../../docs/JAPANIMATION-WORKFLOW.md#初回動画の確認と再出力).
+   Astra watches the entire first encoded preview with sound at delivery cadence,
+   fixes every issue in the editable sources across all affected shots, exports
+   a separate complete movie and watches it through again. Record both versions
+   even when no changes were needed. Keep unresolved findings open and continue
+   repairs. Preserve independent still and playback reviews and director approval.
    A proof cannot be promoted to final by resizing it or changing its frame rate.
 
 ## Choose techniques per cut
