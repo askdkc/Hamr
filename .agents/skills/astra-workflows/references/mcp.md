@@ -21,7 +21,8 @@ paths with absolute paths. Choose a trusted project directory for the root.
 
 Keep one server process per project. All file arguments are relative to its root.
 The server uses local Python checks and never launches Blender, runs a submitted
-command, writes a take or grants approval. Its tools are for the production agent.
+command, writes a take or grants approval. Only `astrally_atlas` can write review
+files, and only with an explicit `out`. Its tools are for the production agent.
 Keep the briefing and working notes out of blind review.
 
 ## A working session
@@ -84,6 +85,21 @@ Keep the briefing and working notes out of blind review.
    Pass up to 16 absolute times. The response shares the revision, wind and
    materials by object ID across ordered `samples`. Without an object ID, keep
    the per-sample `limit` times the number of samples at or below 160.
+8. To reconstruct a static background, call `astrally_atlas` with
+   `{"layout":"build/plates","views":4,"holdout":[4]}`. Use the directory
+   containing the calibrated `layout.json`, RGB PNGs and depth NPYs from
+   [Cycles plate export](../../../../docs/ProceduralWorld.md#atlas-background-reconstruction).
+   Choose up to 16 absolute frame numbers to reserve for evaluation and
+   leave at least one source frame. `views` caps the selected sources at
+   1–128 (default 4). The tool checks every frame in memory and reports
+   source IDs, point count, held-out results, lowest measured coverage,
+   unmeasured frame count and totals for missing, conflicting and extra samples.
+
+   To keep the reconstruction, include `"out":"build/review-01"` in the same
+   call. The destination must be a new directory. Both paths must be relative
+   to the project root and free of symlinks. Inspect `world.ply`, `preview/`,
+   `difference/` and `report.json` using the returned paths. A successful
+   reconstruction leaves visual review pending.
 
 Only the workflow lookup caches briefs, up to 64 in memory. Changes to the
 workflow catalog invalidate the ranking cache. Project evidence is read again

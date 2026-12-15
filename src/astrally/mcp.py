@@ -1,8 +1,9 @@
-"""Local, read-only Astrally tools for an MCP client over stdio."""
+"""Project-scoped Astrally tools for an MCP client over stdio."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import json
 import sys
@@ -21,16 +22,22 @@ ShotIds = Annotated[list[str], Field(min_length=1, max_length=16)]
 SampleTimes = Annotated[list[Seconds], Field(min_length=1, max_length=16)]
 PlanId = Annotated[str, Field(min_length=1, max_length=64)]
 CatalogQuery = Annotated[str, Field(min_length=1, max_length=256)]
+FrameNumber = Annotated[int, Field(ge=0, lt=1_000_000)]
 
 
 def compact(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def local(root: Path, name: str) -> Path:
+def project_path(root: Path, name: str) -> Path:
     path = root / name
     if Path(name).is_absolute() or ".." in Path(name).parts or path.resolve() != path:
         raise ValueError("Use a relative, unlinked path under the project root")
+    return path
+
+
+def local(root: Path, name: str) -> Path:
+    path = project_path(root, name)
     if not path.is_file():
         raise ValueError(f"Missing project file: {name}")
     return path
@@ -250,6 +257,50 @@ def fit_summary(root: Path, lock: str, source: str) -> dict:
     }
 
 
+def atlas_summary(root: Path, layout: str, views: int, holdout: list[int], out: str | None) -> dict:
+    """Keep the full overlap matrix and image data out of the MCP response."""
+    from astrally.direct.atlas import reconstruct
+
+    plates = local(root, str(Path(layout) / "layout.json")).parent
+    target = project_path(root, out) if out is not None else None
+    report = reconstruct(plates, views, holdout, target)
+    rows = report["frames"]
+    measured = [row for row in rows if row["coverage"] is not None]
+    reserved = set(report["holdout"])
+    result = {
+        key: report[key]
+        for key in (
+            "layout_sha256",
+            "scene_sha256",
+            "selected",
+            "holdout",
+            "points",
+            "visual_review",
+        )
+    }
+    result.update(
+        frames=len(rows),
+        unmeasured=len(rows) - len(measured),
+        lowest_coverage=min(measured, key=lambda row: row["coverage"], default=None),
+        held_out_frames=[row for row in rows if row["frame"] in reserved],
+        totals={
+            key: sum(row[key] for row in rows)
+            for key in ("observed", "consistent", "missing", "depth_conflict", "extra")
+        },
+        art_approved=False,
+    )
+    if target is not None:
+        folder = target.relative_to(root)
+        result.update(
+            report=str(folder / "report.json"),
+            cloud=str(folder / "world.ply"),
+            cloud_sha256=report["cloud_sha256"],
+            preview=str(folder / "preview"),
+            difference=str(folder / "difference"),
+        )
+    return result
+
+
 def create_server(root: Path):
     from mcp.server.fastmcp import FastMCP
     from mcp.types import ToolAnnotations
@@ -262,8 +313,8 @@ def create_server(root: Path):
         instructions=(
             "Read the full astrally://agent/context once at production start. If unavailable, "
             "page through astrally_context or run astrally agent context. Keep it out of blind "
-            "review. Inventory cast and artwork first. Use project-relative paths. Tools are "
-            "diagnostics only. Maintain source pins and all approval gates."
+            "review. Inventory cast and artwork first. Use project-relative paths. Only "
+            "astrally_atlas with out saves review files. Preserve source pins and approval gates."
         ),
         log_level="WARNING",
     )
@@ -317,6 +368,25 @@ def create_server(root: Path):
     def astrally_check(files: Annotated[list[str], Field(min_length=1, max_length=16)]) -> str:
         """Check character YAML, master/sheet reviews, worlds, boards, locks or creation plans."""
         return compact(check_files(root, files))
+
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
+        structured_output=False,
+    )
+    async def astrally_atlas(
+        layout: str,
+        views: Annotated[int, Field(ge=1, le=128)] = 4,
+        holdout: Annotated[list[FrameNumber], Field(max_length=16)] | None = None,
+        out: str | None = None,
+    ) -> str:
+        """Reconstruct a static background from a calibrated Cycles plate directory.
+
+        Reserve absolute frame numbers with holdout. Omit out for in-memory diagnostics.
+        Set out to a new project-relative directory to save PLY, previews, differences and report.
+        """
+        return compact(
+            await asyncio.to_thread(atlas_summary, root, layout, views, holdout or [], out)
+        )
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_world_query(
@@ -394,6 +464,6 @@ def serve(args: argparse.Namespace) -> int:
 
 
 def register(commands: argparse._SubParsersAction) -> None:
-    parser = commands.add_parser("mcp", help="Serve read-only Astra tools over stdio")
+    parser = commands.add_parser("mcp", help="Serve project-scoped Astra tools over stdio")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Project directory")
     parser.set_defaults(func=serve)

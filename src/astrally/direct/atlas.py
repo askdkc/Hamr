@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -142,8 +144,7 @@ def _color(root: Path, plate: Plate, size: list[int], step: int) -> np.ndarray:
     return np.asarray(image)[::step, ::step]
 
 
-def _write_cloud(path: Path, clouds: list[Cloud]) -> int:
-    count = sum(len(cloud.points) for cloud in clouds)
+def _write_cloud(path: Path, clouds: list[Cloud], count: int) -> None:
     header = (
         "ply\nformat binary_little_endian 1.0\n"
         f"element vertex {count}\nproperty float x\nproperty float y\nproperty float z\n"
@@ -156,7 +157,6 @@ def _write_cloud(path: Path, clouds: list[Cloud]) -> int:
             rows = np.empty(len(cloud.points), [("xyz", "<f4", 3), ("rgb", "u1", 3), ("f", "<i4")])
             rows["xyz"], rows["rgb"], rows["f"] = cloud.points, cloud.colors, cloud.frame
             rows.tofile(stream)
-    return count
 
 
 def preview(target: View, clouds: list[Cloud]) -> tuple[np.ndarray, np.ndarray]:
@@ -182,7 +182,7 @@ def preview(target: View, clouds: list[Cloud]) -> tuple[np.ndarray, np.ndarray]:
     return rgba.reshape(*shape, 4), zbuffer.reshape(shape)
 
 
-def _review(work: Path, view: View, rgb: np.ndarray, clouds: list[Cloud]) -> Data:
+def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud]) -> Data:
     rgba, z = preview(view, clouds)
     valid = view.depth > 0
     seen = np.isfinite(z)
@@ -191,15 +191,7 @@ def _review(work: Path, view: View, rgb: np.ndarray, clouds: list[Cloud]) -> Dat
     conflict = valid & seen & ~match
     extra = seen & ~valid
     delta = np.abs(rgb.astype(np.int16) - rgba[:, :, :3]).max(axis=2)
-    issues = np.zeros_like(rgb)
-    issues[match] = delta[match, None]
-    issues[missing] = [255, 0, 255]
-    issues[conflict] = [255, 128, 0]
-    issues[extra] = [0, 192, 255]
-    name = f"frame-{view.frame:06d}.png"
-    Image.fromarray(rgba).save(work / "preview" / name)
-    Image.fromarray(issues).save(work / "difference" / name)
-    return dict(
+    row: Data = dict(
         frame=view.frame,
         observed=int(valid.sum()),
         consistent=int(match.sum()),
@@ -210,16 +202,43 @@ def _review(work: Path, view: View, rgb: np.ndarray, clouds: list[Cloud]) -> Dat
         if valid.any() and any(cloud.frame != view.frame for cloud in clouds)
         else None,
         mean_max_rgb_error=float(delta[match].mean()) if match.any() else None,
-        preview_sha256=sha256(work / "preview" / name),
-        difference_sha256=sha256(work / "difference" / name),
     )
+    if work is not None:
+        issues = np.zeros_like(rgb)
+        issues[match] = delta[match, None]
+        issues[missing] = [255, 0, 255]
+        issues[conflict] = [255, 128, 0]
+        issues[extra] = [0, 192, 255]
+        name = f"frame-{view.frame:06d}.png"
+        Image.fromarray(rgba).save(work / "preview" / name)
+        Image.fromarray(issues).save(work / "difference" / name)
+        row["preview_sha256"] = sha256(work / "preview" / name)
+        row["difference_sha256"] = sha256(work / "difference" / name)
+    return row
 
 
-def command(args: argparse.Namespace) -> Data:
-    root, out = args.layout, args.out
-    if out.exists() or out.is_symlink():
+@contextmanager
+def _review_directory(out: Path | None) -> Iterator[Path | None]:
+    """Publish a complete review together, or use no files for an in-memory check."""
+    if out is None:
+        yield None
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as temp:
+        work = Path(temp)
+        (work / "preview").mkdir()
+        (work / "difference").mkdir()
+        yield work
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(out)
+        os.rename(work, out)
+
+
+def reconstruct(root: Path, views: int, holdout: list[int], out: Path | None = None) -> Data:
+    """Reconstruct and evaluate every frame. Only an explicit destination publishes files."""
+    if out is not None and (out.exists() or out.is_symlink()):
         raise FileExistsError("Use a new review directory")
-    if not 1 <= args.views <= MAX_CANDIDATES:
+    if not 1 <= views <= MAX_CANDIDATES:
         raise ValueError("Expected 1–128 source views")
     path = root / "layout.json"
     pin = sha256(path)
@@ -227,9 +246,10 @@ def command(args: argparse.Namespace) -> Data:
     frames = {plate.frame: plate for plate in layout.frames}
     if [p.frame for p in layout.frames] != list(range(layout.start, layout.end)):
         raise ValueError("Expected consecutive calibrated frames on the plate clock")
-    if len(frames) < 2 or not set(args.holdout) < frames.keys():
+    reserved = set(holdout)
+    if len(frames) < 2 or not reserved < frames.keys():
         raise ValueError("Need at least two frames and a nonempty source set outside holdouts")
-    candidates = sorted(frames.keys() - set(args.holdout))
+    candidates = sorted(frames.keys() - reserved)
     if len(candidates) > MAX_CANDIDATES:
         indices = np.linspace(0, len(candidates) - 1, MAX_CANDIDATES, dtype=int)
         candidates = [candidates[i] for i in indices]
@@ -237,7 +257,7 @@ def command(args: argparse.Namespace) -> Data:
     step = _sample(layout.size, 640)
     stride = step * _sample(layout.size, 96 * step)
     matrix = covisibility([_read_view(root, frames[i], layout.size, stride) for i in candidates])
-    chosen = select(matrix, args.views)
+    chosen = select(matrix, views)
     if not chosen:
         raise ValueError("No sampled surfaces in source views")
     selected = [candidates[i] for i in chosen]
@@ -247,19 +267,17 @@ def command(args: argparse.Namespace) -> Data:
         rgb = _color(root, frames[i], layout.size, step)
         clouds.append(Cloud(i, source.unproject(), rgb[source.depth > 0]))
 
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out.parent) as temp:
-        work = Path(temp)
-        (work / "preview").mkdir()
-        (work / "difference").mkdir()
-        count = _write_cloud(work / "world.ply", clouds)
+    count = sum(len(cloud.points) for cloud in clouds)
+    with _review_directory(out) as work:
+        if work is not None:
+            _write_cloud(work / "world.ply", clouds, count)
         rows = []
         for plate in layout.frames:
             view = _read_view(root, plate, layout.size, step)
             rgb = _color(root, plate, layout.size, step)
             rows.append(_review(work, view, rgb, clouds))
         _check(path, pin)
-        report = dict(
+        report: Data = dict(
             version="astrally.atlas/1",
             layout_sha256=pin,
             scene_sha256=layout.scene_sha256,
@@ -269,15 +287,23 @@ def command(args: argparse.Namespace) -> Data:
             candidates=candidates,
             covisibility=matrix.tolist(),
             selected=selected,
-            holdout=sorted(set(args.holdout)),
+            holdout=sorted(reserved),
             review_stride=step,
             points=count,
-            cloud_sha256=sha256(work / "world.ply"),
             frames=rows,
             visual_review="pending",
         )
-        save(work / "report.json", report)
-        if out.exists() or out.is_symlink():
-            raise FileExistsError(out)
-        os.rename(work, out)
-    return dict(report=str(out / "report.json"), selected=selected, points=count, frames=len(rows))
+        if work is not None:
+            report["cloud_sha256"] = sha256(work / "world.ply")
+            save(work / "report.json", report)
+    return report
+
+
+def command(args: argparse.Namespace) -> Data:
+    result = reconstruct(args.layout, args.views, args.holdout, args.out)
+    return dict(
+        report=str(args.out / "report.json"),
+        selected=result["selected"],
+        points=result["points"],
+        frames=len(result["frames"]),
+    )

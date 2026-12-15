@@ -75,6 +75,18 @@ astrally world check-take build/set build/plates
 astrally direct atlas build/plates build/review --views 4 --holdout 4
 ```
 
+After checking the plates, you can run the same reconstruction through
+[Astrally MCP](../.agents/skills/astra-workflows/references/mcp.md).
+Call `astrally_atlas` with the following arguments, using a fresh output directory.
+
+```json
+{"layout":"build/plates","views":4,"holdout":[4],"out":"build/review-01"}
+```
+
+Omit `out` to evaluate the same frames in memory without writing files.
+The summary includes the reserved frames, the frame with the lowest measured
+coverage and the number of unmeasured frames. Check extra points separately.
+
 `--plates` works without a character proxy. Existing `--hybrid` jobs and the
 [Blender exporter](JAPANIMATION-WORKFLOW.md#1カットを試写する) also write the
 calibration. Re-export legacy plates for this check. Each projection maps a

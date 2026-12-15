@@ -159,6 +159,74 @@ async def check_japanimation(call, client):
         assert (await client.call_tool(tool, invalid)).isError
 
 
+async def check_atlas(call, client, root):
+    from test_atlas import plates
+
+    from astrally.direct import atlas
+
+    folder = root / "plates"
+    folder.mkdir()
+    cli = plates(folder)
+    tool = "astrally_atlas"
+    plan = json.loads(await call("astrally_japanimation", plan=["pan", "atlas"]))
+    assert tool in plan["techniques"]["atlas"]["手順"]
+    request = dict(layout="plates", views=2, holdout=[11])
+    before = set(root.rglob("*"))
+    summary = json.loads(await call(tool, **request))
+    assert set(root.rglob("*")) == before
+    assert "report" not in summary and "cloud" not in summary
+    assert summary["selected"] == [10, 12] and summary["points"] == 64
+    assert summary["frames"] == 3 and summary["unmeasured"] == 0
+    assert summary["lowest_coverage"]["coverage"] == 0.75
+    assert summary["totals"]["missing"] == 16
+    (reserved,) = summary["held_out_frames"]
+    assert reserved["frame"] == 11 and reserved["coverage"] == 1
+    assert summary["visual_review"] == "pending" and not summary["art_approved"]
+    single = json.loads(await call(tool, layout="plates", holdout=[10, 12]))
+    assert single["selected"] == [11] and single["unmeasured"] == 1
+
+    atlas.command(cli)
+    destination = "reviews/atlas"
+    saved = json.loads(await call(tool, out=destination, **request))
+    assert saved["report"] == "reviews/atlas/report.json"
+    assert saved["cloud"] == "reviews/atlas/world.ply"
+    assert saved["cloud_sha256"] == sha256(root / saved["cloud"])
+    assert saved["totals"] == summary["totals"]
+    for path in cli.out.rglob("*"):
+        if path.is_file():
+            assert sha256(root / destination / path.relative_to(cli.out)) == sha256(path)
+
+    (root / "linked").symlink_to(folder, target_is_directory=True)
+    for invalid in (
+        {"layout": str(folder)},
+        {"layout": "../plates"},
+        {"layout": "linked"},
+        {"out": destination},
+        {"out": str(root / "absolute")},
+        {"out": "reviews/../escape"},
+        {"out": "linked/escape"},
+        {"views": 0},
+        {"views": 129},
+        {"holdout": [-1]},
+        {"holdout": [11] * 17},
+        {"holdout": [9]},
+        {"holdout": [10, 11, 12]},
+    ):
+        assert (await client.call_tool(tool, {**request, **invalid})).isError
+    assert not (folder / "escape").exists() and not (root / "escape").exists()
+    assert sha256(root / saved["cloud"]) == saved["cloud_sha256"]
+
+    # Holdouts must be rechecked even though they never enter the point cloud.
+    depth = folder / "frame-000011.npy"
+    original = depth.rename(folder / "original.npy")
+    depth.symlink_to(original)
+    assert (await client.call_tool(tool, request)).isError
+    depth.unlink()
+    depth.write_bytes(b"stale")
+    assert (await client.call_tool(tool, {**request, "out": "failed"})).isError
+    assert not (root / "failed").exists()
+
+
 def test_stdio(tmp_path):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -181,10 +249,14 @@ def test_stdio(tmp_path):
                 "astrally_guide",
                 "astrally_shot",
                 "astrally_fit",
+                "astrally_atlas",
                 "astrally_check",
                 "astrally_world_query",
             }
-            assert all(t.annotations.readOnlyHint for t in tools)
+            assert {t.name for t in tools if not t.annotations.readOnlyHint} == {"astrally_atlas"}
+            assert all(
+                not t.annotations.destructiveHint and not t.annotations.openWorldHint for t in tools
+            )
             resource = (await client.list_resources()).resources[0]
             assert str(resource.uri) == "astrally://agent/context"
             result = await client.read_resource(resource.uri)
@@ -198,6 +270,7 @@ def test_stdio(tmp_path):
 
             await check_context_pages(call, result.contents[0].text)
             await check_japanimation(call, client)
+            await check_atlas(call, client, tmp_path)
             assert (await client.call_tool("astrally_context", {"cursor": "invalid"})).isError
 
             from astrally.procedural.compiler import build
