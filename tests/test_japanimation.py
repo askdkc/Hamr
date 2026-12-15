@@ -144,6 +144,41 @@ def test_production_cue_to_sheet_and_evidence(query, scene, method, source):
     assert sheet["sources"][source]["該当箇所"]
 
 
+def test_lens_mv_links_the_edit_and_reference_accounts():
+    result = cli("--plan", "lens-mv")
+    assert result.returncode == 0, result.stderr
+    sheet = json.loads(result.stdout)
+    assert {"reference-sheet", "beat", "beat-insert", "audio-swap"} <= sheet["techniques"].keys()
+    assert "MV試写時" in sheet["template"]
+    assert "参照専用" in sheet["techniques"]["reference-sheet"]["手順"]
+    assert "s67" in sheet["techniques"]["beat-insert"]["出典"].split()
+    assert "s68" in sheet["techniques"]["reference-sheet"]["出典"].split()
+    for cue, method in (
+        ("疑似R2V", "reference-sheet"),
+        ("フラッシュカット", "beat-insert"),
+        ("靴底で手前を覆う", "foreground-pass"),
+        ("音声を差し替える", "audio-swap"),
+    ):
+        hits = search(FOLDER, cue)
+        assert "lens-mv" in hits["scenes"] and method in hits["techniques"]
+
+    result = cli("--source", "Eris Create Lab")
+    assert result.returncode == 0, result.stderr
+    evidence = json.loads(result.stdout)
+    assert {key: card["url"] for key, card in evidence["sources"].items()} == {
+        "s67": "https://x.com/Eris_Create_Lab/status/2131225609489793165",
+        "s68": "https://x.com/Eris_Create_Lab/status/2130982686332498194",
+    }
+    assert set(evidence["scenes"]["lens-mv"]["match"].split()) == {
+        "reference-sheet", "foreground-pass", "beat-insert", "audio-swap",
+    }
+    assert "最大遮蔽" in sheet["template"]
+    assert "foreground-pass" in sheet["techniques"]
+    assert set(sheet["techniques"]["foreground-pass"]["出典"].split()) == {
+        "s67", "s68",
+    }
+
+
 def test_reverse_lookup_only_follows_direct_citations():
     from astrally.docs.japanimation import from_source
 

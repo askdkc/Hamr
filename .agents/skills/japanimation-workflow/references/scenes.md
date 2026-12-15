@@ -711,6 +711,16 @@
 - 再検査　拍のずれ、見切れ、向きの飛びを音ありと無音で確かめ、編集点か原画を直す。
 - 技法　[beat](techniques.md#beat) [wipe](techniques.md#wipe) [cut](techniques.md#cut)
 
+### lens-mv
+
+**レンズに触れる芝居で拍を刻む短編MV**
+
+- 検索　MV ミュージックビデオ カット割り レンズに触 靴底 手前を覆 遮蔽つなぎ 音ハメ フラッシュカット 疑似R2V 擬似R2V R2V 統合リファレンス Grok I2V BGM差し替え BGMを差し替 音声差し替え 音声を差し替
+- 作画　同じ衣装の承認画を見ながら、目が合う瞬間、指がレンズに届く瞬間、手が退いた後の表情を描き分ける。寄りでも目の形と飾りの左右を守る。
+- 撮影　3Dで指先とレンズ前面の距離を追い、接触を演出するならその後にカメラを傾ける。手前を覆う動き、細部の挿入、顔に戻って表情を見せる尺を決める。色替えと構図の切替を分ける。
+- 再検査　無音で手がカメラを動かしたと読めるか。反応が先走ればCGの開始コマを直す。音付きで拍と表情の戻りを確認し、顔を見失えば挿入を一つ抜く。
+- 技法　[reference-sheet](techniques.md#reference-sheet) [foreground-pass](techniques.md#foreground-pass) [beat](techniques.md#beat) [beat-insert](techniques.md#beat-insert) [audio-swap](techniques.md#audio-swap)
+
 ### perspective
 
 **手前に飛び出す誇張ポーズ**

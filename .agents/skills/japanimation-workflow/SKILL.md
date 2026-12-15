@@ -126,6 +126,17 @@ Scene matches show where a method could apply. Never attribute the entire plan t
 Use `--plan handoff` for drawing checks, `--plan sequence-light` for lighting across cuts.
 Treat the default tempo, resolution and AI trials as project choices, not studio practices.
 
+For a gesture-driven music video, use `--plan lens-mv`. Compare the
+[observed camera, edit and gesture timing](references/lens-mv.md) with the
+[worked timing example](../../../docs/JAPANIMATION-WORKFLOW.md#lens-mv).
+Use `foreground-pass` for a near-lens occlusion and reveal. Mark framing changes,
+palette changes and gesture accents separately. Time the return to a readable
+expression against the actual soundtrack. Use `reference-sheet`, `beat-insert`
+or `audio-swap` independently for a single task.
+Keep the combined reference out of the edit and interpolation inputs. Preserve the
+approved board, world and character keys. Check the gesture muted, then replay
+the decoded edit with the replacement audio against the same contact frames.
+
 Fill a fresh [cut sheet](references/cut.md) with the protected detail, actual frame numbers,
 chosen and omitted methods, layer handoffs and evidence. Check the performance alone, then
 restore camera, base composite and effects separately. Diagnose the first failing layer, revisit
