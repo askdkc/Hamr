@@ -20,7 +20,7 @@ Choose a method by the hardest observable requirement in the brief. A similar su
 | Interactive delivery | [transfer](references/workflows.md#transfer), [play](references/workflows.md#play), [package](references/workflows.md#package), [control](references/workflows.md#control) |
 | Explanations and evaluation | [explain](references/workflows.md#explain), [compare](references/workflows.md#compare), [iterate](references/workflows.md#iterate) |
 
-When [Astrally MCP](references/mcp.md) is connected, use `astrally_plan` with the brief for up to two methods. Set `full=true` for sources. Read `astrally://agent/context` once at production start unless already supplied. Use `astrally_guide` for individual refreshers, `astrally_check` for batches of project files, `astrally_shot` for a locked shot and `astrally_fit` for all-view diagnostics. Keep review and approval separate.
+When [Astrally MCP](references/mcp.md) is connected, use `astrally_plan` with the brief for up to two methods. Set `full=true` for sources. Read `astrally://agent/context` once at production start unless already supplied. If the client lacks resources, follow `astrally_context` pages to the end. Search `astrally_guide` with `query` for refreshers. Batch project files in `astrally_check`, shot IDs in `astrally_shot` and sample times in `astrally_world_query`. Use `astrally_fit` for all-view diagnostics. Keep review and approval separate.
 
 In an Astrally checkout prefer `.venv/bin/astrally` so that a separate installed release cannot shadow the project. Use `astrally docs astra --search "駅の看板がちらつく"` or `astrally docs astra --plan route clock`. Put `--json` before `docs` for structured output. The linked Markdown also works without the CLI.
 

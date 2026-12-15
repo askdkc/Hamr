@@ -347,6 +347,12 @@ def copy_assets(source, root, target):
         copy(world.go, root)
         for panel in design.board.panels:
             copy(panel.image, base)
+        if reviews := getattr(design.board, "character_art", None):
+            from astrally.production.art import dependencies
+
+            for ref in reviews.values():
+                for asset, folder in dependencies(ref, base):
+                    copy(asset, folder)
         if quality := getattr(design.board, "quality", None):
             from astrally.production.quality import Plan
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -36,17 +37,32 @@ class BoardBase(Record):
         if not any(p.role == "shot" for p in self.panels):
             raise ValueError("at least one shot panel is required")
         for panel in self.panels:
-            path = panel.image.resolve(root)
-            with Image.open(path) as image:
-                if (
-                    image.format not in {"PNG", "JPEG", "WEBP"}
-                    or getattr(image, "n_frames", 1) != 1
-                    or image.width * image.height > 24_000_000
-                ):
-                    raise ValueError(f"{panel.id}: expected a single PNG, JPEG or WebP still")
-                image.load()
-            if sha256(path) != panel.image.sha256:
-                raise ValueError(f"{panel.id}: image changed during validation")
+            inspect_still(panel.image, root, panel.id)
+
+
+def inspect_still(
+    asset: Asset, root: Path, name: str, *, seen: set | None = None
+) -> tuple[int, int]:
+    path = asset.resolve(root)
+    with Image.open(path) as image:
+        if (
+            image.format not in {"PNG", "JPEG", "WEBP"}
+            or getattr(image, "n_frames", 1) != 1
+            or image.width * image.height > 24_000_000
+        ):
+            raise ValueError(f"{name}: expected a single PNG, JPEG or WebP still")
+        image.load()
+        size = image.size
+        if seen is not None:
+            # Disregard container metadata, compression and RGB under zero alpha.
+            pixels = image.convert("RGBA").convert("RGBa")
+            key = (size, hashlib.sha256(pixels.tobytes()).digest())
+            if key in seen:
+                raise ValueError(f"{name}: review needs distinct visible images")
+            seen.add(key)
+    if sha256(path) != asset.sha256:
+        raise ValueError(f"{name}: image changed during validation")
+    return size
 
 
 class LegacyBoard(BoardBase):
@@ -130,6 +146,7 @@ class TurnaroundBoard(Board):
     version: Literal["astrally.image-board/3"]
     cast: dict[Name, TurnaroundSheets]
     quality: Asset | None = None
+    character_art: dict[Name, Asset] | None = None
 
     def check(self, root: Path) -> None:
         super().check(root)
@@ -137,6 +154,10 @@ class TurnaroundBoard(Board):
             from .quality import check_plan
 
             check_plan(self, root, self.quality.resolve(root))
+        if self.character_art is not None:
+            from .art import check_cast
+
+            check_cast(self, root)
 
 
 class Lock(Record):
@@ -182,26 +203,50 @@ def shot_brief(lock: Path, shot: str) -> dict:
 
 
 def _target(lock: Path, shot: str) -> dict:
+    result = _targets(lock, [shot])
+    selected = result.pop("shots")
+    return {**result, **selected[0]}
+
+
+def shot_briefs(lock: Path, shots: list[str]) -> dict:
+    """Check one lock once and share references and craft notes across the selection."""
+    result = _targets(lock, shots)
+    directions = {row["shot"]["id"]: row["shot"]["direction"] for row in result["shots"]}
+    return {**result, "scene_skills": scene_skills(directions)}
+
+
+def _targets(lock: Path, shots: list[str]) -> dict:
+    if not shots or len(set(shots)) != len(shots):
+        raise ValueError("Provide distinct shot IDs")
     state = checked(lock)
-    for panel in state.board.panels:
-        if panel.id == shot and panel.role == "shot":
-            return {
-                "board_sha256": state.digest,
-                "request": state.board.request,
-                "cast": state.board.model_dump().get("cast"),
-                **(
-                    {"quality": state.board.quality.model_dump()}
-                    if isinstance(state.board, TurnaroundBoard) and state.board.quality
-                    else {}
-                ),
+    board = state.board
+    available = {p.id: p for p in board.panels if p.role == "shot"}
+    selected = []
+    for shot in shots:
+        if shot not in available:
+            raise ValueError(f"unknown shot panel: {shot}")
+        panel = available[shot]
+        selected.append(
+            {
                 "shot": panel.model_dump(),
-                "supporting_panels": [
-                    p.model_dump() for p in state.board.panels if p.role != "shot"
-                ],
                 "reference_path": str(panel.image.resolve(lock.parent)),
-                "art_approved": False,
             }
-    raise ValueError(f"unknown shot panel: {shot}")
+        )
+    pins = {}
+    if isinstance(board, TurnaroundBoard):
+        if board.quality:
+            pins["quality"] = board.quality.model_dump()
+        if board.character_art:
+            pins["character_art"] = board.model_dump(include={"character_art"})["character_art"]
+    return {
+        "board_sha256": state.digest,
+        "request": board.request,
+        "cast": board.model_dump(include={"cast"}).get("cast"),
+        **pins,
+        "shots": selected,
+        "supporting_panels": [p.model_dump() for p in board.panels if p.role != "shot"],
+        "art_approved": False,
+    }
 
 
 def check_recipe(recipe: Recipe, recipe_dir: Path, lock: Path, shot: str) -> dict:

@@ -28,23 +28,36 @@ Keep the briefing and working notes out of blind review.
 
 1. Read the complete `astrally://agent/context` JSON once at production start
    unless the handoff already supplied it. Use `astrally agent context` if the
-   client truncates resources. Inventory cast and artwork first.
+   client truncates resources. Tools-only clients can call `astrally_context`
+   with `{}`, then pass each `next_cursor` as `cursor` until it is null. Join the
+   decoded `text` values in order. The result is the same JSON as the resource.
+   Set `size` to 256–32000 characters per page (default 16000). Restart from
+   the beginning if the briefing changes. Inventory cast and artwork first.
 2. Send `{"brief":"駅の看板がちらつく"}` to `astrally_plan`. Inspect the build,
    check and repair for the strongest one or two matches. Select explicitly
    with `{"ids":["route","clock"],"full":true}` for full guidance and sources.
-   An empty match list means the catalog has no cue for this brief.
+   An empty match list means the catalog has no cue for this brief. Send
+   `{}` to list all workflow IDs and titles.
 3. Call `astrally_guide` with `{}` to list names or
-   `{"name":"astrally-image-board"}` to refresh one guide.
+   `{"name":"astrally-image-board"}` to refresh one guide. For a quick lookup,
+   send `{"query":"board fit"}` for one matching line per guide or include
+   `name` for matching lines in one guide. Search ignores case and character
+   width. Results include up to eight excerpts, line numbers and the total
+   match count. Narrow the phrase or read a named guide for more detail.
 4. Call `astrally_check` with
    `{"files":["examples/minimal.yaml","examples/world/terrace.json"]}`.
-   Check up to 16 character YAML, world, board, board lock or creation JSON
-   files. A failed file has an error and sets the batch's `valid` to false.
+   Check up to 16 character YAML, character master or sheet reviews, world,
+   board, board lock or creation JSON files. A failed file has an error and sets the batch's `valid` to false.
    World checks cover the timeline, asset pins and board shot IDs. Creation
    plans report routing and review criteria. Rendering and assembly remain
    separate steps.
 5. After locking artwork, call `astrally_shot` with
    `{"lock":"board.lock.json","shot":"hero"}` for the checked shot handoff.
    It preserves the supporting panels and omits the repeated briefing.
+   Pass `"shot":["wide","close"]` for up to 16 distinct IDs in order. The
+   `shots` array contains each panel and reference path. The response shares
+   the board digest, cast, supporting panels and scene guidance across shots.
+   A missing ID or stale pin fails the whole request.
 6. Use `astrally_fit` with `{"lock":"board.lock.json","source":"stage.blend"}`
    to compare every registered capture in `stage.blend.fit/` on CPU. Inspect
    below-target views, pixel differences and any unmeasured quality checks.
@@ -52,6 +65,11 @@ Keep the briefing and working notes out of blind review.
    similarity, exact pixels and art approval are separate decisions. Run
    `astrally board fit` for saved overlays and a receipt. Retain required Metal,
    playback, source comparison and independent review steps.
+7. For a compiled World v2, call `astrally_world_query` with
+   `{"directory":"build/station","seconds":[0,0.25,0.5],"object_id":"train/coach/0"}`.
+   Pass up to 16 absolute times. The response shares the revision, wind and
+   materials by object ID across ordered `samples`. Without an object ID, keep
+   the per-sample `limit` times the number of samples at or below 160.
 
 Only the workflow lookup caches briefs, up to 64 in memory. Changes to the
 workflow catalog invalidate the ranking cache. Project evidence is read again
@@ -73,3 +91,7 @@ The compact default drops cues, applicability notes and source text. Counts
 cover returned content only. They exclude tool schemas, transport envelopes,
 model input, the one-time briefing and model generation. No timing here
 measures rendering or visual quality.
+
+The world benchmark compares eight individual calls with one batch on five
+moving proxies in a temporary project. It checks reconstructed samples against
+each individual response and reports median elapsed time over five warm runs.

@@ -1,6 +1,7 @@
 """Exercise the installed SDK over real pipes and check the underlying production results."""
 
 import asyncio
+import hashlib
 import json
 import shutil
 import sys
@@ -11,7 +12,7 @@ from PIL import Image
 
 from astrally.docs.astra import read_cards, search
 from astrally.docs.production import agent_context, production_root
-from astrally.mcp import check_files, fit_summary, workflow_lookup
+from astrally.mcp import check_files, context_page, fit_summary, guide_lookup, workflow_lookup
 from astrally.movie.project import sha256
 from astrally.production import board
 
@@ -36,6 +37,7 @@ def make_lock(root):
                 preserve=["Outline"],
             )
         )
+    panels.append({**panels[0], "id": "close", "direction": "会話、瞬き"})
     path = root / "board.json"
     path.write_text(
         json.dumps(
@@ -62,6 +64,61 @@ def make_captures(tmp_path):
     return source, folder
 
 
+async def check_context_pages(call, expected):
+    cursor = ""
+    text = ""
+    while cursor is not None:
+        page = json.loads(await call("astrally_context", cursor=cursor, size=32000))
+        assert page["offset"] == len(text)
+        assert 0 < len(page["text"]) <= 32000
+        assert page["total_chars"] == len(expected)
+        assert page["sha256"] == hashlib.sha256(expected.encode()).hexdigest()
+        text += page["text"]
+        cursor = page["next_cursor"]
+    assert text == expected
+
+
+async def check_world_samples(call, client, object_id):
+    times = [0.5, 0, 0.25]
+    args = dict(directory="graph", object_id=object_id)
+    batch = json.loads(await call("astrally_world_query", **args, seconds=times))
+    assert [frame["time"] for frame in batch["samples"]] == times
+    for frame in batch["samples"]:
+        single = json.loads(await call("astrally_world_query", **args, seconds=frame["time"]))
+        for obj in frame["objects"]:
+            obj["material"] = batch["materials"][obj["id"]]
+        assert dict(frame, wind=batch["wind"], revision=batch["revision"]) == single
+    for bad in ([], [0] * 17, [0, -1], [0, 600]):
+        assert (await client.call_tool("astrally_world_query", dict(args, seconds=bad))).isError
+    for invalid in (dict(limit=100), dict(camera="missing")):
+        request = dict(directory="graph", seconds=times, **invalid)
+        assert (await client.call_tool("astrally_world_query", request)).isError
+
+
+async def check_shot_batch(call, client, lock):
+    ids = ["close", "hero"]
+    raw = await call("astrally_shot", lock=lock.name, shot=ids)
+    batch = json.loads(raw)
+    assert [row["shot"]["id"] for row in batch["shots"]] == ids
+    assert not batch["art_approved"]
+    assert batch["scene_skills"]["rigging"]["shots"] == ["close"]
+    shared = {k: v for k, v in batch.items() if k not in ("shots", "scene_skills")}
+    singles = []
+    for row in batch["shots"]:
+        key = row["shot"]["id"]
+        single = await call("astrally_shot", lock=lock.name, shot=key)
+        singles.append(single)
+        original = json.loads(single)
+        skills = original.pop("scene_skills")
+        assert {**shared, **row} == original
+        assert batch["scene_skills"]["shots"][key] == skills["shots"][key]
+        for genre, body in skills["applications"].items():
+            assert batch["scene_skills"]["applications"][genre] == body
+    assert len(raw.encode()) < sum(len(s.encode()) for s in singles)
+    for bad in ([], ["hero"] * 2, ["hero", "front"], ["hero", "unknown"], ["hero"] * 17):
+        assert (await client.call_tool("astrally_shot", dict(lock=lock.name, shot=bad))).isError
+
+
 def test_stdio(tmp_path):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -78,6 +135,7 @@ def test_stdio(tmp_path):
             await client.initialize()
             tools = (await client.list_tools()).tools
             assert {t.name for t in tools} == {
+                "astrally_context",
                 "astrally_plan",
                 "astrally_guide",
                 "astrally_shot",
@@ -96,6 +154,9 @@ def test_stdio(tmp_path):
                 assert not response.isError, response.content
                 assert response.structuredContent is None and len(response.content) == 1
                 return response.content[0].text
+
+            await check_context_pages(call, result.contents[0].text)
+            assert (await client.call_tool("astrally_context", {"cursor": "invalid"})).isError
 
             from astrally.procedural.compiler import build
 
@@ -117,10 +178,18 @@ def test_stdio(tmp_path):
             build(source, tmp_path / "graph")
             status = json.loads(await call("astrally_world_query", directory="graph", seconds=0.5))
             assert status["objects"][0]["position"] == [0.5, 0, 0]
+            await check_world_samples(call, client, status["objects"][0]["id"])
+            for cell in (tmp_path / "graph/cells").glob("*.bin"):
+                cell.write_bytes(b"changed")
+            stale = dict(directory="graph", seconds=[0, 0.5])
+            assert (await client.call_tool("astrally_world_query", stale)).isError
             assert not (tmp_path / "graph/lock").exists()
             assert (await client.call_tool("astrally_world_query", {"directory": ".."})).isError
 
             brief = "駅の看板がちらつく"
+            assert json.loads(await call("astrally_plan")) == {
+                key: row["title"] for key, row in read_cards(CARDS).items()
+            }
             summary = json.loads(await call("astrally_plan", brief=brief))
             assert list(summary) == ["route"]
             card = read_cards(CARDS)["route"]
@@ -132,6 +201,10 @@ def test_stdio(tmp_path):
             skill = "astrally-image-board"
             assert skill in json.loads(await call("astrally_guide"))
             assert await call("astrally_guide", name=skill) == agent_context()["skills"][skill]
+            hits = json.loads(await call("astrally_guide", name=skill, query="ａｓｔｒａｌｌｙ"))
+            assert hits["matches"][0]["name"] == skill
+            assert "astrally" in hits["matches"][0]["excerpt"].lower()
+            assert (await client.call_tool("astrally_guide", {"name": "..", "query": "a"})).isError
             assert (await client.call_tool("astrally_check", {"files": []})).isError
             response = await call("astrally_check", files=["minimal.yaml", lock.name])
             assert json.loads(response)["valid"]
@@ -140,16 +213,57 @@ def test_stdio(tmp_path):
             original = board.handoff(lock, "hero")
             original.pop("agent_context")
             assert shot == original
+            await check_shot_batch(call, client, lock)
             source, folder = make_captures(tmp_path)
             fit = json.loads(await call("astrally_fit", lock=lock.name, source=source.name))
             assert fit["exact"] and not fit["art_approved"] and not (folder / "review").exists()
             (tmp_path / "back.png").write_bytes(b"changed")
             assert (await client.call_tool("astrally_shot", args)).isError
+            stale = dict(lock=lock.name, shot=["close", "hero"])
+            assert (await client.call_tool("astrally_shot", stale)).isError
             result = json.loads(await call("astrally_check", files=[lock.name, "minimal.yaml"]))
             assert not result["valid"] and "stale" in result["results"][0]["error"]
             assert result["results"][1]["kind"] == "character"
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=30))
+
+
+def test_context_rejects_changed_revision(monkeypatch):
+    monkeypatch.setattr("astrally.mcp.agent_context", lambda: {"a": "駅" * 512})
+    cursor = context_page("", 256)["next_cursor"]
+    monkeypatch.setattr("astrally.mcp.agent_context", lambda: {"a": "海" * 512})
+    with pytest.raises(ValueError, match="changed briefing"):
+        context_page(cursor, 256)
+
+
+def test_guide_search():
+    root = production_root()
+    hits = json.loads(guide_lookup(root, "", "Blender"))
+    assert hits["total"] > 8 and len(hits["matches"]) == 8
+    assert len({h["name"] for h in hits["matches"]}) == 8
+    for hit in hits["matches"]:
+        line = guide_lookup(root, hit["name"], "").splitlines()[hit["line"] - 1]
+        assert hit["excerpt"] in line and len(hit["excerpt"]) <= 280
+    assert json.loads(guide_lookup(root, "", "駅の看板がちらつく"))["matches"]
+    assert not json.loads(guide_lookup(root, "", "no-such-phrase-1357"))["matches"]
+    with pytest.raises(ValueError, match="nonempty"):
+        guide_lookup(root, "", "　")
+
+
+def test_character_review_batch(tmp_path):
+    from test_character_art import add_test_reviews
+    from test_turnaround import _design
+
+    add_test_reviews(tmp_path, _design(tmp_path))
+    files = ["master.json", "sheet.json"]
+    result = check_files(tmp_path, files)
+    assert result["valid"]
+    for row in result["results"]:
+        assert row["evidence_valid"] and not row["art_approved"]
+        assert row["review_sha256"] == sha256(tmp_path / row["file"])
+    (tmp_path / "design.blend").write_bytes(b"changed")
+    result = check_files(tmp_path, files)
+    assert not result["valid"] and "stale" in result["results"][1]["error"]
 
 
 def test_workflow_cache_invalidates(tmp_path):

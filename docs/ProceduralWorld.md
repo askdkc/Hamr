@@ -297,6 +297,10 @@ verification and can be regenerated. Do not edit the compiled manifest directly.
 cues. `--near X Y Z --radius R` filters instance origins. The read-only MCP tools
 `astrally_check` and `astrally_world_query` accept relative project paths. For
 example, query with `{"directory":"build/station","seconds":0.75,"object_id":"train/coach/0"}`.
+Pass `"seconds":[0,0.25,0.75]` to sample one compiled revision in request order.
+The response returns `samples` with a shared revision, wind and `materials`
+keyed by object ID. Use up to 16 times. Without an object ID, keep the number
+of times multiplied by the per-sample `limit` at or below 160.
 
 ## Inspection and revision
 

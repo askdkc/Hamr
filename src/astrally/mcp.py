@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -13,6 +15,10 @@ from pydantic import Field, ValidationError
 
 from astrally.docs import astra
 from astrally.docs.production import PROMPTS, agent_context, production_root, skill_paths
+
+Seconds = Annotated[float, Field(ge=0, le=600)]
+ShotIds = Annotated[list[str], Field(min_length=1, max_length=16)]
+SampleTimes = Annotated[list[Seconds], Field(min_length=1, max_length=16)]
 
 
 def compact(value: object) -> str:
@@ -26,6 +32,62 @@ def local(root: Path, name: str) -> Path:
     if not path.is_file():
         raise ValueError(f"Missing project file: {name}")
     return path
+
+
+def context_page(cursor: str, size: int) -> dict:
+    """Page the exact resource text without mixing revisions or splitting code points."""
+    content = compact(agent_context())
+    digest = hashlib.sha256(content.encode()).hexdigest()
+    start = 0
+    if cursor:
+        pin, _, offset = cursor.partition(":")
+        if pin != digest or not offset.isdecimal() or not 0 < int(offset) < len(content):
+            raise ValueError("Invalid cursor or changed briefing. Restart astrally_context.")
+        start = int(offset)
+    end = min(len(content), start + size)
+    return {
+        "sha256": digest,
+        "offset": start,
+        "total_chars": len(content),
+        "text": content[start:end],
+        "next_cursor": f"{digest}:{end}" if end < len(content) else None,
+    }
+
+
+def guide_lookup(root: Path, name: str, query: str) -> str:
+    paths = skill_paths(root)
+    paths.update({key: root / "docs" / file for key, file in PROMPTS.items()})
+    paths.update(instructions=root / "AGENTS.md", soul=root / "SOUL.md")
+    if name:
+        if name not in paths:
+            raise ValueError("Unknown guide. Omit name to list guides.")
+        paths = {name: paths[name]}
+    elif not query:
+        return compact(list(paths))
+
+    def normalize(text: str) -> str:
+        return unicodedata.normalize("NFKC", text).casefold()
+
+    needle = normalize(query.strip())
+    if query and not needle:
+        raise ValueError("Provide a nonempty search phrase or omit query.")
+    hits = []
+    for key, path in paths.items():
+        if path.resolve() != path:
+            raise ValueError(f"Linked guide: {key}")
+        content = path.read_text(encoding="utf-8")
+        if not needle:
+            return content
+        for number, line in enumerate(content.splitlines(), 1):
+            index = normalize(line).find(needle)
+            if index < 0:
+                continue
+            start = max(0, index - 80)
+            hits.append({"name": key, "line": number, "excerpt": line[start : start + 280]})
+            if not name:
+                break  # One hit per guide when searching the whole catalog.
+    hits.sort(key=lambda hit: needle not in normalize(hit["name"]))
+    return compact({"matches": hits[:8], "total": len(hits)})
 
 
 def workflow_lookup(path: Path):
@@ -48,6 +110,8 @@ def workflow_lookup(path: Path):
             revision = stamp
         if ids:
             selected = astra.select(cards, ids)
+        elif not brief:
+            return {key: card["title"] for key, card in cards.items()}
         else:
             matches = ranked(brief)
             if not matches:
@@ -78,6 +142,10 @@ def check_file(path: Path) -> dict:
         raise ValueError("Expected a YAML character or JSON production document")
     data = read_json(path)
     version = data.get("version")
+    if version in ("astrally.character-master/1", "astrally.character-sheet/1"):
+        from astrally.production import art
+
+        return {"kind": version, **art.check_file(path)}
     if version == "astrally.creation/1":
         return {"kind": "routing", **plan(Creation.model_validate(data))}
     if version == "astrally.world/2":
@@ -112,7 +180,7 @@ def check_file(path: Path) -> dict:
         design.check(path.parent)
         digest = None
     else:
-        raise ValueError("Expected a world, creation plan, image board or board lock")
+        raise ValueError("Expected a world, creation plan, character review, board or lock")
     return {
         "kind": design.version,
         "board_sha256": digest,
@@ -189,9 +257,10 @@ def create_server(root: Path):
     server = FastMCP(
         "astrally",
         instructions=(
-            "Read the full astrally://agent/context once at production start or use "
-            "astrally agent context. Keep it out of blind review. Inventory cast and artwork "
-            "first. Tools are diagnostics only. Maintain source pins and all approval gates."
+            "Read the full astrally://agent/context once at production start. If unavailable, "
+            "page through astrally_context or run astrally agent context. Keep it out of blind "
+            "review. Inventory cast and artwork first. Use project-relative paths. Tools are "
+            "diagnostics only. Maintain source pins and all approval gates."
         ),
         log_level="WARNING",
     )
@@ -201,8 +270,16 @@ def create_server(root: Path):
 
     @server.resource("astrally://agent/context", mime_type="application/json")
     def context() -> str:
-        """Complete production handoff for Astra only."""
+        """Complete production handoff for the production agent. Exclude from blind review."""
         return compact(agent_context())
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_context(
+        cursor: Annotated[str, Field(max_length=96)] = "",
+        size: Annotated[int, Field(ge=256, le=32000)] = 16000,
+    ) -> str:
+        """Fallback for clients without resources. Join text pages until next_cursor is null."""
+        return compact(context_page(cursor, size))
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_plan(
@@ -210,51 +287,70 @@ def create_server(root: Path):
         ids: Annotated[list[str], Field(max_length=2)] | None = None,
         full: bool = False,
     ) -> str:
-        """Search an English/Japanese brief or select 1–2 workflow IDs. Full includes sources."""
+        """Search an English/Japanese brief, select 1–2 IDs or list with {}. Full adds sources."""
         return compact(lookup(brief, ids, full))
 
     @server.tool(annotations=readonly, structured_output=False)
-    def astrally_guide(name: str = "") -> str:
-        """List guide names or read one named skill, prompt, instructions or soul."""
-        paths = skill_paths(guides)
-        paths.update({key: guides / "docs" / file for key, file in PROMPTS.items()})
-        paths.update(instructions=guides / "AGENTS.md", soul=guides / "SOUL.md")
-        if not name:
-            return compact(list(paths))
-        if name not in paths or paths[name].resolve() != paths[name]:
-            raise ValueError("Unknown or linked guide. Omit name to list guides.")
-        return paths[name].read_text(encoding="utf-8")
+    def astrally_guide(name: str = "", query: Annotated[str, Field(max_length=120)] = "") -> str:
+        """List guides, read one by name or find a literal phrase in one or all (up to 8 hits)."""
+        return guide_lookup(guides, name, query)
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_check(files: Annotated[list[str], Field(min_length=1, max_length=16)]) -> str:
-        """Check relative character YAML, world/board/lock JSON or plan create-3d routing."""
+        """Check character YAML, master/sheet reviews, worlds, boards, locks or creation plans."""
         return compact(check_files(root, files))
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_world_query(
         directory: str,
-        seconds: Annotated[float, Field(ge=0, le=600)] = 0,
+        seconds: Seconds | SampleTimes = 0,
         camera: str | None = None,
         object_id: str | None = None,
         limit: Annotated[int, Field(ge=1, le=100)] = 10,
     ) -> str:
-        """Inspect World v2 at an absolute time. Pass a picked object ID to isolate it."""
+        """Inspect a built World v2 at one time or up to 16 times. object_id isolates one object."""
         from astrally.procedural.compiler import load_query
         from astrally.procedural.observe import query
 
         path = local(root, str(Path(directory) / "manifest.json")).parent
         world = load_query(path)
         default = "main" if "main" in world["cameras"] else next(iter(world["cameras"]))
+        view = camera or default
+        if view not in world["cameras"]:
+            raise ValueError(f"Unknown camera. Available: {', '.join(world['cameras'])}")
+
+        def sample(t: float) -> dict:
+            return query(path, world, t, view, limit=limit, object_id=object_id)
+
+        if not isinstance(seconds, list):
+            return compact(sample(seconds))
+        if not object_id and limit * len(seconds) > 160:
+            raise ValueError("Use limit × number of times ≤ 160 or select one object_id")
+        if any(t > world["duration"] for t in seconds):
+            raise ValueError(f"Times must be within 0–{world['duration']} seconds")
+        materials = {}
+        samples = []
+        for t in seconds:
+            frame = sample(t)
+            for obj in frame["objects"]:
+                materials[obj["id"]] = obj.pop("material")
+            samples.append({k: v for k, v in frame.items() if k not in ("revision", "wind")})
         return compact(
-            query(path, world, seconds, camera or default, limit=limit, object_id=object_id)
+            {
+                "revision": world["revision"],
+                "wind": world["environment"]["wind"],
+                "materials": materials,
+                "samples": samples,
+            }
         )
 
     @server.tool(annotations=readonly, structured_output=False)
-    def astrally_shot(lock: str, shot: str) -> str:
-        """Recheck a board lock and return its shot handoff without repeated agent context."""
-        from astrally.production.board import shot_brief
+    def astrally_shot(lock: str, shot: str | ShotIds) -> str:
+        """Check one lock for a shot ID or up to 16 distinct IDs. Lists share panels and guides."""
+        from astrally.production.board import shot_brief, shot_briefs
 
-        return compact(shot_brief(local(root, lock), shot))
+        pin = local(root, lock)
+        return compact(shot_briefs(pin, shot) if isinstance(shot, list) else shot_brief(pin, shot))
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_fit(lock: str, source: str) -> str:
