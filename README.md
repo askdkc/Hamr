@@ -7,8 +7,7 @@ Use Astrally with Astra to plan shots, build editable 3D scenes and check render
 Start with [Homebrew](https://brew.sh/) and Xcode with the Metal Toolchain. In a new folder, run
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/askdkc/astrally/master/setup.sh
-sh setup.sh
+curl -fsSL https://raw.githubusercontent.com/askdkc/astrally/master/setup.sh | sh
 ```
 
 Already cloned the repo? Run `./setup.sh` from its root instead. Setup installs the tools, builds Sculta, OpenCV and RIFE, and checks the installation.
