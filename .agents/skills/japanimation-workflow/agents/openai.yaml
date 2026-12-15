@@ -1,4 +1,4 @@
 interface:
   display_name: "JAPANIMATION WORKFLOW"
-  short_description: "Preserve character acting with approved cels and 3DCG backgrounds"
-  default_prompt: "Use $japanimation-workflow to pin approved character shapes for in-betweens and hand the world to CG."
+  short_description: "Simulate the world, direct the acting and register approved cels"
+  default_prompt: "Use $japanimation-workflow to simulate a shared 3D world before drawing the shot, pin approved character shapes and check contacts through compositing."

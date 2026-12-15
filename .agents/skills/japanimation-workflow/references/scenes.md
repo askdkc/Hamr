@@ -233,6 +233,16 @@
 - 再検査　SVGは納品寸法でのPNGと見比べる。3Dは本番の画角と別角度で接続を確認する。保存版を開き直し、一部を編集して全体への影響を調べる。
 - 技法　[design](techniques.md#design) [guide](techniques.md#guide) [book](techniques.md#book)
 
+### world-first
+
+**物理世界で芝居を確かめてから原画を描く**
+
+- 検索　物理世界 世界主導 世界モデル 物理シミュレーション 世界状態 world-first JEPA 接地拘束 走りながら振り返る
+- 作画　設定画の承認後、脚本の意図に沿って重心、支持足、首、毛束と衣服を動かす。カメラを選び、投影を基にAstraが表情と線を描く。誇張する点と理由を記録する。
+- 撮影　astrally direct world world.json NEW_TAKE --guides で毎コマの状態を確認。カメラの変更には --reuse を使う。人物別の混合打ちと世界の時刻を分け、合成時に world を照合する。
+- 再検査　接地のずれは骨格と拘束、毛束の消失はIDと作画、影のずれは光と代理形状を先に調べる。該当工程を直し、同じ時刻と全区間で再確認する。
+- 技法　[guide](techniques.md#guide) [step](techniques.md#step) [turn](techniques.md#turn) [hair-dynamics](techniques.md#hair-dynamics) [mixed-exposure](techniques.md#mixed-exposure) [register](techniques.md#register)
+
 ### cel-cg
 
 **2Dセルと不可視プロキシで撮影する**

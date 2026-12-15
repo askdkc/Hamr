@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 import numpy as np
 
@@ -16,18 +17,22 @@ def _ptr(a):
     return a.ctypes.data_as(ct.POINTER(ct.c_float))
 
 
-class Projector:
-    def __enter__(self):
+_load_lock = Lock()
+_library = None
+
+
+def _contact_library():
+    # Objective-C keeps native classes registered for the process lifetime.
+    # Load one library even when parallel shots request their first projector.
+    global _library
+    with _load_lock:
+        if _library is not None:
+            return _library
         if sys.platform != "darwin" or not (clang := shutil.which("clang++")):
             raise RuntimeError("explicit Metal contact solve requires macOS and clang++")
-        self.work = TemporaryDirectory(prefix="astrally-hair-contact-")
-        self.device = ""
-        self.handle = None
-        self.dispatches = 0
-        self.contacts = 0
-        try:
-            root = Path(__file__).resolve().parent
-            lib = Path(self.work.name) / "contact.dylib"
+        root = Path(__file__).resolve().parent
+        with TemporaryDirectory(prefix="astrally-hair-contact-") as work:
+            lib = Path(work) / "contact.dylib"
             p = subprocess.run(
                 [
                     clang,
@@ -49,19 +54,19 @@ class Projector:
             )
             if p.returncode:
                 raise RuntimeError(p.stderr.decode(errors="replace")[-3000:])
-            self.lib = ct.CDLL(str(lib))
-            self.lib.hc_open.argtypes = [
+            library = ct.CDLL(str(lib))
+            library.hc_open.argtypes = [
                 ct.c_char_p,
                 ct.c_char_p,
                 ct.c_size_t,
                 ct.c_char_p,
                 ct.c_size_t,
             ]
-            self.lib.hc_open.restype = ct.c_void_p
-            self.lib.hc_close.argtypes = [ct.c_void_p]
-            self.lib.hc_close.restype = None
+            library.hc_open.restype = ct.c_void_p
+            library.hc_close.argtypes = [ct.c_void_p]
+            library.hc_close.restype = None
             fl = ct.POINTER(ct.c_float)
-            self.lib.hc_project.argtypes = [
+            library.hc_project.argtypes = [
                 ct.c_void_p,
                 fl,
                 ct.c_uint,
@@ -75,10 +80,10 @@ class Projector:
                 ct.c_char_p,
                 ct.c_size_t,
             ]
-            self.lib.hc_project.restype = ct.c_int
+            library.hc_project.restype = ct.c_int
             doubles = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
             ints = np.ctypeslib.ndpointer(np.int32, flags="C_CONTIGUOUS")
-            self.lib.hc_scan.argtypes = [
+            library.hc_scan.argtypes = [
                 doubles,
                 doubles,
                 doubles,
@@ -90,23 +95,30 @@ class Projector:
                 ints,
                 ints,
             ]
-            self.lib.hc_scan.restype = ct.c_int
-            name, error = ct.create_string_buffer(256), ct.create_string_buffer(3000)
-            self.handle = self.lib.hc_open(
-                str(root / "hair_cloth_metal.metal").encode(), name, len(name), error, len(error)
-            )
-            if not self.handle:
-                raise RuntimeError(error.value.decode(errors="replace"))
-            self.device = name.value.decode()
-            return self
-        except BaseException:
-            self.work.cleanup()
-            raise
+            library.hc_scan.restype = ct.c_int
+        _library = library
+        return library
+
+
+class Projector:
+    def __enter__(self):
+        self.lib = _contact_library()
+        self.dispatches = 0
+        self.contacts = 0
+        root = Path(__file__).resolve().parent
+        name, error = ct.create_string_buffer(256), ct.create_string_buffer(3000)
+        self.handle = self.lib.hc_open(
+            str(root / "hair_cloth_metal.metal").encode(), name, len(name), error, len(error)
+        )
+        if not self.handle:
+            raise RuntimeError(error.value.decode(errors="replace"))
+        self.device = name.value.decode()
+        return self
 
     def __exit__(self, *exc):
         if self.handle:
             self.lib.hc_close(self.handle)
-        self.work.cleanup()
+            self.handle = None
 
     def scan(self, points, prev, radius, faces, old_faces, cell):
         n, m = len(points), len(faces)

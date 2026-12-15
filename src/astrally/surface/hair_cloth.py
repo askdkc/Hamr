@@ -331,14 +331,21 @@ def simulate(
     cell=0.035,
     projector=None,
     backstop=None,
+    attachments=None,
+    guides_only=False,
 ):
+    """Optional moving pins are sampled in world space at each solver tick.
+
+    attachments(tick) supplies the first two stations per guide (flattened)
+    and the pinned cloth vertices in panel.pinned order, both starting at rest.
+    """
     check(mode in MODES, "unknown contact transfer mode")
     check(
         2 <= frames <= 60 and 12 <= fps <= 120 and 1 <= substeps <= 8 and 2 <= iterations <= 16,
         "motion budget out of range",
     )
     check(0.004 <= cell <= 0.18 and 0 < hair_inverse_mass <= 50, "invalid contact scales")
-    check(packet.strands.size * frames <= 48_000_000, "groom frame budget exceeded")
+    check(guides_only or packet.strands.size * frames <= 48_000_000, "groom frame budget exceeded")
     check(
         all(
             len(v) == 3 and all(math.isfinite(a) and abs(a) <= 40 for a in v)
@@ -353,10 +360,15 @@ def simulate(
         "coupled contact guide budget exceeded",
     )
     h = rest.reshape(-1, 3).copy()
-    h0 = h.copy()
     wh = np.full(len(h), hair_inverse_mass)
     wh.reshape(g, p)[:, :2] = 0
     c = panel.vertices.copy()
+    hair_pins = h[wh == 0]
+    cloth_pins = c[panel.pinned]
+    if attachments is not None:
+        check(backstop is None, "moving pins require a moving backstop")
+        hp, cp = attachments(0)
+        check(np.allclose(hp, hair_pins) and np.allclose(cp, cloth_pins), "pin origin mismatch")
     if backstop is not None:
         backstop.check_pins(c, panel.pinned)
     wc = panel.inverse_mass
@@ -398,7 +410,7 @@ def simulate(
     dt = 1 / (fps * substeps)
 
     yield (
-        packet,
+        rest.copy() if guides_only else packet,
         c.copy(),
         dict(
             candidates=0,
@@ -418,6 +430,18 @@ def simulate(
             ph, pc = h.copy(), c.copy()
             h += hv * dt + np.asarray(hair_accel) * dt**2 * (wh[:, None] > 0)
             c += cv * dt + np.asarray(cloth_accel) * dt**2 * (wc[:, None] > 0)
+            if attachments is not None:
+                tick = (_frame - 1) * substeps + _sub + 1
+                hair_pins, cloth_pins = attachments(tick)
+                check(
+                    hair_pins.shape == (2 * g, 3)
+                    and cloth_pins.shape == (len(panel.pinned), 3)
+                    and np.isfinite(hair_pins).all()
+                    and np.isfinite(cloth_pins).all(),
+                    "invalid moving attachment",
+                )
+                h[wh == 0] = hair_pins
+                c[panel.pinned] = cloth_pins
             for _iteration in range(iterations):
                 pbd(h, wh, h_group, dt)
                 pbd(c, wc, c_group, dt)
@@ -451,12 +475,11 @@ def simulate(
             hv = (h - ph) * (0.87 / dt)
             cv = (c - pc) * (0.90 / dt)
         check(
-            np.array_equal(h[wh == 0], h0[wh == 0])
-            and np.array_equal(c[wc == 0], panel.vertices[wc == 0]),
+            np.array_equal(h[wh == 0], hair_pins) and np.array_equal(c[panel.pinned], cloth_pins),
             "a fixed contact pin moved",
         )
         yield (
-            packet_pose(packet, h, rest),
+            h.reshape(rest.shape).copy() if guides_only else packet_pose(packet, h, rest),
             c.copy(),
             dict(
                 candidates=int(losses["candidates"]),

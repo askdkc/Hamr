@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Apply JAPANIMATION WORKFLOW to character-only Japanese frame-by-frame anime. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Use world-first JAPANIMATION WORKFLOW for Japanese frame-by-frame anime. Simulate 物理世界, contacts and hair/cloth before shot drawings. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -9,6 +9,30 @@ Before production, read [the workflow and case record](../../../docs/JAPANIMATIO
 Use the existing [production instructions](../../../AGENTS.md), [direction](../../../SOUL.md)
 and [cinematic review](../astrally-cinematic-review/SKILL.md). Keep exceptions scoped to the
 authorized production. Keep the production credo internal.
+
+## World-first Animation Production
+
+Simulate the world before drawing it. Animate the causes, not just the pixels.
+Physics establishes consistency. Art direction establishes beauty.
+
+For a new shot, establish intent and approve design artwork first. Then build the
+physical scene and evaluate the acting before drawing the shot keys. Start with
+`astrally docs japanimation --plan world-first` and the
+[world pass](../../../docs/JAPANIMATION-WORKFLOW.md#world-first-animation-production).
+Run `astrally direct world world.json NEW_TAKE --guides` for the supported single-shot
+case. For an existing CG simulation, preserve its native scene, caches and clock.
+Keep each joint, identified hair guide, cloth mesh, contact, prop and light tied to
+the same world revision. Check support and follow-through in 3D. Reproject with
+`--reuse PREVIOUS_TAKE` for camera revisions and review the new silhouettes.
+Use the projections to direct Astra's performance, line work, expressions and
+intentional departures. Record each accent's interval, reason and return pose.
+Keep acting cadence separate from full-rate physics, camera and background.
+Carry the generated timing sheet into in-betweening and the matching `world`
+directory into hybrid registration. Trace faults back to physics, registration,
+drawing or lighting before repairing the responsible layer and replaying the cut.
+Preserve prior projects and pins. Simulation results never grant visual approval.
+
+## Character drawing and photography
 
 Animate **characters only**, one transparent cel sequence per character. Preserve the
 hand-drawn performance, including intentional exaggeration, line work and timing.
@@ -32,8 +56,8 @@ Keep contacts and deliberate accents clear. Do not use held frames to fill a mov
 For locked edits, audio cues or source matches, keep the fixed times and simplify optional
 gestures. Check the clean acting at normal playback speed before adding blur.
 
-1. Pin the intended drawings and edit frames. Inventory the cast, layers and required views.
-   Inspect each image before starting the shot. Carry the approved composition into the edit.
+1. With the cast, design artwork and world pass checked, pin the intended shot drawings
+   and edit frames. Carry the approved composition into the edit.
 2. Plan camera bounds and verify native detail with [check_canvas.py](scripts/check_canvas.py).
    Require at least 3840×2160 original art for 1080p and 7680×4320 for UHD 4K.
    Increase coverage for larger moves. Reject enlarged roughs and small atlas cells as masters.

@@ -84,6 +84,10 @@ If the host lacks the plugin, record that fact and continue the local workflow.
 
 ## Japanese frame-by-frame animation
 
+For new JAPANIMATION shots, approve design artwork first. Stage the action in
+a shared 3D world before drawing shot keys. Keep the scene, simulation and
+event clock as the physical reference. Project from the selected camera,
+preserve directed exaggeration and verify the contacts again in the composite.
 For Japanese-style frame-by-frame animation, animate characters only. Give the
 in-between pass approved ideal cels for each character. Route backgrounds,
 camera, spatial relationships and physical interactions through the

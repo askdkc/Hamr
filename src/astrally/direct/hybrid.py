@@ -34,6 +34,7 @@ class Layer(Record):
 
 class Recipe(Record):
     layout: Text
+    world: Text | None = None
     characters: dict[Text, Layer]
 
 
@@ -154,6 +155,67 @@ def _reports(root: Path, recipe: Recipe, layout: Layout, edit: Data) -> dict[str
     return reports
 
 
+def _world_pin(
+    root: Path, recipe: Recipe, layout: Layout, edit: Data, reports: dict[str, Data]
+) -> tuple[str | None, list[Data]]:
+    """Check the world handoff before rendering, including every held exposure."""
+    if not recipe.world:
+        return None, []
+    folder = root / recipe.world
+    path = folder / "report.json"
+    digest = sha256(path)
+    world = read_json(path)
+    if (
+        world.get("version") != "astrally.world/1"
+        or world["edit"] != edit
+        or (world["fps"], world["start"], world["endExclusive"], world["size"])
+        != (layout.fps, layout.start, layout.end, layout.size)
+        or world["characters"].keys() != recipe.characters.keys()
+        or fingerprint(world["characters"]) != world["characters_sha256"]
+        or fingerprint(world["frames"]) != world["frames_sha256"]
+    ):
+        raise ValueError("World clock, cast, edit or frame data mismatch")
+    for key, actor in world["characters"].items():
+        if surface := actor.get("surface"):
+            for kind in ("state", "screen"):
+                _check(folder / f"{key}-{kind}.npy", surface[f"{kind}_sha256"])
+        if reports[key]["cuts"]:
+            raise ValueError("Expected a single shot for world registration")
+        if "timing_sha256" in actor:
+            _check(folder / f"{key}-timing.json", actor["timing_sha256"])
+            if reports[key].get("timing_sha256") != actor["timing_sha256"]:
+                raise ValueError(f"World timing sheet mismatch for {key}")
+    for i, (frame, plate) in enumerate(zip(world["frames"], layout.frames, strict=True)):
+        number = i + layout.start
+        if frame["frame"] != number or frame["camera"]["name"] != plate.camera:
+            raise ValueError(f"World camera or frame mismatch at {number}")
+        for key, report in reports.items():
+            ref = frame["characters"][key]
+            proxy = plate.proxies[key]
+            # Subpixel registration and metre depth, allowing Blender float rounding.
+            for field, tolerance in (
+                ("x", 0.25),
+                ("y", 0.25),
+                ("z", 1e-4),
+                ("pixels_per_unit", 0.01),
+            ):
+                if abs(getattr(proxy, field) - ref["proxy"][field]) > tolerance:
+                    raise ValueError(f"Check camera/proxy {key}.{field} at {number}")
+            row = report["frames"][i]
+            expected = ref["exposure"]
+            if expected == number:
+                if row["kind"] == "hold":
+                    raise ValueError(f"Unexpected held drawing for {key} at {number}")
+            elif (
+                row["kind"] != "hold"
+                or row.get("exposure") != expected
+                or row["sha256"] != report["frames"][expected - layout.start]["sha256"]
+            ):
+                raise ValueError(f"World exposure mismatch for {key} at {number}")
+    _check(path, digest)
+    return digest, world["frames"]
+
+
 def _reuse(previous: Path | None, old: Data, target: Path, signature: str) -> bool:
     if previous is None or old.get("signature") != signature:
         return False
@@ -179,6 +241,7 @@ def command(args: argparse.Namespace) -> Data:
     if edit and edit["fps"] != layout.fps:
         raise ValueError("Layout and edit fps differ")
     reports = _reports(root, recipe, layout, edit)
+    world_pin, world_rows = _world_pin(root, recipe, layout, edit, reports)
     previous = {}
     if args.reuse:
         previous = {row["frame"]: row for row in read_json(args.reuse / "report.json")["frames"]}
@@ -222,7 +285,13 @@ def command(args: argparse.Namespace) -> Data:
                     "anchor": layer.anchor,
                     "pixels_per_unit": layer.pixels_per_unit,
                 }
-                draws.append((path, layer, plate.proxies[key], passes))
+                proxy = plate.proxies[key]
+                if world_rows:
+                    ref = world_rows[index]["characters"][key]
+                    dx, dy = ref["registration_px"]
+                    sources[key]["registration_px"] = [dx, dy]
+                    proxy = proxy.model_copy(update={"x": proxy.x + dx, "y": proxy.y + dy})
+                draws.append((path, layer, proxy, passes))
             signature = fingerprint(["hybrid/1", layout.size, plate.model_dump(), sources])
             reused = _reuse(args.reuse, previous.get(number, {}), target, signature)
             if not reused:
@@ -253,6 +322,7 @@ def command(args: argparse.Namespace) -> Data:
             Recipe.model_validate(read_json(args.recipe)) != recipe
             or Layout.model_validate(read_json(folder / "layout.json")) != layout
             or _reports(root, recipe, layout, edit) != reports
+            or _world_pin(root, recipe, layout, edit, reports)[0] != world_pin
             or (args.edit and read_edit(*clock, include_cast=True) != edit)
         ):
             raise ValueError("Inputs changed during compositing")
@@ -272,6 +342,7 @@ def command(args: argparse.Namespace) -> Data:
                 **summary,
                 frames=rows,
                 recipe=recipe.model_dump(),
+                world_sha256=world_pin,
                 layout_sha256=sha256(folder / "layout.json"),
                 scene_sha256=layout.scene_sha256,
                 characters={k: fingerprint(report) for k, report in reports.items()},

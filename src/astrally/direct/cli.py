@@ -78,6 +78,15 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
     tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
     tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")
+    world = ops.add_parser("world", help="Simulate a JAPANIMATION shot before drawing")
+    world.set_defaults(func=main)
+    world.add_argument("recipe", type=Path, help="World, staging and camera tracks in world.json")
+    world.add_argument("out", type=Path, help="New world take directory")
+    world.add_argument("--edit", type=Path, help="Pinned single-shot cut.json")
+    world.add_argument("--project", type=Path, default=Path.cwd())
+    world.add_argument("--reuse", type=Path, help="Reuse matching hair and cloth from a world take")
+    world.add_argument("--guides", action="store_true", help="Write transparent drawing guides")
+    world.add_argument("--device", choices=("cpu", "metal"), default="cpu", help="Contact solver")
     motion = ops.add_parser("motion", help="Sample a layered Japanimation rig at delivery fps")
     motion.set_defaults(func=main)
     motion.add_argument("recipe", type=Path, help="Character motion.json")
@@ -209,6 +218,10 @@ def main(args: argparse.Namespace) -> int:
             from . import rife
 
             result = rife.command(args)
+        elif op == "world":
+            from . import world
+
+            result = world.command(args)
         elif op == "motion":
             from . import motion
 

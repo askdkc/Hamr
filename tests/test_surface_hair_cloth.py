@@ -162,7 +162,8 @@ def test_native_projection_matches_reference_for_disjoint_contacts():
     for idx, face, a, b, n, target in contacts:
         deficit = target - (a @ expected_h[idx] - b @ expected_c[face]) @ n
         hc.solve_contact(expected_h, expected_c, idx, face, a, b, wh, wc, n, deficit)
-    with Projector() as gpu:
+    with Projector() as gpu, Projector() as second:
+        assert gpu.lib is second.lib and gpu.handle != second.handle
         applied, dh, dc = gpu.project(h, c, wh, wc, contacts)
         assert gpu.dispatches == 1 and gpu.contacts == 2 and gpu.device
     assert applied == 2 and dh > 0 and dc > 0

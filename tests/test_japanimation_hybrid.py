@@ -293,3 +293,65 @@ def test_native_rig_take_registers_in_hybrid(tmp_path):
     with Image.open(tmp_path / "output/frames/frame-000010.png") as image:
         assert image.getpixel((2, 4)) == (255, 10, 0)
         assert image.getpixel((5, 4)) == (0, 30, 10)
+
+
+def test_world_registered_hold_stays_on_mark_and_rejects_drift(tmp_path):
+    from astrally.direct import world
+
+    recipe = fixture(tmp_path)
+    source = tmp_path / "world.json"
+    write(
+        source,
+        dict(
+            intent="support",
+            fps=24,
+            start=10,
+            endExclusive=13,
+            size=[12, 8],
+            nodes=dict(
+                root=dict(position=[[dict(frame=10, value=-2), dict(frame=12, value=0)], 0, 0]),
+                foot=dict(position=[-2, 0, 0]),
+                mark=dict(position=[-2, 0, 0]),
+            ),
+            contacts=[
+                dict(start=10, endExclusive=13, joint="foot", target="mark", tolerance_m=0.001)
+            ],
+            characters=dict(lead=dict(anchor="root", joints=["root", "foot"], cadence={"10": 2})),
+            camera=dict(name="Camera", position=[0, 0, 8], target=[0, 0, 0], lens_mm=24),
+        ),
+    )
+    stage = tmp_path / "stage"
+    world.command(args("world", source, stage))
+    data = read_json(recipe)
+    data["world"] = "stage"
+    write(recipe, data)
+    with pytest.raises(ValueError, match="timing sheet"):
+        hybrid.command(args("hybrid", recipe, tmp_path / "bad"))
+    rife.command(
+        args(
+            "inbetween",
+            tmp_path / "keys",
+            tmp_path / "timed",
+            "--fps",
+            24,
+            "--timing",
+            stage / "lead-timing.json",
+        )
+    )
+    data["characters"]["lead"]["take"] = "timed"
+    write(recipe, data)
+    out = tmp_path / "registered"
+    result = hybrid.command(args("hybrid", recipe, out))
+    report = read_json(Path(result["report"]))
+    assert report["world_sha256"] == sha256(stage / "report.json")
+    assert report["frames"][1]["sources"]["lead"]["registration_px"] == [-1, 0]
+    with Image.open(out / "frames/frame-000011.png") as im:
+        assert im.getpixel((2, 4)) == (255, 10, 0)
+        assert im.getpixel((5, 4)) == (0, 30, 11)
+    path = tmp_path / "plates/layout.json"
+    layout = read_json(path)
+    layout["frames"][1]["proxies"]["lead"]["x"] += 1
+    write(path, layout)
+    with pytest.raises(ValueError, match="camera/proxy lead.x at 11"):
+        hybrid.command(args("hybrid", recipe, tmp_path / "bad", "--reuse", out))
+    assert not (tmp_path / "bad").exists()
