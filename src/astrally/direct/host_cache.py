@@ -33,9 +33,20 @@ def _private_cache() -> Path | None:
 
 @contextmanager
 def compiled_host(
-    name: Literal["character", "host", "contact"], log: Path | None = None
+    name: Literal[
+        "character", "host", "contact", "sakuga", "sakuga_flow", "fields", "fields_gpu"
+    ],
+    log: Path | None = None,
 ) -> Iterator[Path]:
-    if name not in ("character", "host", "contact"):
+    if name not in (
+        "character",
+        "host",
+        "contact",
+        "sakuga",
+        "sakuga_flow",
+        "fields",
+        "fields_gpu",
+    ):
         raise ValueError("unknown packaged host")
     source = Path(__file__).with_name(name + ".mm")
     flags = ["/usr/bin/clang++", "-std=c++20", "-O2", "-fobjc-arc"]
@@ -43,12 +54,21 @@ def compiled_host(
         flags.extend(["-framework", framework])
     if name == "host":
         flags.extend(["-framework", "MetalPerformanceShaders"])
-    if name == "contact":
+    if name in ("sakuga_flow", "fields_gpu"):
+        flags.append("-dynamiclib")
+    if name in ("contact", "sakuga", "fields"):
         source = source.with_suffix(".cpp")
         compiler = shutil.which("c++")
         if compiler is None:
-            raise RuntimeError("Native world solver requires a C++17 compiler")
-        flags = [compiler, "-std=c++17", "-O3", "-ffp-contract=off", "-shared", "-fPIC"]
+            raise RuntimeError("Native solver requires a C++ compiler")
+        flags = [
+            compiler,
+            "-std=c++20" if name != "contact" else "-std=c++17",
+            "-O3",
+            "-ffp-contract=off",
+            "-shared",
+            "-fPIC",
+        ]
     key = fingerprint(
         [
             name,

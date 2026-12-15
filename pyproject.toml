@@ -39,6 +39,7 @@ dependencies = [
 mcp = ["mcp>=1.20,<2"]
 mlx = ["mlx>=0.32.5; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 motion = ["opencv-python-headless>=4.8"]
+fast-export = ["isal>=1.7,<2"]
 blender = [
     # Blender modules are bundled — not pip-installable
     # bpy is available when running inside Blender

@@ -1,9 +1,10 @@
 """Projected independent roots and per-part history buffers for rigged cels."""
 
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 from astrally.movie.project import fingerprint, read_json, sha256
 
@@ -80,6 +81,27 @@ class Binding:
         return result
 
 
+def _ink(gray, parts):
+    # Same 3x3 range as the two PIL rank filters, including the replicated border.
+    padded = np.pad(np.asarray(gray), 1, mode="edge")
+    windows = np.lib.stride_tricks.sliding_window_view(padded, (3, 3))
+    low = np.full(parts.shape, 255, np.uint8)
+    high = np.zeros(parts.shape, np.uint8)
+    for i in range(3):
+        for j in range(3):
+            np.minimum(low, windows[:, :, i, j], out=low)
+            np.maximum(high, windows[:, :, i, j], out=high)
+    return (high - low > 32) & (parts != 0)
+
+
+def _archive(path, **arrays):
+    # NPZ with lossless, low-latency deflate. Fixed entry dates for deterministic digests.
+    with ZipFile(path, "x", compression=ZIP_DEFLATED, compresslevel=1) as bundle:
+        for key, value in arrays.items():
+            with bundle.open(key + ".npy", "w", force_zip64=True) as stream:
+                np.lib.format.write_array(stream, np.asarray(value), allow_pickle=False)
+
+
 class Passes:
     """Backward motion in pixels. Never infer correspondence across a redraw."""
 
@@ -125,11 +147,8 @@ class Passes:
         path = self.folder / f"frame-{frame:06d}.npz"
         # Conservative ink candidates include interior luminance edges.
         gray = canvas.convert("L")
-        gradient = np.asarray(gray.filter(ImageFilter.MaxFilter(3))) - np.asarray(
-            gray.filter(ImageFilter.MinFilter(3))
-        )
-        ink = (gradient > 32) & (self.parts != 0)
-        np.savez_compressed(
+        ink = _ink(gray, self.parts)
+        _archive(
             path,
             tick_120=tick,
             depth_m=self.depth,

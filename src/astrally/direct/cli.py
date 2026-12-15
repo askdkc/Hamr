@@ -95,6 +95,45 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     world.add_argument(
         "--device", choices=("cpu", "native", "metal"), default="cpu", help="Contact solver"
     )
+    v3 = ops.add_parser("continuous", help="Bidirectional strokes on evaluated Blender geometry")
+    v3.set_defaults(func=main)
+    v3.add_argument("recipe", type=Path)
+    v3.add_argument("out", type=Path)
+    v3.add_argument("--geometry", type=Path, required=True)
+    v3.add_argument("--world", type=Path, required=True)
+    v3.add_argument("--native", type=int, choices=(60, 120), default=60)
+    v3.add_argument("--device", choices=("cpu", "metal"), default="cpu")
+    v3.add_argument(
+        "--frames-only",
+        action="store_true",
+        help="Write PNGs and reports without geometry or appearance archives",
+    )
+    v3.add_argument(
+        "--fast-export",
+        action="store_true",
+        help="Native registration and lossless ISA-L NPZ encoding",
+    )
+    v3.add_argument(
+        "--coherent", action="store_true", help="Experimental interval strokes and registered paint"
+    )
+    v3.add_argument(
+        "--trusted-flow-library",
+        type=Path,
+        help="Load a trusted local Metal field bridge (native code)",
+    )
+    v3.add_argument("--flow-model", type=Path, help="Local RIFE v4.25 RMW checkpoint")
+    v3.add_argument(
+        "--paint-profile", type=Path, help="Pinned material palette and optional elbow contour"
+    )
+    v3.add_argument("--events", type=Path)
+    v3.add_argument("--corrections", type=Path, help="Per-stroke control edits at motion ticks")
+    sakuga = ops.add_parser("sakuga", help="Draw pinned character meshes from a native world")
+    sakuga.set_defaults(func=main)
+    sakuga.add_argument("recipe", type=Path)
+    sakuga.add_argument("out", type=Path)
+    sakuga.add_argument("--world", type=Path, required=True, help="Native 120 Hz stage")
+    sakuga.add_argument("--native", type=int, choices=(60, 120), default=60)
+    sakuga.add_argument("--temporal", choices=("cpu", "metal"))
     motion = ops.add_parser("motion", help="Sample a layered Japanimation rig at delivery fps")
     motion.set_defaults(func=main)
     motion.add_argument("recipe", type=Path, help="Character motion.json")
@@ -255,6 +294,14 @@ def main(args: argparse.Namespace) -> int:
             from . import world
 
             result = world.command(args)
+        elif op == "continuous":
+            from . import continuous
+
+            result = continuous.command(args)
+        elif op == "sakuga":
+            from . import sakuga
+
+            result = sakuga.command(args)
         elif op == "motion":
             from . import motion
 
