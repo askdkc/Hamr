@@ -44,8 +44,11 @@ Keep the briefing and working notes out of blind review.
    `{"plan":["character-modeling"]}` before building a character. The JSON
    matches `astrally --json docs japanimation --plan character-modeling`.
    Its `template` is a blank 設定指示書 with eight full-body views and five
-   studies. Follow the seven linked `techniques` in order. Supply and review
-   the actual artwork separately. Read the video notes and reference checks
+   studies. For each character, give the production AI the entire
+   `character_prompt` with the project root, character ID, artwork and approval
+   status. If truncated, request `astrally_guide` with `{"name":"character-prompt"}`.
+   Use `{"plan":["model-sheet"]}` for just the sheet. Follow the seven linked
+   `techniques` in order. Supply and review the actual artwork separately. Read the video notes and reference checks
    with `astrally_guide` and `{"name":"character-modeling"}`.
 
    Send `{}` to `astrally_japanimation` to list scene and technique IDs.

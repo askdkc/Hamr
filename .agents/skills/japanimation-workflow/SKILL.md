@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Use world-first JAPANIMATION WORKFLOW for Japanese frame-by-frame anime and anime character 3D modeling. Prepare a 全身8方向のキャラクター設定指示書 before production modeling. Simulate 物理世界, contacts and hair/cloth before shot drawings. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Use world-first JAPANIMATION WORKFLOW for Japanese frame-by-frame anime and anime character 3D modeling (アニメキャラクター生成, C++/GLB, VTuber). Prepare a 全身8方向のキャラクター設定指示書 before production modeling. Simulate 物理世界, contacts and hair/cloth before shot drawings. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -35,12 +35,29 @@ methods with reusable assets, guides, regression cases or benchmarks.
 
 ## Anime character modeling basics
 
-For an anime character or 設定指示書, start with
+To generate an anime character, start with
 `astrally docs japanimation --plan character-modeling` and the
 [seven steps and video observations](references/character-modeling.md).
 With [Astrally MCP](../astra-workflows/references/mcp.md), call
 `astrally_japanimation` with `{"plan":["character-modeling"]}` for the worksheet
 and `astrally_guide` with `{"name":"character-modeling"}` for the detailed guide.
+When generating an anime character, execute the complete
+[avatar production prompt](references/character-prompt.md) for each character.
+The character-modeling plan includes it as `character_prompt` in JSON and MCP.
+Read the local file if the client omits or truncates it. When delegating, pass
+the full text verbatim with the project root, character ID, art and approval
+status. With `astrally agent run`, always add `--japanimation-character`
+before `--task` for this handoff. The agent receives `character_prompt` on
+stdin. Resume from that character's saved revision. Keep the prompt and
+production notes out of blind reviews. For a 設定指示書 alone, use `--plan model-sheet`.
+
+Use the face close-up and the front, back and two profiles from the eight
+views. Generate missing art through the usual reviews before modeling.
+Keep the Blender source editable. Rebuild the same character as a GLB from
+C++ and inspect the reopened export through all 14 phases. Save sources,
+deliverables and review evidence under the project's `3d_data`, separated
+by character and revision. Preserve the art, fit, rig and director approvals.
+
 Inventory the cast and prepare a separate illustrated sheet for each character
 before production modeling. Apply the [master and sheet reviews](../astrally-image-board/SKILL.md#character-art-quality-gate).
 Use one approved design assembly to project eight head-to-toe views in 45°
@@ -60,8 +77,9 @@ before animation. Unapproved candidates are available only for design study.
 For each [3D character](../../../docs/JAPANIMATION-WORKFLOW.md#3dキャラクターの生成と動作確認),
 set facial dimensions in millimeters from Python and measure them again after
 reopening. Generate one curve per hair strand and exclude polygon hair cards.
-Build every character material, including skin, entirely with procedural
-material nodes. Verify zero texture images, including inside node groups.
+In the Blender source, build every character material, including skin, with
+procedural nodes. Verify zero texture images, including inside node groups.
+For the GLB, use the artwork's colors, patterns and textures as directed in Phase 2.
 After model, fit and rig approval, animate a blink, smile and turn to look back
 in a separate test. Render every frame in Cycles and inspect the moving result.
 

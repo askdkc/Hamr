@@ -191,37 +191,54 @@ def plan_template(folder: Path, ids: list[str]) -> str:
     return "\n\n".join(forms)
 
 
+def character_prompt(folder: Path) -> str:
+    """Read the complete task for the character artist without Markdown conversion."""
+    path = folder / "character-prompt.md"
+    if path.is_symlink():
+        raise ValueError(f"Linked character prompt: {path}")
+    prompt = path.read_text(encoding="utf-8")
+    if not prompt.strip():
+        raise ValueError("キャラクター生成の作業指示が空です")
+    return prompt
+
+
 def lookup(
     folder: Path,
     *,
     ids: list[str] | None = None,
     query: str | None = None,
     source: str | None = None,
-) -> tuple[dict[str, Catalog], str]:
-    """Resolve one catalog request and include a worksheet only for plans."""
+) -> tuple[dict[str, Catalog], dict[str, str]]:
+    """Return cards and the documents to hand to the production agent."""
     if sum(value is not None for value in (ids, query, source)) > 1:
         raise ValueError("Choose only one of plan, search or source")
     if source is not None:
-        return from_source(folder, source), ""
+        return from_source(folder, source), {}
     if ids is not None:
-        return plan(folder, ids), plan_template(folder, ids)
-    return search(folder, query), ""
+        cards = plan(folder, ids)
+        documents = {"template": plan_template(folder, ids)}
+        if "character-modeling" in cards["scenes"]:
+            documents["character_prompt"] = character_prompt(folder)
+        return cards, documents
+    return search(folder, query), {}
 
 
 def show(args: argparse.Namespace) -> int:
     from astrally.docs.production import production_root
 
     try:
-        cards, form = lookup(
+        cards, documents = lookup(
             production_root() / REFERENCES, ids=args.plan, query=args.search, source=args.source
         )
         if args.json:
-            payload: dict[str, object] = dict(cards)
-            if form:
-                payload["template"] = form
-            print(json.dumps(payload, ensure_ascii=False))
+            print(json.dumps({**cards, **documents}, ensure_ascii=False))
         else:
-            print(f"{form}\n\n{render(cards)}" if form else render(cards))
+            if "template" in documents:
+                print(documents["template"], end="\n\n")
+            print(render(cards))
+            if "character_prompt" in documents:
+                print("\n## キャラクター生成AIへの作業指示（全文）\n")
+                print(documents["character_prompt"])
         return 0
     except (OSError, ValueError) as exc:
         error = json.dumps({"error": str(exc)}, ensure_ascii=False) if args.json else str(exc)

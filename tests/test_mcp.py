@@ -141,6 +141,8 @@ async def check_japanimation(call, client):
         timeout=20,
     )
     assert sheet == json.loads(cli)
+    assert sheet["character_prompt"] == await call("astrally_guide", name="character-prompt")
+    assert "character_prompt" not in hits
     assert sheet["template"].count("![") == 13
     assert len(sheet["techniques"]) == 7
     evidence = json.loads(await call(tool, source="manaimovie"))

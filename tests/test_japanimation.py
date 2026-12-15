@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from astrally.docs.japanimation import plan, read_cards, search
+from astrally.docs.japanimation import lookup, plan, read_cards, search
 from astrally.docs.production import production_root
 
 FOLDER = production_root() / ".agents/skills/japanimation-workflow/references"
@@ -88,8 +88,44 @@ def test_character_modeling_starts_with_the_complete_sheet_and_follows_the_video
     source = cli("--source", "manaimovie")
     assert source.returncode == 0, source.stderr
     assert json.loads(source.stdout)["techniques"] == sheet["techniques"]
-    for cue in ("設定指示書", "全身８方向", "3D modeling"):
+    for cue in ("設定指示書", "全身８方向", "3D modeling", "アニメキャラクター生成", "VTuber"):
         assert "character-modeling" in search(FOLDER, cue)["scenes"]
+
+
+def test_character_generation_hands_off_the_full_prompt_once():
+    prompt = (FOLDER / "character-prompt.md").read_text(encoding="utf-8")
+    assert re.findall(r"^■ Phase (\d+)", prompt, re.M) == [str(i) for i in range(1, 15)]
+    assert all(word in prompt for word in ("3d_data", "C++", "GLB", "作業時間と自律的な作業継続"))
+    assert json.loads(cli("--plan", "character-modeling").stdout)["character_prompt"] == prompt
+    output = subprocess.check_output(
+        [
+            sys.executable,
+            "-m",
+            "astrally.cli",
+            "docs",
+            "japanimation",
+            "--plan",
+            "character-modeling",
+            "world-first",
+            "character-modeling",
+        ],
+        text=True,
+        timeout=20,
+    )
+    assert output.count(prompt) == 1
+    assert output.index("カット作業票") < output.index(prompt)
+
+
+def test_only_character_generation_includes_production_instructions():
+    for options in (
+        {},
+        {"query": "VTuber"},
+        {"source": "s70"},
+        {"ids": ["model-sheet"]},
+        {"ids": ["face-library", "world-first"]},
+    ):
+        _, documents = lookup(FOLDER, **options)
+        assert "character_prompt" not in documents
 
 
 def test_character_sheet_precedes_cut_form_in_a_combined_plan():

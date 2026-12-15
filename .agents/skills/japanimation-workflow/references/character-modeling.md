@@ -28,6 +28,7 @@
 | --- | --- | --- | --- | --- |
 | ![素体](studies/body_base.png) | ![髪](studies/hair_texture.png) | ![目](studies/eye_shape.png) | ![鼻](studies/nose_shape.png) | ![口](studies/mouth_shape.png) |
 
+- 顔の拡大原画・全身８方向のうち正面、右横、後ろ、左横の４面図・不足分の作成と審査　＿＿
 - 追加図・隠れる部分・縫い目と留め具・衣装の厚み　＿＿
 - 独立した目視検査の担当者・指摘・再撮影した版・sheet.json の判定　未確認
 - 本編用ボードの版・対向４組の検査・監督のGO　未確認
@@ -37,7 +38,11 @@
 
 ## 設定指示書から制作モデルへ
 
-`astrally docs japanimation --plan character-modeling` で冒頭の記入欄と７工程を出力する。
+**プロンプトのクレジット**　[x account @hajimetwi3](https://x.com/hajimetwi3/status/2132837487890550820)
+
+人物を生成するときは `astrally docs japanimation --plan character-modeling` で記入欄、７工程、[制作AIへの作業指示全文](character-prompt.md)を取得する。
+人物ごとにプロジェクトのルート、人物ID、原画と承認状況を添え、制作AIに全文を渡して実行させる。
+設定指示書だけを作るときは `--plan model-sheet` を使う。
 人物別の新しい作業ディレクトリで保存し、`views/` と `studies/` に各画像を置くか、実際のファイル名に合わせてリンクを直す。
 表は一覧用。審査には個々の原寸画像と編集元を渡す。
 
@@ -62,7 +67,7 @@
    まず素体に肩、骨盤、肘、膝と足裏を合わせ、正面の幅と側面の厚みを同時に確かめる。
    承認済みの同じ２点間の実寸を画面上の距離で割れば、正投影での mm/px が分かる。余白込みの画布の高さを身長に使わない。
    実寸が不明なら比率と推定値を区別する。下表の02〜05に沿って、主役のニュートラル姿勢から作る。
-   [顔の実測、１本ごとの髪と画像を使わない材質](../../../../docs/JAPANIMATION-WORKFLOW.md#3dキャラクターの生成と動作確認)を守る。
+   Blenderの編集元では[顔の実測、１本ごとの髪と画像を使わない材質](../../../../docs/JAPANIMATION-WORKFLOW.md#3dキャラクターの生成と動作確認)を守る。
 4. **全方向を照合する。** 各版で [turnaround.png の全行](../../../../docs/ImageBoard.md#eight-view-verification)と、
    承認画、透過CGの重ね合わせ、差分、CG単体を調べる。初期は素体と細部を含む各画像で90%以上。
    形が通ってから毛髪を高密度にし、材質は左右と背面から照らす。演技用の版は `board quality` の後に `board fit` を行う。

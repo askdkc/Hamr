@@ -65,7 +65,8 @@ def context_page(cursor: str, size: int) -> dict:
 
 def guide_lookup(root: Path, name: str, query: str) -> str:
     paths = skill_paths(root)
-    paths["character-modeling"] = root / japanimation.REFERENCES / "character-modeling.md"
+    for guide in ("character-modeling", "character-prompt"):
+        paths[guide] = root / japanimation.REFERENCES / f"{guide}.md"
     paths.update({key: root / "docs" / file for key, file in PROMPTS.items()})
     paths.update(instructions=root / "AGENTS.md", soul=root / "SOUL.md")
     if name:
@@ -365,11 +366,12 @@ def create_server(root: Path):
         """List anime cards with {} or choose search, source or plan (1–16 IDs).
 
         Use plan=["character-modeling"] for the eight-view 設定指示書 and seven modeling steps.
+        Give the production AI the full character_prompt for each anime character it builds.
         """
-        cards, form = japanimation.lookup(
+        cards, documents = japanimation.lookup(
             guides / japanimation.REFERENCES, ids=plan, query=search, source=source
         )
-        return compact({**cards, "template": form} if form else cards)
+        return compact({**cards, **documents})
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_guide(name: str = "", query: Annotated[str, Field(max_length=120)] = "") -> str:

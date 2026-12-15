@@ -97,6 +97,29 @@ astrally docs japanimation --plan character-modeling > character.md
 astrally docs japanimation --source manaimovie
 ```
 
+### キャラクター生成AIへの指示
+
+**プロンプトのクレジット**　[x account @hajimetwi3](https://x.com/hajimetwi3/status/2132837487890550820)
+
+人物を生成するときは、制作担当のAIに人物ID、プロジェクトのルート、原画と承認状況を添え、
+作業票末尾の[作業指示全文](../.agents/skills/japanimation-workflow/references/character-prompt.md)を渡す。
+自分が制作を担当するときも全文を読み、全14工程を実行する。
+`astrally --json docs japanimation --plan character-modeling` と
+MCPの `astrally_japanimation`（`{"plan":["character-modeling"]}`）では `character_prompt` に全文が入る。
+表示が途中で切れたら原文を開く。設定指示書だけが必要な場合は `--plan model-sheet` を使う。
+
+外部の制作AIを起動する場合は `astrally agent run --japanimation-character --task "人物別の依頼内容" -- PROGRAM`
+を使う。`PROGRAM` には依頼先のコマンドを指定する。標準入力のJSONに依頼内容 `task` と作業指示全文
+`character_prompt` が入る。独立審査の担当にはこの制作依頼を転送しない。
+
+顔は拡大原画、体の比率は全身８方向に含まれる正面・左右の横・背面の４面図を優先する。
+不足した原画を生成し、下記の審査を経てから制作モデルに進む。４面図で８方向の検査を省略しない。
+Blenderで編集する同じ人物をC++ソースからGLBに再生成し、書き出したGLBを開き直して検査する。
+プロジェクト直下の `3d_data/` に人物・版ごとの作業フォルダを作り、
+成果物、比較画像、検証記録と再開に必要な情報を保存する。審査担当には制作側の自己評価を渡さない。
+
+### 設定画と制作モデルの審査
+
 [設定指示書と解説動画の７工程](../.agents/skills/japanimation-workflow/references/character-modeling.md)に沿って、
 正面と斜め前の候補を審査する。承認後、設定用の立体を一つだけ作り、共通の姿勢・縮尺で
 正面、右斜め前、右横、右斜め後ろ、後ろ、左斜め後ろ、左横、左斜め前を45°刻みで正投影する。
@@ -124,8 +147,9 @@ astrally docs japanimation --source manaimovie
    シーンの縮尺と頭部の変換を反映し、保存版を開き直して基準点間の実寸を測る。設定値と実測値を残す。
 2. **髪**　毛根から毛先まで、髪を1本ずつカーブで生成する。ポリゴン板の髪は使わない。
    毛束のガイドから各毛を生成する場合も、分け目や後頭部まで根元の位置と毛先の流れを確認する。
-3. **材質**　肌、目、髪、衣装を含む人物の全材質をマテリアルノードだけで作る。
+3. **材質**　Blenderの編集元では肌、目、髪、衣装を含む人物の全材質をマテリアルノードだけで作る。
    色むらや凹凸もノードで生成する。入れ子のノードグループまで調べ、外部参照・埋め込みを含めてテクスチャ画像が0枚であることを確認する。
+   納品用GLBでは作業指示のPhase 2に従い、原画から抽出した色、模様、質感をテクスチャとして活用する。
 4. **動作確認**　造形・承認画との照合・リグの承認後、同じ人物に瞬き・笑顔・振り向きを付け、
    本編とは別の短いテストをCyclesで全コマ実レンダリングする。動画でまぶたの閉じ方、頬と口角の動き、
    振り向いたときの顔の同一性、髪の追従と貫通を確認する。テストの芝居は本編の演出に加えない。
