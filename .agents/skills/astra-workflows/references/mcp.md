@@ -38,6 +38,20 @@ Keep the briefing and working notes out of blind review.
    with `{"ids":["route","clock"],"full":true}` for full guidance and sources.
    An empty match list means the catalog has no cue for this brief. Send
    `{}` to list all workflow IDs and titles.
+
+   For anime production, call `astrally_japanimation` with
+   `{"plan":["character-modeling"]}` before building a character. The JSON
+   matches `astrally --json docs japanimation --plan character-modeling`.
+   Its `template` is a blank 設定指示書 with eight full-body views and five
+   studies. Follow the seven linked `techniques` in order. Supply and review
+   the actual artwork separately. Read the video notes and reference checks
+   with `astrally_guide` and `{"name":"character-modeling"}`.
+
+   Send `{}` to `astrally_japanimation` to list scene and technique IDs.
+   Choose one mode per request. Use `{"search":"全身８方向"}` to find cards,
+   `{"source":"manaimovie"}` to trace the production example, or
+   `{"plan":["character-modeling","world-first"]}` to get both worksheets.
+   A plan accepts 1–16 scene or technique IDs.
 3. Call `astrally_guide` with `{}` to list names or
    `{"name":"astrally-image-board"}` to refresh one guide. For a quick lookup,
    send `{"query":"board fit"}` for one matching line per guide or include

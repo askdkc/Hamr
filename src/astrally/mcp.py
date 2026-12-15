@@ -13,12 +13,14 @@ from typing import Annotated
 
 from pydantic import Field, ValidationError
 
-from astrally.docs import astra
+from astrally.docs import astra, japanimation
 from astrally.docs.production import PROMPTS, agent_context, production_root, skill_paths
 
 Seconds = Annotated[float, Field(ge=0, le=600)]
 ShotIds = Annotated[list[str], Field(min_length=1, max_length=16)]
 SampleTimes = Annotated[list[Seconds], Field(min_length=1, max_length=16)]
+PlanId = Annotated[str, Field(min_length=1, max_length=64)]
+CatalogQuery = Annotated[str, Field(min_length=1, max_length=256)]
 
 
 def compact(value: object) -> str:
@@ -56,6 +58,7 @@ def context_page(cursor: str, size: int) -> dict:
 
 def guide_lookup(root: Path, name: str, query: str) -> str:
     paths = skill_paths(root)
+    paths["character-modeling"] = root / japanimation.REFERENCES / "character-modeling.md"
     paths.update({key: root / "docs" / file for key, file in PROMPTS.items()})
     paths.update(instructions=root / "AGENTS.md", soul=root / "SOUL.md")
     if name:
@@ -289,6 +292,21 @@ def create_server(root: Path):
     ) -> str:
         """Search an English/Japanese brief, select 1–2 IDs or list with {}. Full adds sources."""
         return compact(lookup(brief, ids, full))
+
+    @server.tool(annotations=readonly, structured_output=False)
+    def astrally_japanimation(
+        plan: Annotated[list[PlanId], Field(min_length=1, max_length=16)] | None = None,
+        search: CatalogQuery | None = None,
+        source: CatalogQuery | None = None,
+    ) -> str:
+        """List anime cards with {} or choose search, source or plan (1–16 IDs).
+
+        Use plan=["character-modeling"] for the eight-view 設定指示書 and seven modeling steps.
+        """
+        cards, form = japanimation.lookup(
+            guides / japanimation.REFERENCES, ids=plan, query=search, source=source
+        )
+        return compact({**cards, "template": form} if form else cards)
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_guide(name: str = "", query: Annotated[str, Field(max_length=120)] = "") -> str:

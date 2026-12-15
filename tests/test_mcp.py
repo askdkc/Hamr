@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -119,6 +120,45 @@ async def check_shot_batch(call, client, lock):
         assert (await client.call_tool("astrally_shot", dict(lock=lock.name, shot=bad))).isError
 
 
+async def check_japanimation(call, client):
+    tool = "astrally_japanimation"
+    assert "character-modeling" in json.loads(await call(tool))["scenes"]
+    hits = json.loads(await call(tool, search="全身８方向の設定指示書"))
+    assert "character-modeling" in hits["scenes"]
+    sheet = json.loads(await call(tool, plan=["character-modeling"]))
+    cli = subprocess.check_output(
+        [
+            sys.executable,
+            "-m",
+            "astrally.cli",
+            "--json",
+            "docs",
+            "japanimation",
+            "--plan",
+            "character-modeling",
+        ],
+        text=True,
+        timeout=20,
+    )
+    assert sheet == json.loads(cli)
+    assert sheet["template"].count("![") == 13
+    assert len(sheet["techniques"]) == 7
+    evidence = json.loads(await call(tool, source="manaimovie"))
+    assert evidence["sources"] == sheet["sources"]
+    assert "template" not in evidence
+    guide = await call("astrally_guide", name="character-modeling")
+    assert sheet["template"] in guide and "2132790681056026624" in guide
+    for invalid in (
+        {"plan": []},
+        {"plan": ["turn-test"] * 17},
+        {"plan": ["character-modeling", "../unknown"]},
+        {"search": "　"},
+        {"plan": ["character-modeling"], "source": "s70"},
+        {"search": "turnaround", "source": "s70"},
+    ):
+        assert (await client.call_tool(tool, invalid)).isError
+
+
 def test_stdio(tmp_path):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -137,6 +177,7 @@ def test_stdio(tmp_path):
             assert {t.name for t in tools} == {
                 "astrally_context",
                 "astrally_plan",
+                "astrally_japanimation",
                 "astrally_guide",
                 "astrally_shot",
                 "astrally_fit",
@@ -156,6 +197,7 @@ def test_stdio(tmp_path):
                 return response.content[0].text
 
             await check_context_pages(call, result.contents[0].text)
+            await check_japanimation(call, client)
             assert (await client.call_tool("astrally_context", {"cursor": "invalid"})).isError
 
             from astrally.procedural.compiler import build

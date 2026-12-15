@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
+REFERENCES = Path(".agents/skills/japanimation-workflow/references")
 FIELDS = {
     "scenes": ("検索", "作画", "撮影", "再検査", "技法"),
     "techniques": ("検索", "使う時", "手順", "検査と修正", "出典"),
@@ -190,19 +191,30 @@ def plan_template(folder: Path, ids: list[str]) -> str:
     return "\n\n".join(forms)
 
 
+def lookup(
+    folder: Path,
+    *,
+    ids: list[str] | None = None,
+    query: str | None = None,
+    source: str | None = None,
+) -> tuple[dict[str, Catalog], str]:
+    """Resolve one catalog request and include a worksheet only for plans."""
+    if sum(value is not None for value in (ids, query, source)) > 1:
+        raise ValueError("Choose only one of plan, search or source")
+    if source is not None:
+        return from_source(folder, source), ""
+    if ids is not None:
+        return plan(folder, ids), plan_template(folder, ids)
+    return search(folder, query), ""
+
+
 def show(args: argparse.Namespace) -> int:
     from astrally.docs.production import production_root
 
     try:
-        folder = production_root() / ".agents/skills/japanimation-workflow/references"
-        form = ""
-        if args.source is not None:
-            cards = from_source(folder, args.source)
-        elif args.plan:
-            cards = plan(folder, args.plan)
-            form = plan_template(folder, args.plan)
-        else:
-            cards = search(folder, args.search)
+        cards, form = lookup(
+            production_root() / REFERENCES, ids=args.plan, query=args.search, source=args.source
+        )
         if args.json:
             payload: dict[str, object] = dict(cards)
             if form:

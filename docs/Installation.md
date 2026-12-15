@@ -131,7 +131,9 @@ To use a checkout alongside a packaged release, launch Codex from the project
 with `/path/to/astrally/.venv/bin/astrally`. Other MCP clients can start that
 same executable with `mcp --root /absolute/project/path` over stdio. Restart
 the server after updating the checkout. Call `astrally_plan` with `{}` to
-check the workflow catalog. Clients without resource support can use
+check the workflow catalog. For the eight-view anime character worksheet
+and modeling steps, call `astrally_japanimation` with
+`{"plan":["character-modeling"]}`. Clients without resource support can use
 `astrally_context` to read the complete briefing in pages.
 
 ## Blender scenes and avatars

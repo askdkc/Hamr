@@ -38,6 +38,9 @@ methods with reusable assets, guides, regression cases or benchmarks.
 For an anime character or 設定指示書, start with
 `astrally docs japanimation --plan character-modeling` and the
 [seven steps and video observations](references/character-modeling.md).
+With [Astrally MCP](../astra-workflows/references/mcp.md), call
+`astrally_japanimation` with `{"plan":["character-modeling"]}` for the worksheet
+and `astrally_guide` with `{"name":"character-modeling"}` for the detailed guide.
 Inventory the cast and prepare a separate illustrated sheet for each character
 before production modeling. Apply the [master and sheet reviews](../astrally-image-board/SKILL.md#character-art-quality-gate).
 Use one approved design assembly to project eight head-to-toe views in 45°
