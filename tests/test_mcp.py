@@ -190,6 +190,10 @@ async def check_atlas(call, client, root):
     saved = json.loads(await call(tool, out=destination, **request))
     assert saved["report"] == "reviews/atlas/report.json"
     assert saved["cloud"] == "reviews/atlas/world.ply"
+    assert saved["projection"] == "reviews/atlas/projection"
+    assert saved["surface_depth_frames"] == 0
+    assert saved["totals"]["sky_pixels"] == 0
+    assert saved["totals"]["transparent_pixels"] == 16
     assert saved["cloud_sha256"] == sha256(root / saved["cloud"])
     assert saved["totals"] == summary["totals"]
     for path in cli.out.rglob("*"):

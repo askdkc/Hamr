@@ -32,6 +32,7 @@ class View:
     near: float
     far: float
     depth: np.ndarray
+    sky: np.ndarray | None = None
 
     def unproject(self) -> np.ndarray:
         y, x = np.nonzero(self.depth)
@@ -83,6 +84,7 @@ def _read_view(root: Path, plate: Plate, size: list[int], step: int) -> View:
     far = min(camera.clip_end, 1e10)
     if camera.clip_start >= far:
         raise ValueError(f"Invalid camera clip range at frame {plate.frame}")
+    sky = depth == 1e10
     depth[(depth < camera.clip_start) | (depth >= far)] = 0
     matrix[:2] /= step
     shift = 0.5 - 0.5 / step
@@ -90,7 +92,7 @@ def _read_view(root: Path, plate: Plate, size: list[int], step: int) -> View:
         matrix[:2] += shift * matrix[2]
     else:
         matrix[:2, 3] += shift
-    return View(plate.frame, matrix, camera.perspective, camera.clip_start, far, depth)
+    return View(plate.frame, matrix, camera.perspective, camera.clip_start, far, depth, sky)
 
 
 def _matches(predicted: np.ndarray, observed: np.ndarray) -> np.ndarray:
@@ -128,11 +130,68 @@ def select(matrix: np.ndarray, limit: int) -> list[int]:
     return selected
 
 
+def _edge_colors(rgb: np.ndarray, depth: np.ndarray, sky: np.ndarray) -> np.ndarray:
+    """Separate antialiased silhouette colors before rotating the environment.
+
+    A pixel's single depth sample need not represent all the color samples.
+    Use interior donors on both sides. Correct only mixtures along the local
+    foreground-to-sky color axis, leaving unrelated highlights intact.
+    """
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(sky, 1, mode="edge"), (3, 3))
+    interior = windows.all(axis=(-1, -2))
+    edge = windows.any(axis=(-1, -2)) & ~interior
+    y, x = np.nonzero(edge)
+    if not len(x):
+        return rgb
+    samples = rgb[y, x].astype(float)
+    sums = np.zeros((2, len(x), 3))
+    count = np.zeros((2, len(x), 1))
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            p = (y + dy).clip(0, depth.shape[0] - 1), (x + dx).clip(0, depth.shape[1] - 1)
+            same = (~edge[p]) & (depth[p] > 0) & _matches(depth[p], depth[y, x])
+            valid = np.stack((same, interior[p]))[:, :, None]
+            sums += valid * rgb[p]
+            count += valid
+    foreground, background = sums / np.maximum(count, 1)
+    axis = background - foreground
+    fraction = ((samples - foreground) * axis).sum(axis=1) / np.maximum((axis**2).sum(axis=1), 1)
+    spill = axis * fraction[:, None]
+    residual = np.linalg.norm(foreground + spill - samples, axis=1)
+    mixed = (fraction > 0) & (fraction < 1) & (residual < 25) & (count.min(axis=0)[:, 0] > 0)
+    # Leave most of the pixel filter intact for thin elements.
+    samples[mixed] -= 0.20 * spill[mixed]
+    clear = sky[y, x] & (count[1, :, 0] > 0)
+    samples[clear] = background[clear]
+    result = rgb.copy()
+    result[y, x] = np.rint(samples).clip(0, 255)
+    return result
+
+
 @dataclass
 class Cloud:
     frame: int
     points: np.ndarray
     colors: np.ndarray
+    center: np.ndarray | None = None
+    directions: np.ndarray | None = None
+    sky_colors: np.ndarray | None = None
+    filtered: np.ndarray | None = None
+
+    @classmethod
+    def from_view(cls, source: View, rgb: np.ndarray) -> Cloud:
+        """Retain sky samples as directions, separate from the metric point cloud."""
+        cloud = cls(source.frame, source.unproject(), rgb[source.depth > 0])
+        if source.perspective:
+            inverse = np.linalg.inv(source.projection[:, :3])
+            cloud.center = -inverse @ source.projection[:, 3]
+            if source.sky is not None and source.sky.any():
+                y, x = np.nonzero(source.sky)
+                cloud.directions = np.column_stack((x + 0.5, y + 0.5, np.ones(len(x)))) @ inverse.T
+                filtered = _edge_colors(rgb, source.depth, source.sky)
+                cloud.sky_colors = filtered[source.sky]
+                cloud.filtered = filtered[source.depth > 0]
+        return cloud
 
 
 def _color(root: Path, plate: Plate, size: list[int], step: int) -> np.ndarray:
@@ -159,27 +218,163 @@ def _write_cloud(path: Path, clouds: list[Cloud], count: int) -> None:
             rows.tofile(stream)
 
 
+def _splat(
+    target: View, points: np.ndarray, colors: np.ndarray, *, sky: bool = False
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rasterize one layer. A ray at infinity rotates but never translates."""
+    matrix = target.projection
+    xyz = points @ matrix[:, :3].T
+    if not sky:
+        xyz += matrix[:, 3]
+    x, y, z = xyz.T
+    valid = (z > 0) if sky else (z >= target.near) & (z < target.far)
+    if target.perspective:
+        np.divide(x, z, out=x, where=valid)
+        np.divide(y, z, out=y, where=valid)
+    h, w = target.depth.shape
+    size = h * w
+    keep = valid & (x >= 0) & (x < w) & (y >= 0) & (y < h)
+    inv = 1.0 / z[keep]
+    rgb = colors[keep]
+    # Each sample contributes a tent centred at its exact subpixel location.
+    x, y = x[keep] - 0.5, y[keep] - 0.5
+    left, top = np.floor(x).astype(int), np.floor(y).astype(int)
+    x -= left
+    y -= top
+    inv_z = np.zeros(size)
+    strength = np.zeros(size)
+    taps = []
+    weights = np.zeros(size)
+    total = np.zeros((3, size))
+    for dx, wx in ((0, 1 - x), (1, x)):
+        for dy, wy in ((0, 1 - y), (1, y)):
+            weight = wx * wy
+            good = (
+                (weight > 1e-7)
+                & (left + dx >= 0)
+                & (left + dx < w)
+                & (top + dy >= 0)
+                & (top + dy < h)
+            )
+            dst = (top[good] + dy) * w + left[good] + dx
+            a = weight[good]
+            taps.append((dst, a, np.flatnonzero(good)))
+            if not sky:
+                np.maximum.at(strength, dst, a)
+    if not sky:
+        # Nearer surfaces win similarly strong footprints. Smaller contributions
+        # retain partial visibility at their edges.
+        for dst, a, src in taps:
+            central = a >= strength[dst] * 0.85
+            np.maximum.at(inv_z, dst[central], inv[src[central]])
+    for dst, a, src in taps:
+        if not sky:
+            behind = inv[src] < inv_z[dst] * (1 - DEPTH_TOLERANCE)
+            a[behind] *= 1 - strength[dst[behind]]
+        weights += np.bincount(dst, a, minlength=size)
+        for channel in range(3):
+            total[channel] += np.bincount(dst, a * rgb[src, channel], minlength=size)
+    np.divide(total, weights, out=total, where=weights > 0)
+    return inv_z, np.minimum(weights, 1), total.T
+
+
+def _consensus(layers: np.ndarray, votes: np.ndarray, weight: np.ndarray) -> np.ndarray:
+    """Pick an observed depth, favouring the front layer on an exact tie."""
+    z = np.full(weight.size, np.inf)
+    # Bound sorting scratch space even for 128 source cameras.
+    for start in range(0, weight.size, 16384):
+        block = slice(start, start + 16384)
+        order = np.argsort(-layers[:, block], axis=0)
+        cumulative = np.cumsum(np.take_along_axis(votes[:, block], order, axis=0), axis=0)
+        col = np.arange(order.shape[1])
+        winner = order[(cumulative >= weight[block] * 0.5).argmax(axis=0), col]
+        inv = layers[winner, start + col]
+        np.divide(1.0, inv, out=z[block], where=inv > 0)
+    return z
+
+
 def preview(target: View, clouds: list[Cloud]) -> tuple[np.ndarray, np.ndarray]:
-    """Forward project other views only. Never use target colors or depths for visibility."""
-    zbuffer = np.full(target.depth.size, np.inf)
-    rgba = np.zeros((target.depth.size, 4), dtype=np.uint8)
-    sources = [cloud for cloud in clouds if cloud.frame != target.frame]
-    for cloud in sources:
-        _, dst, z = target.project(cloud.points)
-        np.minimum.at(zbuffer, dst, z)
-    # Reduce sampling noise on the front surface without blending across occlusions.
-    total = np.zeros((target.depth.size, 3))
-    count = np.zeros(target.depth.size, dtype=int)
-    for cloud in sources:
-        src, dst, z = target.project(cloud.points)
-        visible = z <= zbuffer[dst] * 1.005
-        np.add.at(total, dst[visible], cloud.colors[src[visible]])
-        np.add.at(count, dst[visible], 1)
-    seen = count > 0
-    rgba[seen, :3] = np.rint(total[seen] / count[seen, None])
-    rgba[seen, 3] = 255
+    """Use only camera calibration and image dimensions from the target."""
+    sources = [c for c in clouds if c.frame != target.frame]
     shape = target.depth.shape
-    return rgba.reshape(*shape, 4), zbuffer.reshape(shape)
+    size = target.depth.size
+    rgba = np.zeros((size, 4), dtype=np.uint8)
+    if not sources:
+        return rgba.reshape(*shape, 4), np.full(shape, np.inf)
+    distances = np.ones(len(sources))
+    if target.perspective and all(c.center is not None for c in sources):
+        origin = np.linalg.solve(target.projection[:, :3], -target.projection[:, 3])
+        distances = np.linalg.norm(np.array([c.center for c in sources]) - origin, axis=1)
+    # Prefer nearby cameras, but avoid a singular weight when the camera passes a source.
+    scale = max(float(np.median(distances)) * 0.35, 1e-8)
+    priority = 1 / (1 + (distances / scale) ** 2) ** 1.5
+    # Approach a leave-one-out frame gradually instead of removing a dominant
+    # source abruptly for one exposure.
+    priority *= [min(1, abs(c.frame - target.frame) / 3) for c in sources]
+    layers = np.empty((len(sources), size), dtype=np.float32)
+    votes = np.empty_like(layers)
+    color = np.zeros((size, 3))
+    color_weight = np.zeros(size)
+    background = np.zeros_like(color)
+    sky_weight = np.zeros(size)
+    for j, cloud in enumerate(sources):
+        samples = cloud.colors if cloud.filtered is None else cloud.filtered
+        depth, support, rgb = _splat(target, cloud.points, samples)
+        layers[j] = depth
+        votes[j] = priority[j] * support
+        # Partially covered footprints carry less reliable color at occlusions.
+        confidence = votes[j] * support
+        color_weight += confidence
+        color += confidence[:, None] * rgb
+        if target.perspective and cloud.directions is not None and cloud.sky_colors is not None:
+            _, alpha, sky_rgb = _splat(target, cloud.directions, cloud.sky_colors, sky=True)
+            alpha *= priority[j]
+            background += alpha[:, None] * sky_rgb
+            sky_weight += alpha
+    weight = votes.sum(axis=0)
+    seen = weight > 0
+    np.divide(color, color_weight[:, None], where=seen[:, None], out=color)
+    np.divide(background, sky_weight[:, None], where=(sky_weight > 0)[:, None], out=background)
+    # Sky has no finite depth. At a silhouette use fractional foreground
+    # coverage to composite it and reject weak foreground outliers.
+    support = np.divide(
+        weight, weight + sky_weight, out=np.zeros_like(weight), where=(weight + sky_weight) > 0
+    )
+    # Foreground at half coverage or higher lies in front of the environment.
+    t = np.minimum(support * 2, 1)
+    alpha = (t * t * (3 - 2 * t))[:, None]
+    rgba[:, :3] = np.rint(color * alpha + background * (1 - alpha)).clip(0, 255)
+    rgba[seen | (sky_weight > 0), 3] = 255
+    z = _consensus(layers, votes, weight)
+    z[support < 0.25] = np.inf
+    return rgba.reshape(*shape, 4), z.reshape(shape)
+
+
+def _presentation(rgba: np.ndarray) -> np.ndarray:
+    """Extend nearby colors for display. Never change depth or raw evidence."""
+    if not rgba[:, :, 3].any():
+        return rgba
+    filled = rgba.copy()
+    # Grow in all eight directions so border corners and diagonal edges do not
+    # turn into long horizontal/vertical streaks. Stop at 1/32 of the long edge.
+    h, w = rgba.shape[:2]
+    for _ in range(max(h, w) // 32):
+        y, x = np.nonzero(filled[:, :, 3] == 0)
+        if not len(x):
+            break
+        total = np.zeros((len(x), 3))
+        count = np.zeros(len(x))
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == dy == 0:
+                    continue
+                q = filled[(y + dy).clip(0, h - 1), (x + dx).clip(0, w - 1)]
+                total += q[:, :3] * (q[:, 3:] > 0)
+                count += q[:, 3] > 0
+        ok = count > 0
+        filled[y[ok], x[ok], :3] = np.rint(total[ok] / count[ok, None])
+        filled[y[ok], x[ok], 3] = 255
+    return filled
 
 
 def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud]) -> Data:
@@ -191,6 +386,7 @@ def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud])
     conflict = valid & seen & ~match
     extra = seen & ~valid
     delta = np.abs(rgb.astype(np.int16) - rgba[:, :, :3]).max(axis=2)
+    display = _presentation(rgba)
     row: Data = dict(
         frame=view.frame,
         observed=int(valid.sum()),
@@ -198,6 +394,9 @@ def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud])
         missing=int(missing.sum()),
         depth_conflict=int(conflict.sum()),
         extra=int(extra.sum()),
+        sky_pixels=int(((~seen) & (rgba[:, :, 3] > 0)).sum()),
+        extended_pixels=int((display[:, :, 3] != rgba[:, :, 3]).sum()),
+        transparent_pixels=int((display[:, :, 3] == 0).sum()),
         coverage=float(match.sum() / valid.sum())
         if valid.any() and any(cloud.frame != view.frame for cloud in clouds)
         else None,
@@ -210,9 +409,11 @@ def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud])
         issues[conflict] = [255, 128, 0]
         issues[extra] = [0, 192, 255]
         name = f"frame-{view.frame:06d}.png"
-        Image.fromarray(rgba).save(work / "preview" / name)
+        Image.fromarray(rgba).save(work / "projection" / name)
+        Image.fromarray(display).save(work / "preview" / name)
         Image.fromarray(issues).save(work / "difference" / name)
         row["preview_sha256"] = sha256(work / "preview" / name)
+        row["projection_sha256"] = sha256(work / "projection" / name)
         row["difference_sha256"] = sha256(work / "difference" / name)
     return row
 
@@ -226,6 +427,7 @@ def _review_directory(out: Path | None) -> Iterator[Path | None]:
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as temp:
         work = Path(temp)
+        (work / "projection").mkdir()
         (work / "preview").mkdir()
         (work / "difference").mkdir()
         yield work
@@ -265,7 +467,7 @@ def reconstruct(root: Path, views: int, holdout: list[int], out: Path | None = N
     for i in selected:
         source = _read_view(root, frames[i], layout.size, step)
         rgb = _color(root, frames[i], layout.size, step)
-        clouds.append(Cloud(i, source.unproject(), rgb[source.depth > 0]))
+        clouds.append(Cloud.from_view(source, rgb))
 
     count = sum(len(cloud.points) for cloud in clouds)
     with _review_directory(out) as work:
@@ -284,6 +486,11 @@ def reconstruct(root: Path, views: int, holdout: list[int], out: Path | None = N
             fps=layout.fps,
             size=layout.size,
             selection_stride=stride,
+            surface_depth_frames=sum(
+                1
+                for p in layout.frames
+                if p.calibration and p.calibration.depth_source == "surface"
+            ),
             candidates=candidates,
             covisibility=matrix.tolist(),
             selected=selected,

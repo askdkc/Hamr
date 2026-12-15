@@ -52,6 +52,47 @@ def save_depth(master, path, layer):
         image.close()
 
 
+def _volume_only(obj):
+    """Exclude only pure media. A glass surface must still write depth."""
+    if obj.type == "VOLUME":
+        return True
+    if obj.type != "MESH" or not obj.material_slots:
+        return False
+    for slot in obj.material_slots:
+        material = slot.material
+        if not material or not material.node_tree:
+            return False
+        output = material.node_tree.get_output_node("CYCLES")
+        if (
+            not output
+            or output.inputs["Surface"].is_linked
+            or not output.inputs["Volume"].is_linked
+        ):
+            return False
+    return True
+
+
+def _surface_depth(scene, layer, volumes, path):
+    """Cycles can report a volume event as a miss. Keep the beauty EXR intact."""
+    cycles = scene.cycles
+    settings = cycles.samples, cycles.use_denoising, scene.render.filepath
+    try:
+        for obj in volumes:
+            obj.hide_render = True
+        cycles.samples = 1
+        cycles.use_denoising = False
+        with TemporaryDirectory(dir=path.parent) as tmp:
+            master = Path(tmp) / "surface.exr"
+            scene.render.filepath = str(master)
+            if bpy.ops.render.render(write_still=True) != {"FINISHED"}:
+                raise RuntimeError("Cycles failed to capture surface depth")
+            return save_depth(master, path, layer)
+    finally:
+        cycles.samples, cycles.use_denoising, scene.render.filepath = settings
+        for obj in volumes:
+            obj.hide_render = False
+
+
 def calibration(scene, camera, w, h):
     """World to top-down pixel coordinates and Cycles axial Z, in scene units."""
     corners = np.asarray(camera.data.view_frame(scene=scene))
@@ -158,17 +199,26 @@ def export(scene, proxies, folder, *, evaluate=None, completed=(), on_plate=None
         render.filepath = str(master)
         if bpy.ops.render.render(write_still=True) != {"FINISHED"}:
             raise RuntimeError(f"Cycles failed to render frame {frame}")
+        volumes = [o for o in scene.objects if not o.hide_render and _volume_only(o)]
         settings.media_type = "IMAGE"
         settings.file_format = "PNG"
         settings.color_mode = "RGB"
         settings.color_depth = "8"
         bpy.data.images["Render Result"].save_render(str(plate), scene=scene)
-        w, h = save_depth(master, depth, layer)
+        if volumes:
+            settings.media_type = "MULTI_LAYER_IMAGE"
+            settings.color_depth = "32"
+            w, h = _surface_depth(scene, layer, volumes, depth)
+        else:
+            w, h = save_depth(master, depth, layer)
+        registration = calibration(scene, camera, w, h)
+        if volumes:
+            registration["depth_source"] = "surface"
         rows.append(
             {
                 "frame": frame,
                 "camera": camera.name,
-                "calibration": calibration(scene, camera, w, h),
+                "calibration": registration,
                 **ink_light(scene, camera),
                 "beauty": digest(plate),
                 "depth": digest(depth),

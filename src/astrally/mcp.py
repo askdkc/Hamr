@@ -275,6 +275,7 @@ def atlas_summary(root: Path, layout: str, views: int, holdout: list[int], out: 
             "selected",
             "holdout",
             "points",
+            "surface_depth_frames",
             "visual_review",
         )
     }
@@ -285,7 +286,16 @@ def atlas_summary(root: Path, layout: str, views: int, holdout: list[int], out: 
         held_out_frames=[row for row in rows if row["frame"] in reserved],
         totals={
             key: sum(row[key] for row in rows)
-            for key in ("observed", "consistent", "missing", "depth_conflict", "extra")
+            for key in (
+                "observed",
+                "consistent",
+                "missing",
+                "depth_conflict",
+                "extra",
+                "sky_pixels",
+                "extended_pixels",
+                "transparent_pixels",
+            )
         },
         art_approved=False,
     )
@@ -296,6 +306,7 @@ def atlas_summary(root: Path, layout: str, views: int, holdout: list[int], out: 
             cloud=str(folder / "world.ply"),
             cloud_sha256=report["cloud_sha256"],
             preview=str(folder / "preview"),
+            projection=str(folder / "projection"),
             difference=str(folder / "difference"),
         )
     return result

@@ -92,6 +92,12 @@ coverage and the number of unmeasured frames. Check extra points separately.
 calibration. Re-export legacy plates for this check. Each projection maps a
 world point to top-down pixel coordinates and camera-axis depth in scene units.
 Divide the first two components by depth only for perspective cameras.
+For fog, re-export any plates whose depth pass contains holes on opaque surfaces.
+With volume-only mesh objects or volume objects the exporter keeps the foggy
+beauty PNG and multilayer EXR, then hides those objects for a single-sample
+surface pass at the same camera pose. The NPY used for reconstruction comes
+from that pass. Look for `calibration.depth_source` set to `surface`. This
+does not separate volumes in the world shader or mixed surface/volume materials.
 The command checks the recorded PNG and NPY hashes. Use `check-take` to verify
 the procedural scene, camera, EXR and movie independently.
 
@@ -112,10 +118,19 @@ sample grids up to 96 and 640 pixels on the long edge respectively.
 - Import `world.ply` as a colored point cloud in the source coordinate system.
   Each vertex retains its source frame. Use it to inspect surfaces alongside
   the editable scene. Sky and clipped depths contribute no points.
-- Compare `preview/` to the rendered plates. Each camera excludes its own points.
-  A depth buffer keeps the front surface and averages colors within 0.5% of
-  its depth. Unsupported pixels stay transparent. A sole source has no
-  independent preview of itself.
+- Compare `projection/` to the rendered plates. Each camera excludes its own
+  points and sky rays. Subpixel footprints preserve fractional movement.
+  Nearby views carry more weight and a source fades down as the camera
+  approaches its own excluded frame. A weighted median selects an observed
+  depth. Color filtering at silhouettes reduces sky spill. Perspective sky
+  samples at the Cycles no-hit value rotate with the camera without translating.
+  They contribute no vertices or depth matches. The projection keeps
+  unsupported pixels transparent. A sole source has no independent view of itself.
+- Use `preview/` for playback. It extends neighboring colors up to 1/32 of
+  the long edge into unsupported areas. This can soften an exposed edge.
+  The report counts `sky_pixels`, `extended_pixels` and remaining
+  `transparent_pixels`. Neither extension nor sky supplies missing geometry.
+  The raw projection drives all depth tests and RGB error measurements.
 - In `difference/`, magenta marks missing samples, orange marks depth conflicts,
   and cyan marks points where the target has no surface. Gray shows the largest
   absolute RGB channel error on matching surfaces. Check edges, sampling,

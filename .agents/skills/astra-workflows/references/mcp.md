@@ -97,8 +97,11 @@ Keep the briefing and working notes out of blind review.
 
    To keep the reconstruction, include `"out":"build/review-01"` in the same
    call. The destination must be a new directory. Both paths must be relative
-   to the project root and free of symlinks. Inspect `world.ply`, `preview/`,
-   `difference/` and `report.json` using the returned paths. A successful
+   to the project root and free of symlinks. Inspect `world.ply`, `projection/`,
+   `preview/`, `difference/` and `report.json` using the returned paths.
+   Compare the raw projection with the preview's color extension. Read
+   `surface_depth_frames` for separate fog-free depth captures and `totals`
+   for sky, extended and transparent pixel counts. A successful
    reconstruction leaves visual review pending.
 
 Only the workflow lookup caches briefs, up to 64 in memory. Changes to the

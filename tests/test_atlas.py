@@ -92,6 +92,7 @@ def test_reconstruction_does_not_see_holdout(tmp_path, perspective):
     assert changed["cloud_sha256"] == report["cloud_sha256"]
     row = changed["frames"][1]
     assert row["preview_sha256"] == middle["preview_sha256"]
+    assert row["projection_sha256"] == middle["projection_sha256"]
     assert row["extra"] == row["depth_conflict"] == 4
     assert row["mean_max_rgb_error"] > 200
     issues = np.array(Image.open(args.out / "difference" / path.name))
@@ -120,6 +121,67 @@ def test_nearer_surface_wins_and_sky_stays_transparent():
     rgba, z = atlas.preview(view, [atlas.Cloud(4, points, colors)])
     assert rgba.tolist() == [[[0, 255, 0, 255], [0, 0, 0, 0]]]
     assert z[0, 0] == 1 and np.isinf(z[0, 1])
+
+
+def test_sky_is_directional_and_never_a_surface_or_a_self_sample():
+    matrix = np.eye(3, 4)
+    depth = np.array([[2.0, 0, 0, 0]])
+    source = atlas.View(1, matrix, True, 0.1, 20, depth, depth == 0)
+    rgb = np.array([[[10, 5, 7], [90, 90, 90], [90, 90, 90], [90, 90, 90]]], np.uint8)
+    cloud = atlas.Cloud.from_view(source, rgb)
+    assert cloud.points.shape == (1, 3)
+    assert not atlas.preview(source, [cloud])[0].any()
+    camera = matrix.copy()
+    camera[0, 3] = 2
+    target = atlas.View(2, camera, True, 0.1, 20, depth)
+    rgba, z = atlas.preview(target, [cloud])
+    assert rgba[0, 1, :3].tolist() == [10, 5, 7]
+    assert z[0, 1] == 2
+    assert rgba[0, 3].tolist() == [90, 90, 90, 255] and np.isinf(z[0, 3])
+    camera[0, 2] = -1  # Principal point shift moves both sky and foreground.
+    rgba, z = atlas.preview(target, [cloud])
+    assert z[0, 0] == 2 and not rgba[0, 3].any()
+
+
+def test_subpixel_translation_blends_neighbors_without_depth_averaging():
+    colors = np.array([[100, 20, 40], [0, 20, 40]], np.uint8)
+    points = np.array([[1, 1, 2], [3, 1, 2]])
+    cloud = atlas.Cloud(0, points, colors)
+    camera = np.eye(3, 4)
+    target = atlas.View(3, camera, True, 0.1, 10, np.zeros((1, 3)))
+    for shift in (0.25, 0.49, 0.51, 0.75):
+        camera[0, 3] = 2 * shift
+        rgba, z = atlas.preview(target, [cloud])
+        assert rgba[0, 1, 0] == round(100 * shift) and z[0, 1] == 2
+
+
+def test_color_extension_does_not_count_as_a_depth_match(tmp_path):
+    for name in ("projection", "preview", "difference"):
+        (tmp_path / name).mkdir()
+    target = atlas.View(2, np.eye(3, 4), True, 0.1, 20, np.ones((1, 80)))
+    cloud = atlas.Cloud(1, np.array([[0.5, 0.5, 1]]), np.array([[20, 40, 80]]))
+    result = atlas._review(tmp_path, target, np.zeros((1, 80, 3), np.uint8), [cloud])
+    assert result["consistent"] == 1 and result["missing"] == 79
+    assert result["extended_pixels"] == 2 and result["transparent_pixels"] == 77
+    assert result["preview_sha256"] != result["projection_sha256"]
+    raw = np.array(Image.open(tmp_path / "projection/frame-000002.png"))
+    assert raw[0, 1, 3] == 0
+    diff = np.array(Image.open(tmp_path / "difference/frame-000002.png"))
+    assert diff[0, 1].tolist() == [255, 0, 255]
+
+
+def test_clean_edge_preserves_unrelated_colors_and_original_points():
+    depth = np.zeros((7, 10))
+    depth[:, :5] = 3
+    source = atlas.View(0, np.eye(3, 4), True, 0.1, 20, depth, depth == 0)
+    rgb = np.full((7, 10, 3), 200, dtype=np.uint8)
+    rgb[:, :4] = 20
+    rgb[:, 4] = 120
+    rgb[3, 4] = (255, 0, 0)
+    cloud = atlas.Cloud.from_view(source, rgb)
+    assert cloud.colors[4].tolist() == [120] * 3
+    assert np.all((cloud.filtered[4] < 120) & (cloud.filtered[4] > 20))
+    assert cloud.filtered[19].tolist() == [255, 0, 0]
 
 
 @pytest.mark.parametrize("perspective", [True, False])
@@ -206,5 +268,11 @@ def test_background_capture_without_character(tmp_path):
         cli.command(parser.parse_args([*params, "--hybrid"]))
     cli.command(parser.parse_args([*params, "--plates"]))
     assert verify(root, out)["plates"] == 3
+    layout = Layout.model_validate(read_json(out / "layout.json"))
+    assert all(p.calibration.depth_source == "surface" for p in layout.frames)
+    # The static plane must not pick up stochastic fog holes.
+    for i in range(3):
+        z = np.load(out / f"frame-{i:06d}.npy")
+        assert (z[-1, 36:60] < 1e9).all()
     args = argparse.Namespace(layout=out, out=tmp_path / "atlas", views=2, holdout=[1])
     assert atlas.command(args)["points"] > 0

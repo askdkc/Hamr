@@ -52,6 +52,7 @@ class Projection(Record):
 
 
 class Calibration(Record):
+    depth_source: Literal["combined", "surface"] = "combined"
     perspective: bool
     projection: list[Annotated[list[FiniteFloat], Field(min_length=4, max_length=4)]] = Field(
         min_length=3, max_length=3
