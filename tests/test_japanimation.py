@@ -62,6 +62,24 @@ def test_character_plan_hands_off_ideals_and_cg_separately() -> None:
     assert "3DCG" in sheet["scenes"]["wide"]["作画"]
 
 
+def test_new_cut_separates_direction_evidence_and_pending_acceptance() -> None:
+    response = cli("--plan", "world-first")
+    assert response.returncode == 0, response.stderr
+    template = json.loads(response.stdout)["template"]
+    fields = dict(
+        line[2:].split("　", 1)
+        for line in template.splitlines()
+        if line.startswith("- ") and "　" in line
+    )
+    assert "監督のGO" in fields["制作開始の判断"]
+    assert "fps" in fields["納品条件"]
+    assert "再現手順" in fields["技術比較"]
+    assert "ピークメモリ" in fields["実測と採否"]
+    assert {"技術検証", "独立レビュー", "Astraの判断と残る課題", "共通化"} <= fields.keys()
+    assert fields["監督の最終承認"].startswith("未承認")
+    assert "記入例" not in template
+
+
 def test_technique_without_scene_is_selective() -> None:
     result = plan(FOLDER, ["hands"])
     assert result["scenes"] == {}

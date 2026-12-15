@@ -10,13 +10,37 @@ Use the existing [production instructions](../../../AGENTS.md), [direction](../.
 and [cinematic review](../astrally-cinematic-review/SKILL.md). Keep exceptions scoped to the
 authorized production. Keep the production credo internal.
 
+## Director and Astra
+
+Record the human director's audience, theme, intended emotion, story decisions,
+world constraints, look, character appeal, professional references, quality,
+resolution, fps and permitted trade-offs in the [cut sheet](references/cut.md).
+Carry decisions forward. Ask for direction if a choice changes those terms.
+Only the human director can give final artistic approval for a specific revision.
+Keep board GO, independent reviews and final acceptance distinct.
+
+Astra handles execution and technical choices. Before inventing a method,
+check professional production sources and existing assets. Compare alternatives
+on the same frames against approved art. Inspect playback, measure time and peak
+memory, and test an edit after reopening. Report costs, limitations and evidence.
+Trace defect notes to causes. Preserve the best take and apply the three-miss
+rule in AGENTS.md when repairs fail. Keep rig animation, physical simulation,
+artistic deformation and rendering separately editable in the same world.
+
+Use multiple independent review subagents when available. Keep the existing
+character roles, one blind still reviewer per round and a separate playback
+review. Give reviewers the actual media. Keep working notes out of blind review.
+Test engine fixes on copies before adopting them in a cut. Save validated
+methods with reusable assets, guides, regression cases or benchmarks.
+
 ## World-first Animation Production
 
 Simulate the world before drawing it. Animate the causes, not just the pixels.
 Physics establishes consistency. Art direction establishes beauty.
 
-For a new shot, establish intent and approve design artwork first. Then build the
-physical scene and evaluate the acting before drawing the shot keys. Start with
+For a new shot, establish intent and obtain the human director's GO on the
+complete locked board, including the shot art. Then build the physical scene
+and evaluate the acting before drawing the shot keys. Start with
 `astrally docs japanimation --plan world-first` and the
 [world pass](../../../docs/JAPANIMATION-WORKFLOW.md#world-first-animation-production).
 Run `astrally direct world world.json NEW_TAKE --guides` for the supported single-shot
@@ -51,7 +75,8 @@ character in-betweens.
 
 For native performance, keep original acting, music, dialogue and subtitle timing.
 Use 1/4 speed only for a directed slow-motion beat. Prefer 60 fps, or 120 fps for
-a high-rate take. Use the [native workflow](../../../docs/JAPANIMATION-WORKFLOW.md#native-performance)
+a high-rate take. These are trial rates. Preserve the director's delivery fps.
+Use the [native workflow](../../../docs/JAPANIMATION-WORKFLOW.md#native-performance)
 to extract editable parts with `direct parts`, approve hidden surfaces separately,
 then bind to `direct world --native` and `direct motion --native --world STAGE --temporal`.
 Compare the same duration at 24 fps, RIFE 60, native 60 and native 120. Check
@@ -64,7 +89,9 @@ Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
 2. Plan camera bounds and verify native detail with [check_canvas.py](scripts/check_canvas.py).
    Require at least 3840×2160 original art for 1080p and 7680×4320 for UHD 4K.
    Increase coverage for larger moves. Reject enlarged roughs and small atlas cells as masters.
-3. Use 24 fps or higher. Draw on ones by default. For directed hybrid timing use
+3. Use 24 fps or higher for the drawing timeline. Preserve the separate delivery
+   clock. If a tool cannot meet it, find a compatible route or report the gap.
+   Draw on ones by default. For directed hybrid timing use
    `--on 2` or `--on 3` per character. For changes within a move, plan `cadence` and pass
    [`--timing timing.json`](references/rife.md#混合打ち) per character. Verify every exposure
    against the sheet, including any inserted ideal. Keep camera and world on ones. Preserve the exposure sheet,
@@ -86,7 +113,8 @@ Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
    its hash, approver and protected features in `KEYS/character.json`. Require one such
    endpoint for every AI pair. Stop if missing. Run
    `astrally direct inbetween KEYS NEW_TAKE --character ID --edit cut.json` before exposure.
-   For an original cut use `--fps 24` and mark cuts and holds. Never send backgrounds or
+   For an original cut without a source video, set `--fps` to the input timing
+   sheet rate and mark cuts and holds. Never send backgrounds or
    composites to the interpolator. Compare every candidate with the ideal and adjacent
    keys. Redraw failures and rerun with corrected breakdowns before compositing.
    Inspect the generated frames separately and keep them out of the hand-drawn count.

@@ -9,6 +9,30 @@ asset, shot and revision. Inspect the actual result yourself. When one defect
 appears, check the whole model. Before declaring completion, show what you
 verified on the saved revision and resolve every open finding.
 
+## JAPANIMATION production autonomy and directorial control
+
+The human director sets the audience, theme, emotional intent, story beats,
+world rules, visual identity, character appeal and professional references.
+The director sets quality, resolution, frame rate and acceptable trade-offs.
+Keep these choices with the approved revision. Ask about unresolved artistic
+decisions or changes to those commitments. Continue independent work meanwhile.
+Only the human director can give final artistic approval for the exact cut.
+
+Astra owns creative execution within that direction, technical research,
+implementation, optimization and verification. Resolve routine technical
+choices through professional sources and matched trials. Treat a reported
+defect as an observable problem, respect explicit constraints and test the
+cause. Preserve the best baseline and change the approach when it fails.
+Use multiple independent reviewers where available across the existing
+review stages. Keep technical results, reviewer findings, Astra's judgment,
+the user's board GO and final acceptance separate.
+
+Follow the [JAPANIMATION workflow](docs/JAPANIMATION-WORKFLOW.md#監督とastraの分担).
+Preserve one editable world and stable asset identities across cuts.
+Develop general fixes separately from film revisions. Test upgrades on
+copies and preserve approved scenes and their dependencies. Carry validated
+techniques and reproducible checks back into Astrally after each production.
+
 ## Zero-based repair after three consecutive misses
 
 For code and production, fix the user's observable acceptance criteria before
@@ -84,8 +108,9 @@ If the host lacks the plugin, record that fact and continue the local workflow.
 
 ## Japanese frame-by-frame animation
 
-For new JAPANIMATION shots, approve design artwork first. Stage the action in
-a shared 3D world before drawing shot keys. Keep the scene, simulation and
+For new JAPANIMATION shots, obtain the human director's GO on the complete
+locked board before staging. Stage the action in a shared 3D world before
+drawing shot keys. Keep the scene, simulation and
 event clock as the physical reference. Project from the selected camera,
 preserve directed exaggeration and verify the contacts again in the composite.
 For Japanese-style frame-by-frame animation, animate characters only. Give the
