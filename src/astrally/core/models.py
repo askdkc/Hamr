@@ -8,9 +8,8 @@ The spec IS the character.
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Optional
 
 from astrally.core.groom import GroomSpec
 from astrally.core.portrait_spec import LEGACY, Portrait, parse_portrait
@@ -322,7 +321,10 @@ class CharacterSpec:
         for key, (spec_cls, default) in field_map.items():
             if key in data and isinstance(data[key], (dict, list)):
                 if isinstance(default, list):
-                    fields[key] = [spec_cls.from_dict(item) if isinstance(item, dict) else item for item in data[key]]
+                    fields[key] = [
+                        spec_cls.from_dict(item) if isinstance(item, dict) else item
+                        for item in data[key]
+                    ]
                 else:
                     fields[key] = spec_cls.from_dict(data[key])
             elif key in data:

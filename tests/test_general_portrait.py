@@ -110,7 +110,9 @@ def test_paths_topology_and_side_controls():
 @pytest.mark.blender
 def test_cli_image_recipe_is_not_a_fixed_avatar(tmp_path):
     launcher = (
-        [os.environ["ASTRALLY_CLI"]] if "ASTRALLY_CLI" in os.environ else [sys.executable, "-m", "astrally.cli"]
+        [os.environ["ASTRALLY_CLI"]]
+        if "ASTRALLY_CLI" in os.environ
+        else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("base", "bob", "jaw", "eye"):
         data = copy.deepcopy(REF)

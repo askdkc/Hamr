@@ -9,7 +9,6 @@ need a real Blender with ``@pytest.mark.blender``.
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -27,7 +26,6 @@ from astrally.blender_bridge.compat import (
     meets_version,
     verify_addon_compatibility,
 )
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # BlenderVersion dataclass

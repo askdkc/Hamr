@@ -6,40 +6,35 @@ plus the pipeline_integrate module's planning, validation, and result tracking.
 Blender-dependent tests are marked with @pytest.mark.blender.
 """
 
-import pytest
-from dataclasses import dataclass, field, asdict
-from unittest.mock import MagicMock, patch
 
-from astrally.core.pipeline_integrate import (
-    IntegrationResult,
-    STAGE_STUB_BONES,
-    STAGE_HAIR_MESH,
-    STAGE_CLOTHING_MESH,
-    STAGE_WEIGHT_PAINT,
-    STAGE_SPRING_BONES,
-    STAGE_FIRST_PERSON,
-    ALL_STAGES,
-    plan_stages,
-    estimate_stage_time,
-    validate_spec_completeness,
-    _get_attr,
-)
+import pytest
+
 from astrally.core.models import (
-    CharacterSpec,
     BodySpec,
-    HairSpec,
-    HairColorSpec,
+    CharacterSpec,
     ClothingSpec,
-    PhysicsSpec,
+    HairColorSpec,
     HairPhysicsSpec,
+    HairSpec,
+    PhysicsSpec,
+)
+from astrally.core.pipeline_integrate import (
+    ALL_STAGES,
+    STAGE_CLOTHING_MESH,
+    STAGE_FIRST_PERSON,
+    STAGE_HAIR_MESH,
+    STAGE_SPRING_BONES,
+    STAGE_STUB_BONES,
+    STAGE_WEIGHT_PAINT,
+    IntegrationResult,
+    estimate_stage_time,
+    plan_stages,
+    validate_spec_completeness,
 )
 from astrally.rigs.stub_bones import (
-    StubBoneResult,
     detect_missing_bones,
     get_stub_bone_map,
-    STUB_BONE_DEFS,
 )
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Test: build_avatar module imports correctly (pure-Python parts)
@@ -323,7 +318,9 @@ class TestValidateSpecCompleteness:
             "hair": {"style": "long_straight", "color": {"roots": "#222", "tips": "#F5E6B8"}},
         }
         warnings = validate_spec_completeness(spec)
-        style_warns = [w for w in warnings if "hair.style" in w.lower() or "hair style" in w.lower()]
+        style_warns = [
+            w for w in warnings if "hair.style" in w.lower() or "hair style" in w.lower()
+        ]
         assert len(style_warns) == 0
 
     def test_dict_spec_missing_hair_color(self):
@@ -466,27 +463,27 @@ class TestFirstPersonPure:
 
     def test_classify_mesh_for_fp_head(self):
         """Head-related meshes should be thirdPersonOnly."""
-        from astrally.export.first_person import classify_mesh_for_fp, FP_THIRD_PERSON_ONLY
+        from astrally.export.first_person import FP_THIRD_PERSON_ONLY, classify_mesh_for_fp
         assert classify_mesh_for_fp("Head") == FP_THIRD_PERSON_ONLY
         assert classify_mesh_for_fp("hair_long") == FP_THIRD_PERSON_ONLY
         assert classify_mesh_for_fp("Eye_L") == FP_THIRD_PERSON_ONLY
 
     def test_classify_mesh_for_fp_body(self):
         """Body-related meshes should be both."""
-        from astrally.export.first_person import classify_mesh_for_fp, FP_BOTH
+        from astrally.export.first_person import FP_BOTH, classify_mesh_for_fp
         assert classify_mesh_for_fp("Body") == FP_BOTH
         assert classify_mesh_for_fp("Hand_L") == FP_BOTH
         assert classify_mesh_for_fp("clothes_shirt") == FP_BOTH
 
     def test_classify_mesh_for_fp_first_person(self):
         """FP-specific meshes should be firstPersonOnly."""
-        from astrally.export.first_person import classify_mesh_for_fp, FP_FIRST_PERSON_ONLY
+        from astrally.export.first_person import FP_FIRST_PERSON_ONLY, classify_mesh_for_fp
         assert classify_mesh_for_fp("fp_body") == FP_FIRST_PERSON_ONLY
         assert classify_mesh_for_fp("first_person_body") == FP_FIRST_PERSON_ONLY
 
     def test_classify_mesh_for_fp_unknown(self):
         """Unknown meshes should return auto."""
-        from astrally.export.first_person import classify_mesh_for_fp, FP_AUTO
+        from astrally.export.first_person import FP_AUTO, classify_mesh_for_fp
         assert classify_mesh_for_fp("random_mesh_001") == FP_AUTO
 
     def test_configure_first_person_pure(self):
@@ -522,7 +519,7 @@ class TestHairMeshPure:
 
     def test_generate_guide_curves(self):
         """generate_guide_curves should produce GuideCurve objects."""
-        from astrally.hair.mesh import generate_guide_curves, HAIR_MESH_STYLES
+        from astrally.hair.mesh import generate_guide_curves
         curves = generate_guide_curves("long_straight", head_center=(0, 1.65, 0), head_radius=0.10)
         assert len(curves) > 0
         assert all(hasattr(c, "origin") for c in curves)
@@ -553,7 +550,7 @@ class TestHairMeshPure:
 
     def test_hair_mesh_styles_complete(self):
         """All HAIR_MESH_STYLES should have required keys."""
-        from astrally.hair.mesh import HAIR_MESH_STYLES, _REQUIRED_STYLE_KEYS
+        from astrally.hair.mesh import _REQUIRED_STYLE_KEYS, HAIR_MESH_STYLES
         for style_name, cfg in HAIR_MESH_STYLES.items():
             for key in _REQUIRED_STYLE_KEYS:
                 assert key in cfg, f"Style '{style_name}' missing key '{key}'"
@@ -612,7 +609,7 @@ class TestClothingMeshPure:
 
     def test_clothing_patterns_all_have_required_keys(self):
         """All clothing patterns should have required keys."""
-        from astrally.clothing.mesh import CLOTHING_PATTERNS, _REQUIRED_PATTERN_KEYS
+        from astrally.clothing.mesh import _REQUIRED_PATTERN_KEYS, CLOTHING_PATTERNS
         for name, pattern in CLOTHING_PATTERNS.items():
             for key in _REQUIRED_PATTERN_KEYS:
                 assert key in pattern, f"Pattern '{name}' missing key '{key}'"
@@ -668,7 +665,7 @@ class TestPerfBudget:
 
     def test_check_budget_with_empty_spec(self):
         """Empty spec should still produce a report."""
-        from astrally.core.perf import check_budget, DEFAULT_PI5_BUDGET
+        from astrally.core.perf import DEFAULT_PI5_BUDGET, check_budget
         report = check_budget({}, DEFAULT_PI5_BUDGET)
         assert hasattr(report, "within_budget")
         assert hasattr(report, "warnings")
@@ -726,22 +723,25 @@ class TestBuildAvatarBlender:
 
     def test_integrate_stub_bones_callable(self):
         """_integrate_stub_bones should be callable (requires bpy)."""
-        from astrally.scripts.build_avatar import _integrate_stub_bones
         # Just verify it's a function that takes bpy + armature_name
         import inspect
+
+        from astrally.scripts.build_avatar import _integrate_stub_bones
         sig = inspect.signature(_integrate_stub_bones)
         assert "bpy" in sig.parameters or len(sig.parameters) >= 2
 
     def test_integrate_hair_mesh_callable(self):
         """_integrate_hair_mesh should be callable (requires bpy)."""
-        from astrally.scripts.build_avatar import _integrate_hair_mesh
         import inspect
+
+        from astrally.scripts.build_avatar import _integrate_hair_mesh
         sig = inspect.signature(_integrate_hair_mesh)
         assert len(sig.parameters) >= 4
 
     def test_integrate_weight_paint_callable(self):
         """_integrate_weight_paint should be callable (requires bpy)."""
-        from astrally.scripts.build_avatar import _integrate_weight_paint
         import inspect
+
+        from astrally.scripts.build_avatar import _integrate_weight_paint
         sig = inspect.signature(_integrate_weight_paint)
         assert len(sig.parameters) >= 4

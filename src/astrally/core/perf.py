@@ -14,7 +14,6 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 
-
 # ── Performance Budget ──────────────────────────────────────────
 
 @dataclass
@@ -412,18 +411,18 @@ def optimize_spec_for_budget(spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGE
     if hair is not None:
         # Reduce shell layers aggressively
         current_layers = getattr(hair, "shell_layers", 6)
-        setattr(hair, "shell_layers", max(2, current_layers // 2))
+        hair.shell_layers = max(2, current_layers // 2)
 
         # Reduce volume
         current_volume = getattr(hair, "volume", 0.7)
-        setattr(hair, "volume", min(current_volume, 0.5))
+        hair.volume = min(current_volume, 0.5)
 
         # Check if still over budget on triangles
         est_tri = estimate_build_triangles(optimized)
         if est_tri > budget.max_triangles:
             # More aggressive: 2 shell layers only, low volume
-            setattr(hair, "shell_layers", 2)
-            setattr(hair, "volume", 0.3)
+            hair.shell_layers = 2
+            hair.volume = 0.3
 
     # Step 2: Check again — simplify hair style if still over triangle budget
     est_tri = estimate_build_triangles(optimized)
@@ -436,13 +435,13 @@ def optimize_spec_for_budget(spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGE
             "straight": 1,
         }
         if style_complexity.get(style, 2) > 1:
-            setattr(hair, "style", "straight")
+            hair.style = "straight"
 
     # Step 3: Reduce clothing layers — keep at most 1 clothing item
     clothing = getattr(optimized, "clothing", [])
     if clothing is not None and len(clothing) > 1:
         # Keep only the first clothing item
-        setattr(optimized, "clothing", [clothing[0]])
+        optimized.clothing = [clothing[0]]
 
     # Step 4: Final check — if still over budget, clear accessories-type clothing
     est_tri = estimate_build_triangles(optimized)
@@ -453,6 +452,6 @@ def optimize_spec_for_budget(spec, budget: PerformanceBudget = DEFAULT_PI5_BUDGE
                 c for c in clothing
                 if getattr(c, "type", "full-outfit") != "accessories"
             ]
-            setattr(optimized, "clothing", filtered)
+            optimized.clothing = filtered
 
     return optimized

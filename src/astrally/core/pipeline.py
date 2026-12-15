@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from astrally._compat import keyword_alias
 from astrally.blender_bridge.runner import (
     BlenderResult,
     get_blender_version,
@@ -90,11 +91,12 @@ class BuildPipeline:
         self.blender_args = blender_args or []
         self.keep_temp = keep_temp
 
+    @keyword_alias("format", "output_format")
     def build(
         self,
         spec_path: str | Path | Spec,
         output_dir: str | Path,
-        format: str = "vrm",
+        output_format: str = "vrm",
         base_mesh: str | Path | None = None,
         validate: bool = True,
         max_tex: int = 0,
@@ -116,9 +118,9 @@ class BuildPipeline:
             if not BUILD_SCRIPT.is_file():
                 raise BuildError(f"Build script not found: {BUILD_SCRIPT}")
             base_mesh = base_mesh or DEFAULT_BASE
-            suffix = "vrm" if format == "vrm1" else format
+            suffix = "vrm" if output_format == "vrm1" else output_format
             if suffix not in {"vrm", "glb", "blend"}:
-                raise ValueError(f"Unsupported format: {format}")
+                raise ValueError(f"Unsupported format: {output_format}")
             name = spec.character.name.strip().replace(" ", "_").lower()
             if not name or "/" in name or "\\" in name or name in {".", ".."}:
                 raise ValueError("Character name must be a single file name")

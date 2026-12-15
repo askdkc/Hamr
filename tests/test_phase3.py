@@ -41,7 +41,9 @@ class TestBoneMaps:
             "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
         ]
         for bone in required:
-            assert bone in TURBOSQUID_BONE_MAP, f"Required VRM bone '{bone}' missing from TurboSquid map"
+            assert bone in TURBOSQUID_BONE_MAP, (
+                f"Required VRM bone '{bone}' missing from TurboSquid map"
+            )
 
     def test_mblab_values_nonempty(self):
         """MB-Lab bone map values are non-empty strings."""
@@ -88,11 +90,11 @@ class TestExpressionMaps:
             if preset_name in ("blinkLeft", "blinkRight", "lookLeft", "lookRight"):
                 continue  # Asymmetric by design
             shape_keys = [b["shape_key"] for b in bindings]
-            has_L = any("_L" in k for k in shape_keys)
-            has_R = any("_R" in k for k in shape_keys)
-            if has_L and not has_R:
+            has_left = any("_L" in k for k in shape_keys)
+            has_right = any("_R" in k for k in shape_keys)
+            if has_left and not has_right:
                 pytest.fail(f"D-011 violation: {preset_name} has L but no R shape keys")
-            if has_R and not has_L:
+            if has_right and not has_left:
                 pytest.fail(f"D-011 violation: {preset_name} has R but no L shape keys")
 
 
@@ -158,7 +160,19 @@ class TestArgParsing:
 
     def test_parse_args_full(self):
         from astrally.scripts.build_avatar import parse_args
-        args = parse_args(["--spec", "spec.json", "--base", "base.fbx", "--output", "out.vrm", "--max-tex", "1024"])
+
+        args = parse_args(
+            [
+                "--spec",
+                "spec.json",
+                "--base",
+                "base.fbx",
+                "--output",
+                "out.vrm",
+                "--max-tex",
+                "1024",
+            ]
+        )
         assert args["spec"] == "spec.json"
         assert args["base"] == "base.fbx"
         assert args["output"] == "out.vrm"
@@ -188,7 +202,15 @@ class TestSpecSerialization:
 
     def test_spec_to_json_roundtrip(self):
         """Spec can be serialized to JSON and parsed by build script."""
-        from astrally.core.models import CharacterSpec, BodySpec, SkinSpec, HairSpec, HairColorSpec, FaceSpec, ExportSpec
+        from astrally.core.models import (
+            BodySpec,
+            CharacterSpec,
+            ExportSpec,
+            FaceSpec,
+            HairColorSpec,
+            HairSpec,
+            SkinSpec,
+        )
 
         spec = CharacterSpec(
             name="Test Avatar",
@@ -217,7 +239,7 @@ class TestSpecSerialization:
 
     def test_spec_json_to_temp_file(self):
         """Spec JSON can be written to temp file for Blender consumption."""
-        from astrally.core.models import CharacterSpec, BodySpec
+        from astrally.core.models import BodySpec, CharacterSpec
 
         spec = CharacterSpec(name="Temp Test", body=BodySpec(height_cm=170))
         spec_dict = spec.to_dict()

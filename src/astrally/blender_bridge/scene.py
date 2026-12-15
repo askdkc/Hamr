@@ -118,7 +118,6 @@ def set_scene_defaults() -> None:
 
 def clean_blend_backups(output_dir: str | None = None) -> list[str]:
     """Clean up .blend1/.blend2 backup files."""
-    import os
     from pathlib import Path
 
     cleaned = []

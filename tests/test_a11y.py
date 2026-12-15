@@ -9,12 +9,10 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 from astrally.core.a11y import (
-    CLIOptions,
     CLI_COLOR_MAP,
     ERROR_SUGGESTIONS,
+    CLIOptions,
     _strip_ansi,
     format_error,
     format_json_output,
@@ -24,7 +22,6 @@ from astrally.core.a11y import (
     should_suppress_output,
 )
 from astrally.core.errors import BuildError, HamrError, SpecValidationError
-
 
 # ── CLIOptions ────────────────────────────────────────────────────────────
 

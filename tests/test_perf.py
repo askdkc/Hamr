@@ -4,33 +4,25 @@ Tests for astrally.core.perf — Performance budget and optimization engine.
 Pi 5 has limited resources. These tests prove the budget holds.
 """
 
-import pytest
-from dataclasses import dataclass
 
+from astrally.core.models import (
+    CharacterSpec,
+    ClothingSpec,
+    HairSpec,
+)
 from astrally.core.perf import (
-    PerformanceBudget,
-    PerformanceReport,
-    TriangleBudget,
     DEFAULT_PI5_BUDGET,
     DEFAULT_TRIANGLE_BUDGET,
     MEMORY_TIERS,
+    PerformanceBudget,
+    PerformanceReport,
+    TriangleBudget,
+    check_budget,
+    estimate_build_time,
     estimate_build_triangles,
     estimate_memory_usage,
-    estimate_build_time,
-    check_budget,
     optimize_spec_for_budget,
 )
-from astrally.core.models import (
-    CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    ClothingSpec,
-    SkinSpec,
-    EyeSpec,
-)
-
 
 # ── PerformanceBudget Tests ──────────────────────────────────────
 
@@ -466,7 +458,11 @@ class TestMemoryTiers:
 
         assert min_tier.max_memory_mb < bal_tier.max_memory_mb < high_tier.max_memory_mb
         assert min_tier.max_triangles < bal_tier.max_triangles < high_tier.max_triangles
-        assert min_tier.max_texture_resolution < bal_tier.max_texture_resolution < high_tier.max_texture_resolution
+        assert (
+            min_tier.max_texture_resolution
+            < bal_tier.max_texture_resolution
+            < high_tier.max_texture_resolution
+        )
 
 
 # ── optimize_spec_for_budget Tests ────────────────────────────────
@@ -495,7 +491,10 @@ class TestOptimizeSpecForBudget:
         assert original.hair.volume == original_hair_vol
         assert original.hair.shell_layers == original_layers
         # Optimized should be different
-        assert optimized.hair.volume < original_hair_vol or optimized.hair.shell_layers < original_layers
+        assert (
+            optimized.hair.volume < original_hair_vol
+            or optimized.hair.shell_layers < original_layers
+        )
 
     def test_reduces_hair_density(self) -> None:
         """Optimization should reduce hair shell layers and volume."""

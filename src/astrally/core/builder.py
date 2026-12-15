@@ -22,6 +22,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from astrally._compat import keyword_alias
 from astrally.core.errors import BuildError, HamrError, SpecValidationError
 from astrally.core.models import CharacterSpec
 from astrally.core.spec import Spec
@@ -80,10 +81,11 @@ def _resolve_forges(char: CharacterSpec) -> dict[str, Any]:
     return config
 
 
+@keyword_alias("format", "output_format")
 def build(
     spec_path: str | Path,
     output_dir: str | Path,
-    format: str = "vrm",
+    output_format: str = "vrm",
     base_mesh: str | Path | None = None,
     validate: bool = True,
 ) -> Path:
@@ -96,7 +98,7 @@ def build(
     Args:
         spec_path: Path to the YAML spec file.
         output_dir: Directory for output files.
-        format: Export format ("vrm" or "glb").
+        output_format: Export format ("vrm" or "glb"). Also accepts the keyword "format".
         base_mesh: Override base mesh path.
         validate: Run validation before building.
 
@@ -110,7 +112,7 @@ def build(
     """
     from astrally.core.pipeline import BuildPipeline
 
-    result = BuildPipeline().build(spec_path, output_dir, format, base_mesh, validate)
+    result = BuildPipeline().build(spec_path, output_dir, output_format, base_mesh, validate)
     if not result.success or result.output_path is None:
         message = "; ".join(result.errors)
         if message.startswith("Spec parse error"):

@@ -23,9 +23,9 @@ PALE = np.array([0.97, 0.94, 0.97])
 
 
 def entries():
-    return json.loads(files("astrally.production").joinpath("data/eye-catalog-v1.json").read_bytes())[
-        "entries"
-    ]
+    return json.loads(
+        files("astrally.production").joinpath("data/eye-catalog-v1.json").read_bytes()
+    )["entries"]
 
 
 def ledge(aperture, name):

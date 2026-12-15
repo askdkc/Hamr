@@ -11,10 +11,17 @@ Phase 7: Complete. The forge breathes.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, asdict
-from typing import Optional
+from dataclasses import asdict, dataclass
 
-from astrally.core.models import FaceSpec, EyeSpec
+from astrally.core.models import EyeSpec as EyeSpec
+from astrally.core.models import FaceSpec
+from astrally.face.expressions import SHAPE_KEY_ALIASES as SHAPE_KEY_ALIASES
+from astrally.face.expressions import VRM_EXPRESSION_COUNT as VRM_EXPRESSION_COUNT
+from astrally.face.expressions import VRM_EXPRESSIONS as VRM_EXPRESSIONS
+from astrally.face.expressions import ExpressionBinder as ExpressionBinder
+from astrally.face.expressions import ExpressionBinding as ExpressionBinding
+from astrally.face.expressions import ExpressionSet as ExpressionSet
+from astrally.face.expressions import build_expression_set as build_expression_set
 
 logger = logging.getLogger("astrally.face")
 
@@ -178,15 +185,3 @@ def list_eye_shape_presets() -> list[str]:
 def list_expression_presets() -> dict[str, dict[str, float]]:
     """List available default expression presets."""
     return dict(DEFAULT_EXPRESSION_MAP)
-
-
-# ── Expression Blend Shape Binding (Phase 12 T5) ────────────────────────────
-from astrally.face.expressions import (  # noqa: E402
-    VRM_EXPRESSIONS,
-    VRM_EXPRESSION_COUNT,
-    SHAPE_KEY_ALIASES,
-    ExpressionBinding,
-    ExpressionSet,
-    ExpressionBinder,
-    build_expression_set,
-)

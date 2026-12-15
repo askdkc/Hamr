@@ -10,7 +10,6 @@ import re
 
 from astrally.core.models import CharacterSpec
 
-
 # Valid option sets for constrained fields
 VALID_BUILDS = {
     "athletic-slender", "athletic", "slender", "curvy", "average",

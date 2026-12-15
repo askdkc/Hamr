@@ -9,28 +9,20 @@ End-to-end tests that invoke the full Blender pipeline:
 - CLI end-to-end: astrally build command
 """
 
-import json
-import os
 import struct
-import tempfile
-from pathlib import Path
 
 import pytest
 
-from astrally.core.spec import Spec
-from astrally.core.pipeline import BuildPipeline, PipelineResult
-from astrally.core.models import (
-    CharacterSpec, BodySpec, SkinSpec, FaceSpec, EyeSpec,
-    HairSpec, HairColorSpec, ClothingSpec, ExportSpec,
-    HairStyle, HairLength, ExportFormat,
-)
 from astrally.blender_bridge.runner import (
     check_blender_available,
     get_blender_version,
-    run_blender_script,
     run_inline_script,
 )
-
+from astrally.core.models import (
+    CharacterSpec,
+    HairSpec,
+)
+from astrally.core.pipeline import BuildPipeline, PipelineResult
 
 # ── Environment Checks ─────────────────────────────────────────────────────────
 
@@ -324,7 +316,6 @@ class TestCLIEndToEnd:
     def test_spec_yaml_to_vrm_roundtrip(self, tmp_path):
         """Spec YAML → dict → JSON → pipeline can parse it."""
         from astrally.core.builder import _resolve_forges
-        from astrally.core.models import CharacterSpec, HairSpec
 
         spec = CharacterSpec(
             name="Roundtrip",

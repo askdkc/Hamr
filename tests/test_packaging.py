@@ -125,7 +125,9 @@ class TestPyTyped:
         # Empty is fine, or just comments
         if content:
             for line in content.splitlines():
-                assert line.startswith("#"), f"py.typed should be empty or comments only, got: {line!r}"
+                assert line.startswith("#"), (
+                    f"py.typed should be empty or comments only, got: {line!r}"
+                )
 
 
 # ── __init__.py exports ─────────────────────────────────────────────────────
@@ -167,7 +169,9 @@ class TestInitExports:
     def test_all_entries_are_importable(self, astrally_module):
         """Every name in __all__ must be importable from the astrally module."""
         for name in astrally_module.__all__:
-            assert hasattr(astrally_module, name), f"__all__ lists {name!r} but it's not an attribute"
+            assert hasattr(astrally_module, name), (
+                f"__all__ lists {name!r} but it's not an attribute"
+            )
 
 
 # ── CLI entry point ─────────────────────────────────────────────────────────

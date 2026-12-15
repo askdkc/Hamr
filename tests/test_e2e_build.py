@@ -11,17 +11,15 @@ The forge tests itself before presenting the blade. — Eldra Járnsdóttir
 
 from __future__ import annotations
 
-import json
-import os
 import tempfile
 from pathlib import Path
 
 import pytest
 
 from astrally.blender_bridge.e2e import (
+    E2E_TEST_SPECS,
     E2EBuildConfig,
     E2EBuildResult,
-    E2E_TEST_SPECS,
     create_e2e_config,
     estimate_build_stats,
     generate_build_script,
@@ -29,7 +27,6 @@ from astrally.blender_bridge.e2e import (
     stage_order,
     validate_e2e_config,
 )
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # E2EBuildResult tests

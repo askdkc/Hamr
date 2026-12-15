@@ -6,7 +6,13 @@ import numpy as np
 import pytest
 
 from astrally.surface.groom_ir import generate, lod, normalize_profile
-from astrally.surface.metal_curves import PACKET, HairStyle, guide_follow, pack_curves, render_strands
+from astrally.surface.metal_curves import (
+    PACKET,
+    HairStyle,
+    guide_follow,
+    pack_curves,
+    render_strands,
+)
 
 
 def _strands():

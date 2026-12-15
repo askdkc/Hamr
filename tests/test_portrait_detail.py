@@ -94,7 +94,9 @@ def test_lids_and_anchored_locks(tmp_path):
 @pytest.mark.blender
 def test_cli_local_fit_changes_on_saved_mesh(tmp_path):
     launcher = (
-        [os.environ["ASTRALLY_CLI"]] if "ASTRALLY_CLI" in os.environ else [sys.executable, "-m", "astrally.cli"]
+        [os.environ["ASTRALLY_CLI"]]
+        if "ASTRALLY_CLI" in os.environ
+        else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("base", "left", "arc", "band"):
         data = deepcopy(SOURCE)

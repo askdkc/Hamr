@@ -7,24 +7,25 @@ Tests for Hamr Phase 2 modules:
 - Builder (orchestration)
 """
 
-import pytest
 import json
-import math
-from pathlib import Path
 
+import pytest
+
+from astrally.core.constants import (
+    BODY_PRESETS,
+)
+from astrally.core.errors import BuildError, SpecValidationError
 from astrally.core.models import (
-    CharacterSpec, BodySpec, FaceSpec, HairSpec,
-    HairColorSpec, SkinSpec, ClothingSpec, PhysicsSpec, ExportSpec,
+    BodySpec,
+    CharacterSpec,
+    ExportSpec,
+    FaceSpec,
+    HairColorSpec,
+    HairSpec,
+    SkinSpec,
 )
 from astrally.core.spec import Spec
-from astrally.core.validate import validate_spec
-from astrally.core.constants import (
-    BODY_PRESETS, TEXTURE_SIZE, TEXTURE_BLEND_FACTOR,
-    SKIN_BASE_HEX, HAIR_ROOTS_HEX,
-)
-from astrally.core.errors import HamrError, SpecValidationError, BuildError, ExportError
 from astrally.export.vrm import MB_LAB_BONE_MAP, VRM_REQUIRED_BONES
-
 
 # ──────────────────────────────────────────────
 # Texture Forge Tests
@@ -61,9 +62,10 @@ class TestTextures:
 
     def test_shift_hsv_no_shift(self):
         """Shifting with zero values returns the original image."""
-        from astrally.core.textures import shift_hsv
-        from PIL import Image
         import numpy as np
+        from PIL import Image
+
+        from astrally.core.textures import shift_hsv
         img = Image.fromarray(np.random.randint(0, 255, (64, 64, 3), dtype=np.uint8))
         result = shift_hsv(img, hue_shift=0, sat_shift=1.0, val_shift=1.0, blend=1.0)
         result_arr = np.array(result)
@@ -73,9 +75,10 @@ class TestTextures:
 
     def test_shift_hsv_with_hue(self):
         """Hue shift should change colors."""
-        from astrally.core.textures import shift_hsv
-        from PIL import Image
         import numpy as np
+        from PIL import Image
+
+        from astrally.core.textures import shift_hsv
         # Red image
         red = Image.fromarray(np.full((64, 64, 3), [255, 0, 0], dtype=np.uint8))
         result = shift_hsv(red, hue_shift=120, sat_shift=1.0, val_shift=1.0, blend=1.0)
@@ -85,9 +88,10 @@ class TestTextures:
 
     def test_tint_texture(self):
         """Tinting should shift color toward target."""
-        from astrally.core.textures import tint_texture, hex_to_rgb
-        from PIL import Image
         import numpy as np
+        from PIL import Image
+
+        from astrally.core.textures import tint_texture
         # White base image
         white = Image.fromarray(np.full((64, 64, 3), 255, dtype=np.uint8))
         result = tint_texture(white, "#FF0000", blend=0.5)
@@ -98,8 +102,9 @@ class TestTextures:
 
     def test_generate_gradient_texture(self):
         """Gradient should produce smooth color transition."""
-        from astrally.core.textures import generate_gradient_texture
         import numpy as np
+
+        from astrally.core.textures import generate_gradient_texture
         grad = generate_gradient_texture(64, 64, "#000000", "#FFFFFF", "vertical")
         arr = np.array(grad)
         # Top should be dark, bottom should be bright
@@ -107,8 +112,9 @@ class TestTextures:
 
     def test_generate_skin_texture(self):
         """Skin texture generation should produce a valid image."""
-        from astrally.core.textures import generate_skin_texture
         import numpy as np
+
+        from astrally.core.textures import generate_skin_texture
         skin = SkinSpec(base_hex="#E8B87A", undertone="warm")
         result = generate_skin_texture(skin, size=128)
         assert result.size == (128, 128)
@@ -119,8 +125,9 @@ class TestTextures:
 
     def test_generate_hair_texture(self):
         """Hair texture should produce a gradient from roots to tips."""
-        from astrally.core.textures import generate_hair_texture
         import numpy as np
+
+        from astrally.core.textures import generate_hair_texture
         hair = HairColorSpec(roots="#3A1E0A", tips="#8B6D2F")
         result = generate_hair_texture(hair, size=128)
         assert result.size == (128, 128)
@@ -142,10 +149,6 @@ class TestBlenderBridge:
         """Runner module should be importable without Blender."""
         from astrally.blender_bridge.runner import (
             BlenderResult,
-            run_blender_script,
-            run_inline_script,
-            check_blender_available,
-            get_blender_version,
         )
         assert BlenderResult is not None
 
@@ -189,7 +192,7 @@ class TestExport:
 
     def test_bone_map_values(self):
         """Bone map values should be non-empty strings."""
-        for vrm_name, blender_name in MB_LAB_BONE_MAP.items():
+        for blender_name in MB_LAB_BONE_MAP.values():
             assert isinstance(blender_name, str)
             assert len(blender_name) > 0
 
@@ -216,7 +219,9 @@ class TestBodyForge:
         """Each preset should have proportion values between 0 and 1."""
         for name, proportions in BODY_PRESETS.items():
             for key, value in proportions.items():
-                assert 0 <= value <= 1, f"Preset '{name}' key '{key}' has value {value} outside [0, 1]"
+                assert 0 <= value <= 1, (
+                    f"Preset '{name}' key '{key}' has value {value} outside [0, 1]"
+                )
 
     def test_body_forge_imports(self):
         """BodyForge class should be importable."""
@@ -279,7 +284,6 @@ body:
     base_hex: "#E8B87A"
 """)
         from astrally.core.builder import validate_only
-        from astrally.core.errors import SpecValidationError
         with pytest.raises(SpecValidationError, match="height_cm"):
             validate_only(str(spec_file))
 

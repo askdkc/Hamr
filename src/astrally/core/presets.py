@@ -15,19 +15,8 @@ from dataclasses import asdict, dataclass, is_dataclass
 
 from astrally.core.models import (
     CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    EyeSpec,
-    SkinSpec,
-    ClothingSpec,
-    ExpressionSpec,
-    PhysicsSpec,
-    ExportSpec,
 )
 from astrally.core.validate import SHELL_LAYER_RANGE, _is_valid_hex
-
 
 # ── Spec-to-Dict Helper ─────────────────────────────────────────────────────
 
@@ -77,7 +66,10 @@ CHARACTER_PRESETS: dict[str, dict] = {
     "anime_girl_default": {
         "name": "anime_girl_default",
         "display_name": "Anime Girl — Default",
-        "description": "Standard anime schoolgirl with long straight brown hair, medium build, and a cute face.",
+        "description": (
+            "Standard anime schoolgirl with long straight brown hair, "
+            "medium build, and a cute face."
+        ),
         "spec": {
             "name": "Default Schoolgirl",
             "body": {
@@ -151,11 +143,13 @@ CHARACTER_PRESETS: dict[str, dict] = {
             },
         },
     },
-
     "anime_girl_warrior": {
         "name": "anime_girl_warrior",
         "display_name": "Anime Girl — Warrior",
-        "description": "Warrior protagonist with twin-tails, athletic build, and a determined expression.",
+        "description": (
+            "Warrior protagonist with twin-tails, athletic build, and "
+            "a determined expression."
+        ),
         "spec": {
             "name": "Warrior Protagonist",
             "body": {
@@ -229,11 +223,13 @@ CHARACTER_PRESETS: dict[str, dict] = {
             },
         },
     },
-
     "anime_girl_mage": {
         "name": "anime_girl_mage",
         "display_name": "Anime Girl — Mage",
-        "description": "Mystical mage with long wavy silver hair, slender build, and a mysterious expression.",
+        "description": (
+            "Mystical mage with long wavy silver hair, slender build, "
+            "and a mysterious expression."
+        ),
         "spec": {
             "name": "Silver Enchantress",
             "body": {
@@ -307,11 +303,13 @@ CHARACTER_PRESETS: dict[str, dict] = {
             },
         },
     },
-
     "anime_boy_default": {
         "name": "anime_boy_default",
         "display_name": "Anime Boy — Default",
-        "description": "Standard anime boy with short brown hair, medium build, and a neutral expression.",
+        "description": (
+            "Standard anime boy with short brown hair, medium build, "
+            "and a neutral expression."
+        ),
         "spec": {
             "name": "Default Schoolboy",
             "body": {
@@ -377,11 +375,13 @@ CHARACTER_PRESETS: dict[str, dict] = {
             },
         },
     },
-
     "anime_boy_warrior": {
         "name": "anime_boy_warrior",
         "display_name": "Anime Boy — Warrior",
-        "description": "Fierce warrior with spiky red hair, athletic build, and an intense expression.",
+        "description": (
+            "Fierce warrior with spiky red hair, athletic build, and "
+            "an intense expression."
+        ),
         "spec": {
             "name": "Crimson Blade",
             "body": {
@@ -455,11 +455,13 @@ CHARACTER_PRESETS: dict[str, dict] = {
             },
         },
     },
-
     "chibi_cute": {
         "name": "chibi_cute",
         "display_name": "Chibi — Cute",
-        "description": "Chibi proportions with big eyes, pastel hair, and a round face. Maximum cuteness.",
+        "description": (
+            "Chibi proportions with big eyes, pastel hair, and a "
+            "round face. Maximum cuteness."
+        ),
         "spec": {
             "name": "Chibi Cutie",
             "body": {
@@ -662,7 +664,16 @@ _REQUIRED_SPEC_KEYS = {"body", "face", "hair"}
 
 # Allowed values for enum-like strings
 _ALLOWED_STRINGS: dict[str, set[str]] = {
-    "build": {"athletic-slender", "athletic", "slender", "curvy", "average", "tall", "petite", "muscular"},
+    "build": {
+        "athletic-slender",
+        "athletic",
+        "slender",
+        "curvy",
+        "average",
+        "tall",
+        "petite",
+        "muscular",
+    },
     "jaw": {"V-shape", "round", "square", "heart"},
     "cheekbones": {"high", "low", "medium"},
     "nose_size": {"small", "medium", "large"},

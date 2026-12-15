@@ -8,7 +8,6 @@ the craft. Shape keys, materials, transforms, and the like.
 from __future__ import annotations
 
 import logging
-import math
 from typing import Any
 
 logger = logging.getLogger("astrally.blender_bridge.mesh_ops")

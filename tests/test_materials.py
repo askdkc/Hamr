@@ -8,26 +8,24 @@ with @pytest.mark.blender and skipped if bpy is unavailable.
 from __future__ import annotations
 
 import colorsys
-import math
+
 import pytest
 
 # ── Import guard ──
 # The pure-Python parts must work without bpy
-
 from astrally.materials.anime import (
-    AnimeMaterialSpec,
-    ANIME_SKIN_PRESETS,
     ANIME_EYE_PRESETS,
     ANIME_HAIR_PRESETS,
+    ANIME_SKIN_PRESETS,
     EMBLEMATIC_COLORS,
-    hsv_to_rgb,
-    rgb_to_hex,
-    hsv_to_hex,
+    AnimeMaterialSpec,
     blend_colors,
     compute_material_summary,
+    hsv_to_hex,
+    hsv_to_rgb,
+    rgb_to_hex,
     validate_material_spec,
 )
-
 
 # ═══════════════════════════════════════════════════════════════
 # Preset Dict Tests
@@ -664,20 +662,20 @@ class TestPresetIntegration:
     """Integration tests combining presets, summaries, and validation."""
 
     def test_all_skin_presets_produce_valid_summary(self):
-        for name, spec in ANIME_SKIN_PRESETS.items():
+        for spec in ANIME_SKIN_PRESETS.values():
             summary = compute_material_summary(spec)
             assert summary["material_type"] == "skin"
             assert summary["primary_hex"].startswith("#")
             assert summary["subsurface_enabled"] is True
 
     def test_all_eye_presets_produce_valid_summary(self):
-        for name, spec in ANIME_EYE_PRESETS.items():
+        for spec in ANIME_EYE_PRESETS.values():
             summary = compute_material_summary(spec)
             assert summary["material_type"] == "eyes"
             assert summary["roughness"] < 0.25
 
     def test_all_hair_presets_produce_valid_summary(self):
-        for name, spec in ANIME_HAIR_PRESETS.items():
+        for spec in ANIME_HAIR_PRESETS.values():
             summary = compute_material_summary(spec)
             assert summary["material_type"] == "hair"
             assert summary["anisotropic_enabled"] is True
@@ -695,7 +693,7 @@ class TestPresetIntegration:
     def test_summary_hex_colors_are_valid(self):
         """All hex colors in summaries should be well-formed #RRGGBB strings."""
         all_presets = {**ANIME_SKIN_PRESETS, **ANIME_EYE_PRESETS, **ANIME_HAIR_PRESETS}
-        for name, spec in all_presets.items():
+        for spec in all_presets.values():
             summary = compute_material_summary(spec)
             assert summary["primary_hex"].startswith("#")
             assert len(summary["primary_hex"]) == 7

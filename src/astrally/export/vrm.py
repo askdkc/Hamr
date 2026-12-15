@@ -16,7 +16,11 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+
+from astrally._compat import keyword_alias
+
+# FP-2: Canonical mapping consolidated in astrally.core.constants
+from astrally.core.constants import MB_LAB_BONE_MAP
 
 logger = logging.getLogger("astrally.export.vrm")
 
@@ -31,8 +35,6 @@ except ImportError:
 # ──────────────────────────────────────────────────────────────
 # VRM 1.0 Humanoid Bone Mapping
 # ──────────────────────────────────────────────────────────────
-# FP-2: Canonical mapping consolidated in astrally.core.constants
-from astrally.core.constants import MB_LAB_BONE_MAP
 
 # Required VRM 1.0 humanoid bones (25 required for VRM 1.0 spec)
 VRM_REQUIRED_BONES = [
@@ -114,12 +116,13 @@ def setup_vrm_humanoid(
     return count > 0
 
 
+@keyword_alias("license", "license_name")
 def setup_vrm_metadata(
     armature_name: str,
     title: str = "Hamr Character",
     author: str = "Hamr Forge",
     version: str = "1.0",
-    license: str = "CC-BY-4.0",
+    license_name: str = "CC-BY-4.0",
     contact_url: str = "https://github.com/hrabanazviking/Hamr",
 ) -> bool:
     """Set VRM 1.0 metadata on an armature."""
@@ -137,7 +140,7 @@ def setup_vrm_metadata(
         meta.title = title
         meta.author = author
         meta.version = version
-        meta.license = license
+        meta.license = license_name
         meta.contact_information = contact_url
 
     logger.info(f"VRM metadata set: {title} v{version} by {author}")
@@ -161,7 +164,7 @@ def setup_vrm_expressions(
     armature = bpy.data.objects.get(armature_name)
     mesh = bpy.data.objects.get(mesh_name)
     if armature is None or mesh is None:
-        logger.error(f"Armature or mesh not found")
+        logger.error("Armature or mesh not found")
         return False
 
     vrm_ext = armature.vrm_addon_extension

@@ -11,9 +11,8 @@ AD-11.4: Weight painting engine (smooth, normalize, quality score, transfer).
 from __future__ import annotations
 
 import logging
-import math
-from dataclasses import dataclass, field
-from typing import Any
+from contextlib import suppress
+from dataclasses import dataclass
 
 logger = logging.getLogger("astrally.rigs.weights")
 
@@ -287,31 +286,12 @@ class WeightPaintEngine:
             f"radius={influence_radius})"
         )
 
-        # Get bone name set for filtering vertex groups
-        arm_bone_names = {b.name for b in armature.data.bones}
-
-        # Perform smoothing per vertex group
         for target_bone in target_bones:
-            # Find the corresponding vertex group
-            vg_idx = None
-            for vg in mesh_obj.vertex_groups:
-                if vg.name == target_bone or vg.name in arm_bone_names:
-                    if vg.name == target_bone:
-                        vg_idx = vg.index
-                        break
-
-            if vg_idx is None:
-                # Try to find a vertex group matching the bone
-                for vg in mesh_obj.vertex_groups:
-                    if vg.name == target_bone:
-                        vg_idx = vg.index
-                        break
-
-            if vg_idx is None:
+            vg = mesh_obj.vertex_groups.get(target_bone)
+            if vg is None:
                 logger.debug(f"  No vertex group for bone '{target_bone}' — skipping")
                 continue
-
-            vg = mesh_obj.vertex_groups[vg_idx]
+            vg_idx = vg.index
 
             # Collect vertices with weight in this group
             vert_indices: list[int] = []
@@ -362,10 +342,8 @@ class WeightPaintEngine:
                             vg.add([vi], new_weight, "REPLACE")
                         except Exception:
                             # Vertex may not be in group — use assign instead
-                            try:
+                            with suppress(Exception):
                                 vg.add([vi], new_weight, "ADD")
-                            except Exception:
-                                pass
 
             logger.debug(f"  Smoothed weights for '{target_bone}'")
 

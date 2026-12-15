@@ -27,14 +27,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from astrally.core.textures import hex_to_hsv as _hex_to_hsv
 from astrally.core.perf import (
     PerformanceBudget,
-    PerformanceReport,
-    DEFAULT_PI5_BUDGET,
     check_budget,
-    estimate_build_time,
 )
+from astrally.core.textures import hex_to_hsv as _hex_to_hsv
 
 logger = logging.getLogger("astrally.core.pipeline_integrate")
 
@@ -280,12 +277,12 @@ def run_integration_stages(
     """
     try:
         import bpy  # type: ignore
-    except ImportError:
+    except ImportError as exc:
         raise RuntimeError(
             "run_integration_stages() requires Blender (bpy). "
             "Use plan_stages(), estimate_stage_time(), or validate_spec_completeness() "
             "for pure-Python operations."
-        )
+        ) from exc
 
     result = IntegrationResult()
     start = time.time()
@@ -297,7 +294,7 @@ def run_integration_stages(
         perf_report = check_budget(char_spec, budget)
         if not perf_report.within_budget:
             result.errors.append(
-                f"Spec exceeds performance budget: "
+                "Spec exceeds performance budget: "
                 + "; ".join(perf_report.warnings)
             )
             result.elapsed_seconds = time.time() - start
@@ -426,14 +423,14 @@ def run_integration_stages(
 
     # ── Stage 5: Spring Bones ───────────────────────────────────────
     try:
+        from astrally.core.models import HairPhysicsSpec
         from astrally.rigs.spring_bones import (
-            configure_hair_spring,
+            DEFAULT_COLLIDERS,
+            apply_spring_bones,
             configure_breast_spring,
             configure_clothing_spring,
-            apply_spring_bones,
-            DEFAULT_COLLIDERS,
+            configure_hair_spring,
         )
-        from astrally.core.models import HairPhysicsSpec, PhysicsSpec
 
         spring_groups = []
 

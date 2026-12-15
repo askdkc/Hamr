@@ -95,7 +95,9 @@ def test_visible_edges_and_depth():
 @pytest.mark.blender
 def test_edited_layers_cli(tmp_path):
     launcher = (
-        [os.environ["ASTRALLY_CLI"]] if "ASTRALLY_CLI" in os.environ else [sys.executable, "-m", "astrally.cli"]
+        [os.environ["ASTRALLY_CLI"]]
+        if "ASTRALLY_CLI" in os.environ
+        else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("full", "mutant"):
         raw = deepcopy(SOURCE)

@@ -20,8 +20,6 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from astrally.core.constants import VRM_25_BONE_NAMES
-
 logger = logging.getLogger("astrally.export.first_person")
 
 try:

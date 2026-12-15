@@ -13,11 +13,8 @@ against VRM_HUMANOID_BONES and blend shapes against VRM_EXPRESSIONS.
 
 from __future__ import annotations
 
-import copy
 import logging
-import math
 from dataclasses import dataclass, field
-from typing import Optional
 
 from astrally.core.constants import VRM_HUMANOID_BONES
 
@@ -584,7 +581,7 @@ def create_pose(
     name: str,
     category: str,
     bones: list[BonePose],
-    blend_shapes: Optional[dict[str, float]] = None,
+    blend_shapes: dict[str, float] | None = None,
     description: str = "",
 ) -> PosePreset:
     """Create a new PosePreset with the given parameters.

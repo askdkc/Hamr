@@ -8,12 +8,10 @@ and migrate between schema versions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from copy import deepcopy
-from typing import Optional
+from dataclasses import dataclass, field
 
 from astrally.core.presets import CHARACTER_PRESETS, get_preset
-
 
 # ── Dataclasses ───────────────────────────────────────────────────────────────
 
@@ -325,7 +323,7 @@ def _semver_gte(version: str, minimum: str) -> bool:
     while len(m_parts) < 3:
         m_parts.append(0)
 
-    for v, m in zip(v_parts, m_parts):
+    for v, m in zip(v_parts, m_parts, strict=False):
         if v > m:
             return True
         if v < m:

@@ -8,15 +8,16 @@ Tests the Hair, Face, and Clothing forges:
 - Forge integration: builder wires forge config into Blender script
 """
 
-import pytest
-from pathlib import Path
 
 from astrally.core.models import (
-    HairSpec, HairColorSpec, HairStyle, HairLength, FaceSpec, EyeSpec,
-    ClothingSpec, CharacterSpec, BodySpec, PhysicsSpec, HairPhysicsSpec,
+    CharacterSpec,
+    ClothingSpec,
+    EyeSpec,
+    FaceSpec,
+    HairColorSpec,
+    HairSpec,
 )
 from astrally.core.spec import Spec
-
 
 # ── Hair Forge Tests ────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ class TestHairForge:
     def test_gradient_presets_keys(self):
         """Gradient presets have roots, mid, tips."""
         from astrally.hair import HAIR_GRADIENT_PRESETS
-        for name, colors in HAIR_GRADIENT_PRESETS.items():
+        for colors in HAIR_GRADIENT_PRESETS.values():
             assert "roots" in colors
             assert "mid" in colors
             assert "tips" in colors
@@ -100,7 +101,7 @@ class TestHairForge:
 
     def test_resolve_hair_unknown_length(self):
         """Unknown length falls back to 'shoulder-plus'."""
-        from astrally.hair import resolve_hair, HAIR_LENGTH_TABLE
+        from astrally.hair import HAIR_LENGTH_TABLE, resolve_hair
         spec = HairSpec(length="nonexistent")
         result = resolve_hair(spec)
         assert result.normalized_length == HAIR_LENGTH_TABLE["shoulder-plus"]
@@ -121,7 +122,7 @@ class TestFaceForge:
 
     def test_resolve_face_v_jaw(self):
         """V-shape jaw applies correct shape key overrides."""
-        from astrally.face import resolve_face, JAW_MAP
+        from astrally.face import JAW_MAP, resolve_face
         spec = FaceSpec(jaw="V-shape")
         result = resolve_face(spec)
         v_jaw = JAW_MAP["V-shape"]
@@ -130,7 +131,7 @@ class TestFaceForge:
 
     def test_resolve_face_round_jaw(self):
         """Round jaw applies width-positive overrides."""
-        from astrally.face import resolve_face, JAW_MAP
+        from astrally.face import resolve_face
         spec = FaceSpec(jaw="round")
         result = resolve_face(spec)
         assert result.shape_keys.get("jaw_width", 0) > 0
@@ -165,7 +166,7 @@ class TestFaceForge:
 
     def test_resolve_face_expression_preset(self):
         """Default expression is resolved from presets."""
-        from astrally.face import resolve_face, DEFAULT_EXPRESSION_MAP
+        from astrally.face import resolve_face
         spec = FaceSpec(default_expression="soft-half-smile")
         result = resolve_face(spec)
         assert "mouth_smile" in result.default_expression
@@ -181,7 +182,7 @@ class TestFaceForge:
 
     def test_list_presets_are_complete(self):
         """Preset listing functions return valid presets."""
-        from astrally.face import list_jaw_presets, list_eye_shape_presets, list_expression_presets
+        from astrally.face import list_expression_presets, list_eye_shape_presets, list_jaw_presets
         jaws = list_jaw_presets()
         assert "V-shape" in jaws
         assert "round" in jaws

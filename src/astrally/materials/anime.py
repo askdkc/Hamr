@@ -24,8 +24,7 @@ from __future__ import annotations
 
 import colorsys
 import logging
-from dataclasses import dataclass, field, asdict
-from typing import Optional
+from dataclasses import asdict, dataclass
 
 logger = logging.getLogger("astrally.materials.anime")
 

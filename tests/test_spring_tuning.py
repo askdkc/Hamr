@@ -4,22 +4,20 @@ Tests for astrally.rigs.spring_tuning — Spring bone physics parameter optimiza
 Phase 16 T2: Spring bone tuning, presets, validation, VRM conversion, energy.
 """
 
-import math
 import pytest
 
 from astrally.rigs.spring_tuning import (
-    SpringBoneParams,
-    SpringBoneGroup,
     SPRING_PRESETS,
-    validate_spring_params,
-    create_spring_group,
-    tune_spring_params,
+    SpringBoneGroup,
+    SpringBoneParams,
     blend_spring_params,
-    spring_params_to_vrm,
-    spring_group_to_vrm,
+    create_spring_group,
     estimate_spring_energy,
+    spring_group_to_vrm,
+    spring_params_to_vrm,
+    tune_spring_params,
+    validate_spring_params,
 )
-
 
 # ──────────────────────────────────────────────────────────────
 # SpringBoneParams
@@ -372,8 +370,12 @@ class TestBlendSpringParams:
     """Test blend_spring_params at t=0, t=0.5, t=1.0."""
 
     def test_blend_at_zero_returns_a(self):
-        a = SpringBoneParams(stiffness=0.3, gravity_power=0.1, drag_force=0.5, hit_radius=0.01, decay=0.2)
-        b = SpringBoneParams(stiffness=1.2, gravity_power=0.4, drag_force=0.3, hit_radius=0.04, decay=0.35)
+        a = SpringBoneParams(
+            stiffness=0.3, gravity_power=0.1, drag_force=0.5, hit_radius=0.01, decay=0.2
+        )
+        b = SpringBoneParams(
+            stiffness=1.2, gravity_power=0.4, drag_force=0.3, hit_radius=0.04, decay=0.35
+        )
         result = blend_spring_params(a, b, t=0.0)
         assert abs(result.stiffness - a.stiffness) < 1e-6
         assert abs(result.gravity_power - a.gravity_power) < 1e-6
@@ -382,8 +384,12 @@ class TestBlendSpringParams:
         assert abs(result.decay - a.decay) < 1e-6
 
     def test_blend_at_one_returns_b(self):
-        a = SpringBoneParams(stiffness=0.3, gravity_power=0.1, drag_force=0.5, hit_radius=0.01, decay=0.2)
-        b = SpringBoneParams(stiffness=1.2, gravity_power=0.4, drag_force=0.3, hit_radius=0.04, decay=0.35)
+        a = SpringBoneParams(
+            stiffness=0.3, gravity_power=0.1, drag_force=0.5, hit_radius=0.01, decay=0.2
+        )
+        b = SpringBoneParams(
+            stiffness=1.2, gravity_power=0.4, drag_force=0.3, hit_radius=0.04, decay=0.35
+        )
         result = blend_spring_params(a, b, t=1.0)
         assert abs(result.stiffness - b.stiffness) < 1e-6
         assert abs(result.gravity_power - b.gravity_power) < 1e-6
@@ -392,8 +398,12 @@ class TestBlendSpringParams:
         assert abs(result.decay - b.decay) < 1e-6
 
     def test_blend_at_half_is_average(self):
-        a = SpringBoneParams(stiffness=0.2, gravity_power=0.0, drag_force=0.2, hit_radius=0.01, decay=0.1)
-        b = SpringBoneParams(stiffness=0.6, gravity_power=0.4, drag_force=0.6, hit_radius=0.05, decay=0.3)
+        a = SpringBoneParams(
+            stiffness=0.2, gravity_power=0.0, drag_force=0.2, hit_radius=0.01, decay=0.1
+        )
+        b = SpringBoneParams(
+            stiffness=0.6, gravity_power=0.4, drag_force=0.6, hit_radius=0.05, decay=0.3
+        )
         result = blend_spring_params(a, b, t=0.5)
         assert abs(result.stiffness - 0.4) < 1e-6
         assert abs(result.gravity_power - 0.2) < 1e-6
@@ -431,7 +441,14 @@ class TestSpringParamsToVrm:
         params = SpringBoneParams()
         vrm = spring_params_to_vrm(params)
         assert isinstance(vrm, dict)
-        required_keys = {"stiffness", "gravityPower", "gravityDir", "dragForce", "hitRadius", "decay"}
+        required_keys = {
+            "stiffness",
+            "gravityPower",
+            "gravityDir",
+            "dragForce",
+            "hitRadius",
+            "decay",
+        }
         assert required_keys.issubset(vrm.keys())
 
     def test_gravity_dir_is_nested_dict(self):

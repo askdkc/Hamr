@@ -7,19 +7,16 @@ audit_cli_accessibility, audit_all_modules, format_audit_report.
 
 from __future__ import annotations
 
-import textwrap
-
 import pytest
 
 from astrally.docs.a11y_audit import (
-    A11yIssue,
     A11yAuditResult,
+    A11yIssue,
     audit_all_modules,
     audit_cli_accessibility,
     audit_module_accessibility,
     format_audit_report,
 )
-
 
 # ── A11yIssue ────────────────────────────────────────────────────────────────
 

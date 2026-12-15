@@ -11,9 +11,7 @@ suite comparison.
 from __future__ import annotations
 
 import json
-import math
 import time
-from pathlib import Path
 
 import pytest
 
@@ -30,7 +28,6 @@ from astrally.core.benchmark import (
     run_benchmark_suite,
     save_benchmark_results,
 )
-
 
 # ── BenchmarkResult dataclass ──────────────────────────────────────────
 

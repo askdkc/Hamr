@@ -11,108 +11,81 @@ The forge tests itself. — Eldra Járnsdóttir
 
 from __future__ import annotations
 
-import pytest
-from dataclasses import asdict
-from copy import deepcopy
-
-# ── Core imports (pure Python, no bpy) ──────────────────────────────────────────
-from astrally.core.models import (
-    CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    EyeSpec,
-    SkinSpec,
-    ClothingSpec,
-    ExpressionSpec,
-    CustomExpressionSpec,
-    PhysicsSpec,
-    HairPhysicsSpec,
-    BreastPhysicsSpec,
-    ExportSpec,
-)
-from astrally.core.spec import Spec
-from astrally.core.validate import validate_spec
-from astrally.core.errors import (
-    HamrError,
-    SpecValidationError,
-    BuildError,
-    ExportError,
-    AssetNotFoundError,
-)
-from astrally.core.perf import (
-    PerformanceBudget,
-    PerformanceReport,
-    TriangleBudget,
-    DEFAULT_PI5_BUDGET,
-    estimate_build_triangles,
-    estimate_memory_usage,
-    estimate_build_time,
-    check_budget,
-    optimize_spec_for_budget,
-)
-from astrally.core.perf_gate import PerfGate, PerfGateResult
-from astrally.core.gpu_profiles import (
-    GPUProfile,
-    GPU_PROFILES,
-    get_profile,
-    list_profiles,
-    profile_from_spec,
-    validate_profile_compatibility,
-    profile_to_budget,
-)
-from astrally.core.presets import (
-    CHARACTER_PRESETS,
-    get_preset,
-    deep_merge,
-    resolve_preset,
-    validate_preset,
-)
-from astrally.core.pipeline import BuildPipeline, PipelineResult
-from astrally.core.pipeline_integrate import (
-    IntegrationResult,
-    plan_stages,
-    ALL_STAGES,
-    STAGE_STUB_BONES,
-    STAGE_HAIR_MESH,
-    STAGE_CLOTHING_MESH,
-    STAGE_WEIGHT_PAINT,
-    STAGE_SPRING_BONES,
-    STAGE_FIRST_PERSON,
-)
+from astrally.clothing import CLOTH_TYPE_TEMPLATES
 from astrally.core.a11y import (
     format_error,
     get_actionable_suggestion,
-    ERROR_SUGGESTIONS,
-    CLIOptions,
+)
+from astrally.core.constants import VRM_25_BONE_NAMES
+from astrally.core.errors import (
+    AssetNotFoundError,
+    BuildError,
+    ExportError,
+    SpecValidationError,
+)
+from astrally.core.gpu_profiles import (
+    GPU_PROFILES,
+    GPUProfile,
+    profile_to_budget,
+    validate_profile_compatibility,
 )
 
-# ── Module imports (pure-Python paths only) ─────────────────────────────────────
-from astrally.rigs.stub_bones import STUB_BONE_DEFS, detect_missing_bones
-from astrally.rigs.spring_bones import HAIR_SPRING_PRESETS, SpringBoneGroup, SpringBoneCollider
-from astrally.rigs.collision import COLLIDER_REGIONS, CollisionMeshResult
+# ── Core imports (pure Python, no bpy) ──────────────────────────────────────────
+from astrally.core.models import (
+    BodySpec,
+    CharacterSpec,
+    ClothingSpec,
+    FaceSpec,
+    HairSpec,
+)
+from astrally.core.perf import (
+    DEFAULT_PI5_BUDGET,
+    PerformanceReport,
+    check_budget,
+)
+from astrally.core.perf_gate import PerfGate, PerfGateResult
+from astrally.core.pipeline import PipelineResult
+from astrally.core.pipeline_integrate import (
+    ALL_STAGES,
+    STAGE_CLOTHING_MESH,
+    STAGE_FIRST_PERSON,
+    STAGE_HAIR_MESH,
+    STAGE_SPRING_BONES,
+    STAGE_STUB_BONES,
+    STAGE_WEIGHT_PAINT,
+    IntegrationResult,
+    plan_stages,
+)
+from astrally.core.presets import (
+    deep_merge,
+    get_preset,
+    resolve_preset,
+)
+from astrally.core.spec import Spec
+from astrally.core.validate import validate_spec
+from astrally.export.animation_clips import AnimationClip, AnimationKeyframe
+from astrally.export.first_person import (
+    FP_AUTO,
+    FP_BOTH,
+    FP_FIRST_PERSON_ONLY,
+    FP_THIRD_PERSON_ONLY,
+    THIRD_PERSON_ONLY_PATTERNS,
+    VALID_FP_ANNOTATIONS,
+    FirstPersonConfig,
+)
+from astrally.export.vrm_validator import VRMValidationResult, VRMValidator
+from astrally.face import CHEEKBONE_MAP, EYE_SHAPE_MAP, JAW_MAP, LIP_FULLNESS_MAP
 from astrally.hair import HAIR_STYLE_TEMPLATES
-from astrally.clothing import CLOTH_TYPE_TEMPLATES
-from astrally.face import JAW_MAP, CHEEKBONE_MAP, EYE_SHAPE_MAP, LIP_FULLNESS_MAP
 from astrally.materials.anime import (
     EMBLEMATIC_COLORS,
     AnimeMaterialSpec,
     validate_material_spec,
 )
-from astrally.export.vrm_validator import VRMValidator, VRMValidationResult
-from astrally.export.animation_clips import AnimationClip, AnimationKeyframe
-from astrally.export.first_person import (
-    FirstPersonConfig,
-    FP_AUTO,
-    FP_BOTH,
-    FP_THIRD_PERSON_ONLY,
-    FP_FIRST_PERSON_ONLY,
-    VALID_FP_ANNOTATIONS,
-    THIRD_PERSON_ONLY_PATTERNS,
-)
-from astrally.core.constants import VRM_25_BONE_NAMES
+from astrally.rigs.collision import COLLIDER_REGIONS
+from astrally.rigs.spring_bones import HAIR_SPRING_PRESETS
 
+# ── Module imports (pure-Python paths only) ─────────────────────────────────────
+from astrally.rigs.stub_bones import STUB_BONE_DEFS, detect_missing_bones
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 1. TestFullPipelineIntegration
@@ -122,7 +95,7 @@ class TestFullPipelineIntegration:
     """End-to-end tests for the full build pipeline flow."""
 
     def test_spec_to_build_context(self, sample_spec: CharacterSpec) -> None:
-        """Create a Spec, pass through BuildContext-style validation, verify all fields populated."""
+        """Validate a Spec and check that all build fields are populated."""
         # Build a Spec from the character
         spec = Spec(sample_spec)
 
@@ -190,7 +163,7 @@ class TestFullPipelineIntegration:
         assert stages == expected_order
 
         # Verify ALL_STAGES matches
-        assert ALL_STAGES == expected_order
+        assert expected_order == ALL_STAGES
 
     def test_pipeline_error_propagation(self) -> None:
         """Errors in early stages prevent later stages from succeeding."""
@@ -279,7 +252,9 @@ class TestFullPipelineIntegration:
         forced = gate.check_gate(spec=sample_spec, force=True)
         assert forced.allowed is True
 
-    def test_gpu_profile_integration(self, sample_spec: CharacterSpec, pi5_profile: GPUProfile) -> None:
+    def test_gpu_profile_integration(
+        self, sample_spec: CharacterSpec, pi5_profile: GPUProfile
+    ) -> None:
         """GPU profile adjusts build parameters."""
         # Pi 5 profile should constrain triangle budget
         assert pi5_profile.max_triangles == 20_000
@@ -363,7 +338,9 @@ class TestModuleIntegration:
 
         # Our sample has "full-outfit"
         full_outfit_tmpl = CLOTH_TYPE_TEMPLATES["full-outfit"]
-        assert "torso" in full_outfit_tmpl["layers"] or "torso" in full_outfit_tmpl.get("mesh_pattern", "")
+        assert "torso" in full_outfit_tmpl["layers"] or "torso" in full_outfit_tmpl.get(
+            "mesh_pattern", ""
+        )
 
     def test_spec_to_presets(self, sample_spec: CharacterSpec) -> None:
         """Spec preset name resolves to full preset with all sub-specs."""
@@ -653,7 +630,12 @@ class TestCrossModuleDataFlow:
         # Check specific validation failures
         error_text = " ".join(errors)
         assert "build" in error_text or "body" in error_text
-        assert "height_cm" in error_text or "range" in error_text.lower() or "invalid" in error_text.lower() or "outside" in error_text
+        assert (
+            "height_cm" in error_text
+            or "range" in error_text.lower()
+            or "invalid" in error_text.lower()
+            or "outside" in error_text
+        )
 
     def test_error_to_a11y_format(self) -> None:
         """Core errors produce actionable a11y suggestions."""
@@ -675,7 +657,11 @@ class TestCrossModuleDataFlow:
         # AssetNotFoundError
         asset_err = AssetNotFoundError("Base mesh not found", path="/tmp/mesh.obj")
         suggestion = get_actionable_suggestion(asset_err)
-        assert "path" in suggestion.lower() or "file" in suggestion.lower() or "asset" in suggestion.lower()
+        assert (
+            "path" in suggestion.lower()
+            or "file" in suggestion.lower()
+            or "asset" in suggestion.lower()
+        )
 
         # format_error returns structured dict
         error_dict = format_error(spec_err)
@@ -687,4 +673,7 @@ class TestCrossModuleDataFlow:
         # Unknown error type gets fallback
         runtime_err = RuntimeError("Something unexpected")
         suggestion = get_actionable_suggestion(runtime_err)
-        assert "Blender" in suggestion or suggestion == "Check the error details and consult the documentation"
+        assert (
+            "Blender" in suggestion
+            or suggestion == "Check the error details and consult the documentation"
+        )

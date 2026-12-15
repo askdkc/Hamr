@@ -2,7 +2,10 @@
 # Hamr Phase 11 T5 Tests — Rig Verification Tool
 # =============================================================================
 
+from importlib import import_module
+
 import pytest
+
 from astrally.core.constants import VRM_25_BONE_NAMES
 from astrally.rigs.verify import (
     MB_LAB_NAMES_TO_VRM,
@@ -15,7 +18,6 @@ from astrally.rigs.verify import (
     generate_rig_report,
     verify_bone_list,
 )
-
 
 # ── Test fixtures ──────────────────────────────────────────────────────────
 
@@ -646,7 +648,7 @@ class TestRigVerifierBlender:
         """RigVerifier.verify() raises RuntimeError without bpy."""
         verifier = RigVerifier()
         try:
-            import bpy
+            import_module("bpy")
             # If bpy is available, we skip this test
             pytest.skip("bpy available — cannot test RuntimeError path")
         except ImportError:
@@ -657,7 +659,7 @@ class TestRigVerifierBlender:
         """RigVerifier.check_bone_count() raises RuntimeError without bpy."""
         verifier = RigVerifier()
         try:
-            import bpy
+            import_module("bpy")
             pytest.skip("bpy available — cannot test RuntimeError path")
         except ImportError:
             with pytest.raises(RuntimeError, match="bpy not available"):
@@ -667,7 +669,7 @@ class TestRigVerifierBlender:
         """RigVerifier.check_naming_conventions() raises RuntimeError without bpy."""
         verifier = RigVerifier()
         try:
-            import bpy
+            import_module("bpy")
             pytest.skip("bpy available — cannot test RuntimeError path")
         except ImportError:
             with pytest.raises(RuntimeError, match="bpy not available"):
@@ -677,7 +679,7 @@ class TestRigVerifierBlender:
         """RigVerifier.check_hierarchy() raises RuntimeError without bpy."""
         verifier = RigVerifier()
         try:
-            import bpy
+            import_module("bpy")
             pytest.skip("bpy available — cannot test RuntimeError path")
         except ImportError:
             with pytest.raises(RuntimeError, match="bpy not available"):
@@ -687,7 +689,7 @@ class TestRigVerifierBlender:
         """RigVerifier returns error report for nonexistent armature."""
         # This test is Blender-dependent
         try:
-            import bpy
+            import_module("bpy")
         except ImportError:
             pytest.skip("bpy not available")
             return

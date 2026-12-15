@@ -15,9 +15,6 @@ import os
 import platform
 from dataclasses import dataclass, field
 
-from astrally.core.perf import PerformanceBudget, MEMORY_TIERS
-
-
 # ── GPUProfile Dataclass ────────────────────────────────────────────────
 
 @dataclass
@@ -264,17 +261,16 @@ def validate_profile_compatibility(profile_name: str, spec: dict) -> list[str]:
     hair = spec.get("hair")
     if isinstance(hair, dict):
         style = hair.get("style", "straight")
-        # Map perf.py style names to our recommended_hair_styles list
-        # The recommended_hair_styles list uses our naming convention
-        style_name = style
-        if style_name not in profile.recommended_hair_styles and style != "none":
-            # Check if it's a known complex style that should be in the list
-            if style_name not in ("straight", "bun"):
-                warnings.append(
-                    f"Hair style '{style_name}' may not render well on "
-                    f"profile '{profile_name}' — recommended: "
-                    f"{', '.join(profile.recommended_hair_styles)}"
-                )
+        if style not in profile.recommended_hair_styles and style not in (
+            "none",
+            "straight",
+            "bun",
+        ):
+            warnings.append(
+                f"Hair style '{style}' may not render well on "
+                f"profile '{profile_name}' — recommended: "
+                f"{', '.join(profile.recommended_hair_styles)}"
+            )
 
     # ── Texture resolution ───────────────────────────────────────────
     textures = spec.get("textures")
@@ -288,22 +284,21 @@ def validate_profile_compatibility(profile_name: str, spec: dict) -> list[str]:
 
     # ── SSS / Anisotropic feature gates ──────────────────────────────
     body = spec.get("body")
-    if isinstance(body, dict):
-        skin = body.get("skin", {})
-        if isinstance(skin, dict):
-            if skin.get("sss_enabled") and not profile.supports_sss:
-                warnings.append(
-                    f"Spec requests SSS but profile '{profile_name}' "
-                    f"does not support skin subsurface scattering"
-                )
-        hair_spec = body.get("hair", {}) if isinstance(body, dict) else {}
-        # Also check top-level hair for anisotropic
-    if isinstance(hair, dict):
-        if hair.get("anisotropic_enabled") and not profile.supports_anisotropic:
-            warnings.append(
-                f"Spec requests anisotropic shading but profile "
-                f"'{profile_name}' does not support hair anisotropic shading"
-            )
+    skin = body.get("skin") if isinstance(body, dict) else None
+    if isinstance(skin, dict) and skin.get("sss_enabled") and not profile.supports_sss:
+        warnings.append(
+            f"Spec requests SSS but profile '{profile_name}' "
+            "does not support skin subsurface scattering"
+        )
+    if (
+        isinstance(hair, dict)
+        and hair.get("anisotropic_enabled")
+        and not profile.supports_anisotropic
+    ):
+        warnings.append(
+            f"Spec requests anisotropic shading but profile "
+            f"'{profile_name}' does not support hair anisotropic shading"
+        )
 
     # ── Build time (rough estimate, scaled by profile speed) ─────────
     # Base times assume Pi 5–class hardware. Scale by a speed factor

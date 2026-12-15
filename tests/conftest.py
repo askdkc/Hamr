@@ -12,6 +12,23 @@ from __future__ import annotations
 
 import pytest
 
+from astrally.core.gpu_profiles import GPU_PROFILES, GPUProfile
+from astrally.core.models import (
+    BodySpec,
+    BreastPhysicsSpec,
+    CharacterSpec,
+    ClothingSpec,
+    CustomExpressionSpec,
+    ExportSpec,
+    ExpressionSpec,
+    EyeSpec,
+    FaceSpec,
+    HairColorSpec,
+    HairPhysicsSpec,
+    HairSpec,
+    PhysicsSpec,
+    SkinSpec,
+)
 
 # ── Custom markers ──────────────────────────────────────────────────────────
 
@@ -33,24 +50,6 @@ def pytest_collection_modifyitems(config, items):
         if "blender" in item.keywords and not run_blender:
             item.add_marker(skip_blender)
 
-from astrally.core.models import (
-    CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    EyeSpec,
-    SkinSpec,
-    ClothingSpec,
-    ExpressionSpec,
-    CustomExpressionSpec,
-    PhysicsSpec,
-    HairPhysicsSpec,
-    BreastPhysicsSpec,
-    ExportSpec,
-)
-from astrally.core.perf import PerformanceBudget, DEFAULT_PI5_BUDGET
-from astrally.core.gpu_profiles import GPUProfile, GPU_PROFILES
 
 
 # ── Fully-populated Spec ─────────────────────────────────────────────────────

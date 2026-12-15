@@ -87,7 +87,8 @@ def _mesh(path):
         raise ValueError("mesh packet exceeds size limit")
     data = read_json(path)
     if (
-        set(data) - {"uv", "corner_uv", "colors_srgb", "optics_rgba"} != {"version", "vertices", "faces"}
+        set(data) - {"uv", "corner_uv", "colors_srgb", "optics_rgba"}
+        != {"version", "vertices", "faces"}
         or data["version"] != "astrally.world-mesh/1"
     ):
         raise ValueError("expected a data-only Astrally world mesh")

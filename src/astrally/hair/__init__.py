@@ -12,12 +12,26 @@ Phase 11: Hair mesh generation added (mesh.py) — guide curves → Bezier → m
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field, asdict
-from enum import Enum
-from typing import Optional
+from dataclasses import asdict, dataclass
 
-from astrally.core.models import HairSpec, HairColorSpec, HairStyle, HairLength, HairPhysicsSpec
-from astrally.core.textures import generate_hair_texture
+from astrally.core.models import HairColorSpec, HairSpec
+from astrally.core.models import HairLength as HairLength
+from astrally.core.models import HairPhysicsSpec as HairPhysicsSpec
+from astrally.core.models import HairStyle as HairStyle
+from astrally.core.textures import generate_hair_texture as generate_hair_texture
+from astrally.hair.mesh import (
+    BLENDER_AVAILABLE,
+    HAIR_LENGTH_SCALE,
+    HAIR_MESH_STYLES,
+    GuideCurve,
+    HairMeshGenerator,
+    HairMeshResult,
+    apply_wave_to_curve,
+    compute_strand_count,
+    create_hair_material,
+    generate_guide_curves,
+    interpolate_curve_points,
+)
 
 logger = logging.getLogger("astrally.hair")
 
@@ -145,7 +159,11 @@ def resolve_hair(spec: HairSpec) -> HairBuildResult:
     length_factor = normalized_length * template.get("length_factor", 1.0)
 
     # Resolve curl
-    curl = spec.curl_tightness if spec.curl_tightness is not None else template.get("default_curl", 0.0)
+    curl = (
+        spec.curl_tightness
+        if spec.curl_tightness is not None
+        else template.get("default_curl", 0.0)
+    )
 
     # Resolve color
     color = spec.color
@@ -162,14 +180,16 @@ def resolve_hair(spec: HairSpec) -> HairBuildResult:
         "drag": 0.4,
         "collider_radius": 0.02,
     }
-    if hasattr(spec, "physics") and spec.physics is not None:
-        if hasattr(spec.physics, "stiffness"):
-            physics["stiffness"] = spec.physics.stiffness
-            physics["gravity"] = spec.physics.gravity
-            physics["drag"] = spec.physics.drag
+    settings = getattr(spec, "physics", None)
+    if hasattr(settings, "stiffness"):
+        physics["stiffness"] = settings.stiffness
+        physics["gravity"] = settings.gravity
+        physics["drag"] = settings.drag
 
     # Shell count override
-    shell_override = spec.shell_layers if spec.shell_layers != template.get("shell_count", 6) else None
+    shell_override = (
+        spec.shell_layers if spec.shell_layers != template.get("shell_count", 6) else None
+    )
 
     # Material targets (will be matched at Blender level)
     material_targets = ["hair"]  # Generic target, Blender script classifies
@@ -199,7 +219,7 @@ def _match_gradient_preset(color: HairColorSpec) -> str | None:
     for preset_name, preset_colors in HAIR_GRADIENT_PRESETS.items():
         roots_hsv = hex_to_hsv(color.roots)
         preset_hsv = hex_to_hsv(preset_colors["roots"])
-        distance = sum((a - b) ** 2 for a, b in zip(roots_hsv, preset_hsv))
+        distance = sum((a - b) ** 2 for a, b in zip(roots_hsv, preset_hsv, strict=True))
 
         if distance < best_distance:
             best_distance = distance
@@ -228,25 +248,6 @@ def list_gradient_presets() -> dict[str, dict[str, str]]:
     """List all available hair color gradient presets."""
     return dict(HAIR_GRADIENT_PRESETS)
 
-
-# ── Phase 11: Hair mesh generation re-exports ────────────────────────────────
-# Import pure-Python geometry functions and Blender-dependent classes from
-# the mesh sub-module.  This keeps the config layer (above) intact while
-# exposing the mesh layer to consumers.
-
-from astrally.hair.mesh import (  # noqa: E402
-    HAIR_MESH_STYLES,
-    HAIR_LENGTH_SCALE,
-    GuideCurve,
-    HairMeshResult,
-    BLENDER_AVAILABLE,
-    generate_guide_curves,
-    compute_strand_count,
-    interpolate_curve_points,
-    apply_wave_to_curve,
-    HairMeshGenerator,
-    create_hair_material,
-)
 
 __all__ = [
     # Config layer (Phase 7)

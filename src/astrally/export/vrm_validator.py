@@ -17,8 +17,6 @@ import json
 import logging
 import struct
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any
 
 from astrally.core.constants import VRM_25_BONE_NAMES
 
@@ -27,6 +25,8 @@ logger = logging.getLogger("astrally.export.vrm_validator")
 # ── glTF 2.0 constants ──────────────────────────────────────────────────────
 GLTF_MAGIC = b"glTF"       # First 4 bytes of a valid glTF binary
 GLTF_VERSION_2 = 2          # glTF 2.0 spec version
+
+JSON_CHUNK_TYPE = 0x4E4F534A
 
 # VRM extension names
 VRM_0X_EXTENSION = "VRM"
@@ -402,9 +402,7 @@ class VRMValidator:
 
             # Check for standard presets
             standard = {"happy", "sad", "angry", "surprised", "neutral"}
-            # VRM 0.x uses Japanese/Kebab-case variants
-            standard_vrm0x = {"happy", "sad", "angry", "surprised", "neutral",
-                              "Happy", "Sad", "Angry", "Surprised", "Neutral"}
+            standard_vrm0x = standard | {name.capitalize() for name in standard}
             overlap = expression_names & standard_vrm0x
 
             if len(overlap) < 3:
@@ -413,14 +411,8 @@ class VRMValidator:
                     f"recommend at least happy, sad, angry, surprised, neutral"
                 )
 
-        elif isinstance(expressions, dict):
-            # VRM 1.0 expressions is a dict with preset and custom keys
-            preset = expressions.get("preset", {})
-            if not preset:
-                # Could be structured differently
-                if len(expressions) == 0:
-                    warnings.append("Expressions dict is empty")
-                    return warnings
+        elif isinstance(expressions, dict) and not expressions:
+            warnings.append("Expressions dict is empty")
 
         return warnings
 
@@ -586,8 +578,6 @@ def extract_json_chunk(binary: bytes) -> dict:
     chunk0_length = struct.unpack_from("<I", binary, chunk_offset)[0]
     chunk0_type = struct.unpack_from("<I", binary, chunk_offset + 4)[0]
 
-    # JSON chunk type = 0x4E4F534A
-    JSON_CHUNK_TYPE = 0x4E4F534A
     if chunk0_type != JSON_CHUNK_TYPE:
         raise ValueError(
             f"First chunk is not JSON (type: 0x{chunk0_type:08X})"

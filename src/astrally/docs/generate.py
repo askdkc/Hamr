@@ -14,12 +14,8 @@ Phase 13 T5: The forge breathes documentation.
 from __future__ import annotations
 
 import argparse
-import io
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
-
 
 # ── Data Classes ─────────────────────────────────────────────────────────────
 
@@ -88,7 +84,6 @@ def generate_cli_reference() -> str:
     Returns:
         A complete Markdown string representing the CLI reference.
     """
-    from astrally.cli import main as cli_main
 
     # We need to build the parser ourselves to inspect it
     # (main() calls parse_args which exits)
@@ -211,7 +206,7 @@ def _build_parser() -> argparse.ArgumentParser:
     gen_p = docs_sub.add_parser("generate", help="Generate all documentation files")
     gen_p.add_argument("--output", "-o", default="docs",
                        help="Output directory for generated docs")
-    audit_p = docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
+    docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
 
     return parser
 
@@ -236,9 +231,10 @@ def _extract_command(name: str, parser: argparse.ArgumentParser) -> CliCommand:
             flag_str = ", ".join(flags)
             if action.choices:
                 desc += f" (choices: {', '.join(str(c) for c in action.choices)})"
-            if action.default is not None and action.default != argparse.SUPPRESS:
-                if not isinstance(action.default, (bool,)):
-                    desc += f" (default: {action.default})"
+            if action.default not in (None, argparse.SUPPRESS) and not isinstance(
+                action.default, bool
+            ):
+                desc += f" (default: {action.default})"
             options.append((flag_str, desc))
         else:
             # Positional argument
@@ -430,8 +426,6 @@ def generate_preset_guide() -> str:
     from astrally.core.presets import (
         CHARACTER_PRESETS,
         PRESET_CATEGORIES,
-        validate_preset,
-        deep_merge,
     )
 
     lines = [
@@ -460,7 +454,9 @@ def generate_preset_guide() -> str:
         lines.append(f"- Height: {body.get('height_cm', '?')} cm")
         lines.append(f"- Build: {body.get('build', '?')}")
         skin = body.get("skin", {})
-        lines.append(f"- Skin: {skin.get('base_hex', '?')} ({skin.get('undertone', '?')} undertone)")
+        lines.append(
+            f"- Skin: {skin.get('base_hex', '?')} ({skin.get('undertone', '?')} undertone)"
+        )
         lines.append("")
 
         # Face
@@ -468,7 +464,10 @@ def generate_preset_guide() -> str:
         eyes = face.get("eyes", {})
         lines.append("**Face:**")
         lines.append(f"- Jaw: {face.get('jaw', '?')}, Cheekbones: {face.get('cheekbones', '?')}")
-        lines.append(f"- Eyes: {eyes.get('iris_hex', '?')} ({eyes.get('shape', '?')}, size {eyes.get('size', '?')})")
+        lines.append(
+            f"- Eyes: {eyes.get('iris_hex', '?')} ({eyes.get('shape', '?')}, "
+            f"size {eyes.get('size', '?')})"
+        )
         lines.append(f"- Lip fullness: {face.get('lip_fullness', '?')}")
         lines.append("")
 
@@ -477,8 +476,13 @@ def generate_preset_guide() -> str:
         color = hair.get("color", {})
         lines.append("**Hair:**")
         lines.append(f"- Style: {hair.get('style', '?')}, Length: {hair.get('length', '?')}")
-        lines.append(f"- Volume: {hair.get('volume', '?')}, Curl: {hair.get('curl_tightness', '?')}")
-        lines.append(f"- Colors: {color.get('roots', '?')} → {color.get('mid', '?')} → {color.get('tips', '?')}")
+        lines.append(
+            f"- Volume: {hair.get('volume', '?')}, Curl: {hair.get('curl_tightness', '?')}"
+        )
+        lines.append(
+            f"- Colors: {color.get('roots', '?')} → {color.get('mid', '?')} "
+            f"→ {color.get('tips', '?')}"
+        )
         lines.append("")
 
     # ── Categories ──────────────────────────────────────────────────
@@ -563,7 +567,10 @@ def generate_preset_guide() -> str:
     lines.append("- `body.proportions.*`: 0.0 – 1.0")
     lines.append("")
     lines.append("### String Enums")
-    lines.append("- `body.build`: athletic-slender, athletic, slender, curvy, average, tall, petite, muscular")
+    lines.append(
+        "- `body.build`: athletic-slender, athletic, slender, curvy, "
+        "average, tall, petite, muscular"
+    )
     lines.append("- `face.jaw`: V-shape, round, square, heart")
     lines.append("- `face.cheekbones`: high, low, medium")
     lines.append("- `face.eyes.shape`: cat-tilt, round, narrow, droopy")
@@ -800,7 +807,7 @@ def generate_readme_cli_reference() -> list[str]:
 
 def generate_readme_presets() -> list[str]:
     """Generate the presets section for README."""
-    from astrally.core.presets import CHARACTER_PRESETS, PRESET_CATEGORIES
+    from astrally.core.presets import CHARACTER_PRESETS
 
     lines = [
         "## 🎭 Character Presets",
@@ -808,9 +815,6 @@ def generate_readme_presets() -> list[str]:
     ]
 
     for name, data in CHARACTER_PRESETS.items():
-        spec = data["spec"]
-        body = spec.get("body", {})
-        hair = spec.get("hair", {})
         lines.append(f"- **{data['display_name']}** (`{name}`) — {data['description']}")
 
     lines.extend([

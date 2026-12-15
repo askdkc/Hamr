@@ -13,9 +13,22 @@ Phase 11: Clothing mesh generation added (mesh.py) — pattern resolve →
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, asdict
-from typing import Optional
+from dataclasses import asdict, dataclass
 
+from astrally.clothing.mesh import _REQUIRED_PATTERN_KEYS as _REQUIRED_PATTERN_KEYS
+from astrally.clothing.mesh import (
+    BLENDER_AVAILABLE,
+    BODY_REGION_VERTEX_GROUPS,
+    CLOTHING_PATTERNS,
+    UV_REGION_MAP,
+    ClothingForge,
+    ClothingMeshGenerator,
+    ClothingMeshResult,
+    classify_material_type,
+    compute_clothing_regions,
+    estimate_triangle_count,
+    resolve_clothing_pattern,
+)
 from astrally.core.models import ClothingSpec
 
 logger = logging.getLogger("astrally.clothing")
@@ -201,26 +214,6 @@ def list_material_categories() -> dict[str, dict]:
     """List all available material categories with their properties."""
     return dict(MATERIAL_CATEGORIES)
 
-
-# ── Phase 11: Clothing mesh generation re-exports ──────────────────────────────
-# Import pure-Python pattern functions and Blender-dependent classes from
-# the mesh sub-module.  This keeps the config layer (above) intact while
-# exposing the mesh layer to consumers.
-
-from astrally.clothing.mesh import (  # noqa: E402
-    CLOTHING_PATTERNS,
-    BODY_REGION_VERTEX_GROUPS,
-    UV_REGION_MAP,
-    _REQUIRED_PATTERN_KEYS,
-    ClothingMeshResult,
-    ClothingMeshGenerator,
-    ClothingForge,
-    BLENDER_AVAILABLE,
-    resolve_clothing_pattern,
-    compute_clothing_regions,
-    estimate_triangle_count,
-    classify_material_type,
-)
 
 __all__ = [
     # Config layer (Phase 7)

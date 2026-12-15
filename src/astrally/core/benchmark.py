@@ -11,16 +11,13 @@ threshold is sacred — exceed it and the forge bellows stop.
 from __future__ import annotations
 
 import json
-import math
 import platform
 import statistics
-import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
-
 
 # ── Benchmark Thresholds ───────────────────────────────────────────────
 

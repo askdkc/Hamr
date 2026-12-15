@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 from astrally.core.release import (
-    ArtifactInfo,
     ReleaseBundle,
     compute_file_hash,
     compute_file_hashes,
@@ -25,7 +24,6 @@ from astrally.core.release import (
     validate_release_bundle,
     write_checksums,
 )
-
 
 # ---------------------------------------------------------------------------
 # compute_file_hash

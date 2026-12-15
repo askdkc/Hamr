@@ -120,7 +120,7 @@ def meets_version(minimum: BlenderVersion, actual: BlenderVersion) -> bool:
     Returns:
         ``True`` if *actual* >= *minimum*, ``False`` otherwise.
     """
-    # dataclass is ordered, so direct comparison works because of @dataclass(frozen=True, order=True)
+    # The ordered dataclass compares version components in declaration order.
     # and the field ordering: major, minor, patch, version_string
     # However, version_string would mess with ordering, so compare tuples.
     actual_tuple = (actual.major, actual.minor, actual.patch)
@@ -200,7 +200,12 @@ def check_blender_compat(blender_path: str | Path | None = None) -> BlenderCompa
                 f"compatibility matrix — assuming feature parity with 3.x"
             )
         else:
-            features = {"headless": False, "python_scripts": False, "vrm_export": False, "eevee": False}
+            features = {
+                "headless": False,
+                "python_scripts": False,
+                "vrm_export": False,
+                "eevee": False,
+            }
             errors.append(
                 f"Blender {version.version_string} is too old — unsupported"
             )

@@ -11,11 +11,9 @@ End-to-end integration tests:
 
 import json
 import os
-import sys
 import subprocess
-import tempfile
+import sys
 from pathlib import Path
-from unittest.mock import patch, MagicMock
 
 import pytest
 
@@ -36,14 +34,21 @@ class TestBlenderEnvironment:
     def blender_check(cls):
         """Run Blender addon check once for the whole class."""
         result = subprocess.run(
-            [resolve_blender(), "--background", "--python-expr",
-             "import addon_utils; "
-             "mods = list(addon_utils.modules()); "
-             "vrm = any('vrm' in m.__name__ for m in mods); "
-             "mblab = any('mblab' in m.__name__ or 'mb-lab' in m.__name__ or 'mb_lab' in m.__name__ for m in mods); "
-             "print(f'VRM={vrm}'); "
-             "print(f'MBLAB={mblab}')"],
-            capture_output=True, text=True, timeout=60,
+            [
+                resolve_blender(),
+                "--background",
+                "--python-expr",
+                "import addon_utils; "
+                "mods = list(addon_utils.modules()); "
+                "vrm = any('vrm' in m.__name__ for m in mods); "
+                "mblab = any('mblab' in m.__name__ or 'mb-lab' in m.__name__ "
+                "or 'mb_lab' in m.__name__ for m in mods); "
+                "print(f'VRM={vrm}'); "
+                "print(f'MBLAB={mblab}')",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         assert result.returncode == 0, result.stderr
         return result
@@ -107,20 +112,33 @@ class TestBuildScriptInBlender:
             capture_output=True, text=True, timeout=60,
         )
         assert "MBLAB_BONES=" in result.stdout, f"MB-Lab bones not found: {result.stdout[-500:]}"
-        assert "TURBO_BONES=" in result.stdout, f"TurboSquid bones not found: {result.stdout[-500:]}"
+        assert "TURBO_BONES=" in result.stdout, (
+            f"TurboSquid bones not found: {result.stdout[-500:]}"
+        )
 
     def test_expression_maps_import(self):
         """Expression maps should be importable inside Blender."""
         result = subprocess.run(
-            [resolve_blender(), "--background", "--python-expr",
-             f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
-             "from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP, TURBOSQUID_EXPRESSION_MAP; "
-             "print(f'MBLAB_EXPR={len(MB_LAB_EXPRESSION_MAP)}'); "
-             "print(f'TURBO_EXPR={len(TURBOSQUID_EXPRESSION_MAP)}')"],
-            capture_output=True, text=True, timeout=60,
+            [
+                resolve_blender(),
+                "--background",
+                "--python-expr",
+                f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r}); "
+                "from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP, "
+                "TURBOSQUID_EXPRESSION_MAP; "
+                "print(f'MBLAB_EXPR={len(MB_LAB_EXPRESSION_MAP)}'); "
+                "print(f'TURBO_EXPR={len(TURBOSQUID_EXPRESSION_MAP)}')",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
-        assert "MBLAB_EXPR=" in result.stdout, f"MB-Lab expressions not found: {result.stdout[-500:]}"
-        assert "TURBO_EXPR=" in result.stdout, f"TurboSquid expressions not found: {result.stdout[-500:]}"
+        assert "MBLAB_EXPR=" in result.stdout, (
+            f"MB-Lab expressions not found: {result.stdout[-500:]}"
+        )
+        assert "TURBO_EXPR=" in result.stdout, (
+            f"TurboSquid expressions not found: {result.stdout[-500:]}"
+        )
 
     def test_helper_functions_import(self):
         """Helper functions should be importable inside Blender."""
@@ -146,10 +164,10 @@ class TestBuildScriptInBlender:
              "print(f'NONE={_classify_material(\"Outfit_Boots\")}')"],
             capture_output=True, text=True, timeout=60,
         )
-        assert "SKIN=skin" in result.stdout, f"Body_MAT not classified as skin"
-        assert "EYE=eye" in result.stdout, f"Eye_Iris not classified as eye"
-        assert "HAIR=hair" in result.stdout, f"Hair_Long not classified as hair"
-        assert "NONE=None" in result.stdout, f"Outfit_Boots should be None"
+        assert "SKIN=skin" in result.stdout, "Body_MAT not classified as skin"
+        assert "EYE=eye" in result.stdout, "Eye_Iris not classified as eye"
+        assert "HAIR=hair" in result.stdout, "Hair_Long not classified as hair"
+        assert "NONE=None" in result.stdout, "Outfit_Boots should be None"
 
 
 # ── Build Script Arg Parsing ──────────────────────────────────────────────────
@@ -193,7 +211,6 @@ class TestPipelineIntegration:
 
     def test_spec_to_json_file(self, tmp_path):
         """Spec can be written to JSON for Blender consumption."""
-        from astrally.core.pipeline import BuildPipeline
         from astrally.core.spec import Spec
 
         spec_content = """

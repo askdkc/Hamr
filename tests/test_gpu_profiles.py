@@ -6,20 +6,20 @@ Elda Járnsdóttir strikes the anvil: every profile must prove its steel.
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from astrally.core.gpu_profiles import (
-    GPUProfile,
     GPU_PROFILES,
+    GPUProfile,
+    auto_detect_profile,
     get_profile,
     list_profiles,
-    auto_detect_profile,
     profile_from_spec,
-    validate_profile_compatibility,
     profile_to_budget,
+    validate_profile_compatibility,
 )
-
 
 # ── GPUProfile Dataclass ────────────────────────────────────────────────
 
@@ -110,7 +110,6 @@ class TestGPUProfilesDict:
         """Pi 5 profile should have the lowest limits of the three."""
         pi5 = GPU_PROFILES["pi5"]
         desktop = GPU_PROFILES["desktop"]
-        cloud = GPU_PROFILES["cloud"]
 
         assert pi5.max_triangles < desktop.max_triangles
         assert pi5.max_texture_resolution < desktop.max_texture_resolution
@@ -250,7 +249,7 @@ class TestAutoDetectProfile:
         """ARM machines should auto-detect as pi5."""
         with patch("astrally.core.gpu_profiles.platform") as mock_platform:
             mock_platform.machine.return_value = "aarch64"
-            with patch("astrally.core.gpu_profiles.os") as mock_os:
+            with patch("astrally.core.gpu_profiles.os"):
                 result = auto_detect_profile()
                 assert result == "pi5"
 

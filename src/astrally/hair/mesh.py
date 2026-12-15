@@ -16,9 +16,9 @@ The Forge Pattern: two layers.
 
 from __future__ import annotations
 
-import math
 import logging
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass
 from typing import Any
 
 logger = logging.getLogger("astrally.hair.mesh")
@@ -332,9 +332,7 @@ def generate_guide_curves(
 
     # Left side curves
     side_angles = _scalp_angles(n_side, n_back, coverage)
-    idx = 0
     for theta_raw, group in side_angles:
-        idx += 1
         if group == "side":
             # Left side
             curves.append(_make_curve(theta_raw, "side", side_sign=-1.0))
@@ -527,7 +525,6 @@ class HairMeshGenerator:
 
         cfg = HAIR_MESH_STYLES[style_name]
         guide_curves = generate_guide_curves(style_name, head_center, head_radius)
-        strand_count = compute_strand_count(style_name, cfg["strand_density"])
         bevel_radius = cfg["cross_section_radius"]
 
         # Collect all interpolated curve data
@@ -720,7 +717,7 @@ def create_hair_material(
     # Add a mid-point for smooth transition
     mid_elem = ramp.color_ramp.elements.new(0.5)
     mid_color = tuple(
-        (r1 + r2) / 2 for r1, r2 in zip(roots_rgb, tips_rgb)
+        (r1 + r2) / 2 for r1, r2 in zip(roots_rgb, tips_rgb, strict=True)
     )
     mid_elem.color = (*mid_color, 1.0)
 
@@ -731,7 +728,6 @@ def create_hair_material(
     # Object info for position
     pos = nodes.new("ShaderNodeNewObject")
     pos.location = (-900, 0)
-    pos.outputs[0].name  # position output
 
     # Map range to normalize Z
     map_range = nodes.new("ShaderNodeMapRange")

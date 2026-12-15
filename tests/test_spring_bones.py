@@ -9,20 +9,19 @@ from __future__ import annotations
 
 import pytest
 
+from astrally.core.models import BreastPhysicsSpec, HairPhysicsSpec
 from astrally.rigs.spring_bones import (
-    SpringBoneGroup,
-    SpringBoneCollider,
-    HAIR_SPRING_PRESETS,
     BREAST_SPRING_PRESETS,
     CLOTHING_SPRING_PRESETS,
     DEFAULT_COLLIDERS,
-    configure_hair_spring,
+    HAIR_SPRING_PRESETS,
+    SpringBoneCollider,
+    SpringBoneGroup,
+    apply_spring_bones,
     configure_breast_spring,
     configure_clothing_spring,
-    apply_spring_bones,
+    configure_hair_spring,
 )
-from astrally.core.models import HairPhysicsSpec, BreastPhysicsSpec
-
 
 # ══════════════════════════════════════════════════════════════════════
 # SpringBoneGroup dataclass tests
@@ -327,7 +326,7 @@ class TestConfigureBreastSpring:
         assert group.center == "spine_01"
         assert len(group.bone_chains) >= 2
 
-    def test_with_BreastPhysicsSpec(self):
+    def test_with_breast_physics_spec(self):
         """BreastPhysicsSpec maps to spring parameters."""
         spec = BreastPhysicsSpec(stiffness=0.4, drag=0.5)
         group = configure_breast_spring(spec)

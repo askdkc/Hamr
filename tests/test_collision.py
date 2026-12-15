@@ -5,19 +5,19 @@ Every shield a sphere, every sphere a guard against clipping.
 Phase 12 (Yggdrasil): The roots drink from geometry.
 """
 
-import pytest
 from dataclasses import fields
+
+import pytest
 
 from astrally.rigs.collision import (
     COLLIDER_REGIONS,
-    CollisionMeshResult,
     CollisionMeshGenerator,
+    CollisionMeshResult,
     compute_collider_radius,
     compute_collision_mesh_summary,
     generate_collider_list,
     validate_collision_config,
 )
-
 
 # ──────────────────────────────────────────────────────────────
 # COLLIDER_REGIONS structure tests
@@ -249,7 +249,7 @@ class TestGenerateColliderList:
         """body_scale should scale all radii."""
         default = generate_collider_list(body_scale=1.0)
         scaled = generate_collider_list(body_scale=2.0)
-        for d, s in zip(default, scaled):
+        for d, s in zip(default, scaled, strict=True):
             assert s.radius == pytest.approx(d.radius * 2.0)
 
     def test_spec_override_radius(self):

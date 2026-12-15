@@ -5,17 +5,14 @@ Every rune must be legible. Every name must be recorded.
 — Eldra Járnsdóttir, The Forge Worker
 """
 
-import inspect
-import pytest
 
 from astrally.docs.api_reference import (
     APIEntry,
+    _discover_astrally_modules,
     collect_api_entries,
     format_signature,
     generate_api_reference,
-    _discover_astrally_modules,
 )
-
 
 # ── APIEntry ─────────────────────────────────────────────────────────────────
 

@@ -5,43 +5,38 @@ Phase 12 T1: The forge worker welds the pipeline shut.
 These tests cover pure-Python functions: no bpy required.
 """
 
-import pytest
-from dataclasses import dataclass, field, asdict
 
-from astrally.core.pipeline_integrate import (
-    IntegrationResult,
-    STAGE_STUB_BONES,
-    STAGE_HAIR_MESH,
-    STAGE_CLOTHING_MESH,
-    STAGE_WEIGHT_PAINT,
-    STAGE_SPRING_BONES,
-    STAGE_FIRST_PERSON,
-    ALL_STAGES,
-    plan_stages,
-    estimate_stage_time,
-    validate_spec_completeness,
-    run_integration_stages,
-    _get_attr,
-    _extract_character_spec,
-    _hex_to_hsv,
-)
+import pytest
+
 from astrally.core.models import (
-    CharacterSpec,
     BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    EyeSpec,
+    CharacterSpec,
     ClothingSpec,
-    PhysicsSpec,
-    HairPhysicsSpec,
-    BreastPhysicsSpec,
     ExportSpec,
     ExpressionSpec,
+    FaceSpec,
+    HairSpec,
+    PhysicsSpec,
+)
+from astrally.core.perf import PerformanceBudget
+from astrally.core.pipeline_integrate import (
+    ALL_STAGES,
+    STAGE_CLOTHING_MESH,
+    STAGE_FIRST_PERSON,
+    STAGE_HAIR_MESH,
+    STAGE_SPRING_BONES,
+    STAGE_STUB_BONES,
+    STAGE_WEIGHT_PAINT,
+    IntegrationResult,
+    _extract_character_spec,
+    _get_attr,
+    _hex_to_hsv,
+    estimate_stage_time,
+    plan_stages,
+    run_integration_stages,
+    validate_spec_completeness,
 )
 from astrally.core.presets import CHARACTER_PRESETS
-from astrally.core.perf import PerformanceBudget
-
 
 # ── IntegrationResult dataclass tests ───────────────────────────────────────
 
@@ -354,7 +349,6 @@ class TestValidateSpecCompleteness:
 
     def test_missing_body_warning(self) -> None:
         """Missing body section should generate a warning."""
-        spec = CharacterSpec(name="No Body")
         # body has a default factory, so it won't be None
         # but we can test with a dict that omits it
         spec_dict = {"name": "No Body Dict"}

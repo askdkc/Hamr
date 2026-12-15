@@ -7,25 +7,21 @@ blending, category queries, lookups, and VRM conversion.
 
 from __future__ import annotations
 
-import math
 import pytest
 
 from astrally.rigs.poses import (
+    POSE_PRESETS,
     BonePose,
     PosePreset,
-    POSE_PRESETS,
-    VALID_BONE_NAMES,
-    VALID_BLEND_SHAPES,
-    validate_pose,
-    create_pose,
     blend_poses,
-    get_poses_by_category,
+    create_pose,
     get_pose,
-    list_pose_names,
+    get_poses_by_category,
     list_categories,
+    list_pose_names,
     pose_to_vrm,
+    validate_pose,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # BonePose dataclass tests

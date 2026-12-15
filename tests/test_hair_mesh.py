@@ -10,21 +10,22 @@ integration runs inside Blender.
 from __future__ import annotations
 
 import math
+
 import pytest
 
 from astrally.hair.mesh import (
-    HAIR_MESH_STYLES,
     _REQUIRED_STYLE_KEYS,
-    HAIR_LENGTH_SCALE,
-    GuideCurve,
-    HairMeshResult,
     BLENDER_AVAILABLE,
-    generate_guide_curves,
-    compute_strand_count,
-    interpolate_curve_points,
-    apply_wave_to_curve,
+    HAIR_LENGTH_SCALE,
+    HAIR_MESH_STYLES,
+    GuideCurve,
     HairMeshGenerator,
+    HairMeshResult,
+    apply_wave_to_curve,
+    compute_strand_count,
     create_hair_material,
+    generate_guide_curves,
+    interpolate_curve_points,
 )
 
 # ══════════════════════════════════════════════════════════════════════
@@ -49,7 +50,7 @@ class TestHairMeshStyles:
 
     def test_each_style_has_display_name(self):
         """Each style has a human-readable display_name."""
-        for name, cfg in HAIR_MESH_STYLES.items():
+        for cfg in HAIR_MESH_STYLES.values():
             assert isinstance(cfg["display_name"], str)
             assert len(cfg["display_name"]) > 0
 
@@ -356,7 +357,7 @@ class TestApplyWaveToCurve:
         """Wave deformation preserves Y (vertical) coordinates."""
         pts = [(0.0, -i * 0.1, 0.0) for i in range(10)]
         result = apply_wave_to_curve(pts, amplitude=0.02, frequency=2.0)
-        for orig, wavy in zip(pts, result):
+        for orig, wavy in zip(pts, result, strict=True):
             assert abs(wavy[1] - orig[1]) < 1e-10
 
     def test_wave_same_length(self):
@@ -381,7 +382,7 @@ class TestApplyWaveToCurve:
         wave0 = apply_wave_to_curve(pts, amplitude=0.02, frequency=2.0, phase=0.0)
         wave_pi = apply_wave_to_curve(pts, amplitude=0.02, frequency=2.0, phase=math.pi)
         # Not all points should be the same
-        differs = sum(1 for a, b in zip(wave0, wave_pi) if abs(a[0] - b[0]) > 1e-6)
+        differs = sum(1 for a, b in zip(wave0, wave_pi, strict=True) if abs(a[0] - b[0]) > 1e-6)
         assert differs > 0
 
     def test_single_point_unchanged(self):

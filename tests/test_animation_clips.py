@@ -6,22 +6,20 @@ Phase 13 T4: idle_breathe, idle_shift_weight, idle_look_around, walk_cycle_ref
 
 from __future__ import annotations
 
-import math
 import pytest
 
 from astrally.export.animation_clips import (
-    AnimationKeyframe,
-    AnimationClip,
+    _VALID_BONE_NAMES,
+    MB_LAB_TO_VRM,
     PRESET_CLIPS,
+    AnimationClip,
+    AnimationKeyframe,
     create_clip,
     create_keyframe,
     get_preset_clips,
     keyframes_to_dict,
     validate_clip,
-    MB_LAB_TO_VRM,
-    _VALID_BONE_NAMES,
 )
-
 
 # ── AnimationKeyframe tests ───────────────────────────────────────
 
@@ -565,7 +563,7 @@ class TestGetPresetClips:
 
     def test_values_are_animation_clips(self):
         clips = get_preset_clips()
-        for name, clip in clips.items():
+        for clip in clips.values():
             assert isinstance(clip, AnimationClip)
 
 

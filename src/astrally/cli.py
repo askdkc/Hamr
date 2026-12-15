@@ -136,7 +136,11 @@ def cmd_build(args: argparse.Namespace) -> int:
             }
             print(format_json_output(result_data, opts))
         elif not should_suppress_output(opts):
-            print(format_output(f"✓ Character built: {result.output_path}", severity="success", options=opts))
+            print(
+                format_output(
+                    f"✓ Character built: {result.output_path}", severity="success", options=opts
+                )
+            )
             if result.output_size_mb:
                 print(f"  Size: {result.output_size_mb:.1f} MB")
             print(f"  Time: {result.elapsed:.1f}s")
@@ -187,10 +191,17 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
     if errors:
         if opts.json_output:
-            error_data = [format_error(e, opts) if isinstance(e, Exception) else {"message": str(e)} for e in errors]
+            error_data = [
+                format_error(e, opts) if isinstance(e, Exception) else {"message": str(e)}
+                for e in errors
+            ]
             print(format_json_output({"valid": False, "errors": error_data}, opts))
         else:
-            print(format_output(f"✗ {len(errors)} validation error(s):", severity="error", options=opts))
+            print(
+                format_output(
+                    f"✗ {len(errors)} validation error(s):", severity="error", options=opts
+                )
+            )
             for err in errors:
                 print(format_output(f"  • {err}", severity="error", options=opts))
         return 1
@@ -219,7 +230,10 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         if opts.json_output:
             print(format_json_output(format_error(e, opts), opts))
         else:
-            print(format_output(f"✗ Inspection error: {e}", severity="error", options=opts), file=sys.stderr)
+            print(
+                format_output(f"✗ Inspection error: {e}", severity="error", options=opts),
+                file=sys.stderr,
+            )
         return 1
 
 
@@ -278,15 +292,24 @@ def cmd_verify_rig(args: argparse.Namespace) -> int:
         result = verify_vrm_rig(vrm_path)
     except FileNotFoundError:
         if opts.json_output:
-            print(format_json_output(format_error(FileNotFoundError(vrm_path), opts), opts), file=sys.stderr)
+            print(
+                format_json_output(format_error(FileNotFoundError(vrm_path), opts), opts),
+                file=sys.stderr,
+            )
         else:
-            print(format_output(f"✗ File not found: {vrm_path}", severity="error", options=opts), file=sys.stderr)
+            print(
+                format_output(f"✗ File not found: {vrm_path}", severity="error", options=opts),
+                file=sys.stderr,
+            )
         return 1
     except Exception as e:
         if opts.json_output:
             print(format_json_output(format_error(e, opts), opts), file=sys.stderr)
         else:
-            print(format_output(f"✗ Error reading file: {e}", severity="error", options=opts), file=sys.stderr)
+            print(
+                format_output(f"✗ Error reading file: {e}", severity="error", options=opts),
+                file=sys.stderr,
+            )
         return 1
 
     report = result["report"]
@@ -307,7 +330,13 @@ def cmd_verify_rig(args: argparse.Namespace) -> int:
     valid = result["valid"]
 
     if args.strict and result["naming_issues"]:
-        print(format_output("\n⚠  Strict mode: treating naming issues as errors", severity="warning", options=opts))
+        print(
+            format_output(
+                "\n⚠  Strict mode: treating naming issues as errors",
+                severity="warning",
+                options=opts,
+            )
+        )
         valid = False
 
     return 0 if valid else 1
@@ -348,7 +377,8 @@ def cmd_check_env(args: argparse.Namespace) -> int:
     print(format_output("Astrally Build Environment Check", severity="info", options=opts))
     print("=" * 40)
 
-    print(f"  Blender:     {'✓ ' + str(env.get('blender_version', '')) if blender_ok else '✗ Not found'}")
+    blender_status = f"✓ {env.get('blender_version', '')}" if blender_ok else "✗ Not found"
+    print(f"  Blender:     {blender_status}")
     print(f"  Build script: {'✓ Found' if env.get('build_script') else '✗ Not found'}")
     print(f"  Sculta:      {env.get('sculta_error') or env['sculta'] or 'Not found (model)'}")
     print(f"  RIFE Metal:  {env['rife_metal'] or 'Not found (direct inbetween --backend metal)'}")
@@ -398,11 +428,20 @@ def cmd_docs(args: argparse.Namespace) -> int:
         if opts.json_output:
             print(format_json_output(format_error(e, opts), opts), file=sys.stderr)
         else:
-            print(format_output(f"✗ Documentation generation failed: {e}", severity="error", options=opts), file=sys.stderr)
+            print(
+                format_output(
+                    f"✗ Documentation generation failed: {e}", severity="error", options=opts
+                ),
+                file=sys.stderr,
+            )
         return 1
 
     if not should_suppress_output(opts) and not opts.json_output:
-        print(format_output(f"✓ Documentation generated in {output_dir}/", severity="success", options=opts))
+        print(
+            format_output(
+                f"✓ Documentation generated in {output_dir}/", severity="success", options=opts
+            )
+        )
     return 0
 
 
@@ -477,7 +516,12 @@ def main() -> int:
         help="YAML spec or .sculta model (optional with --preset)",
     )
     build_parser.add_argument("--out", "-o", default="output/", help="Output directory")
-    build_parser.add_argument("--format", "-f", choices=["vrm1", "vrm", "glb", "blend"], help="Override the spec format (default vrm1)")
+    build_parser.add_argument(
+        "--format",
+        "-f",
+        choices=["vrm1", "vrm", "glb", "blend"],
+        help="Override the spec format (default vrm1)",
+    )
     build_parser.add_argument(
         "--base", "-b",
         help="Base mesh (.sculta, .vrm, .fbx, .glb, .obj), builtin, portrait or mblab"
@@ -498,12 +542,20 @@ def main() -> int:
         action="store_true",
         help="Force build even if spec exceeds performance budget",
     )
-    build_parser.add_argument("--dry-run", action="store_true", help="Resolve spec and forges without launching Blender")
-    build_parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output with forge details")
+    build_parser.add_argument(
+        "--dry-run", action="store_true", help="Resolve spec and forges without launching Blender"
+    )
+    build_parser.add_argument(
+        "--verbose", "-v", action="store_true", help="Verbose output with forge details"
+    )
     build_parser.add_argument("--keep-temp", action="store_true", help="Keep temp files (debug)")
-    build_parser.add_argument("--max-tex", type=int, default=0, help="Texture cap in pixels (defaults to budget limit)")
+    build_parser.add_argument(
+        "--max-tex", type=int, default=0, help="Texture cap in pixels (defaults to budget limit)"
+    )
     build_parser.add_argument("--timeout", type=int, default=600, help="Blender timeout in seconds")
-    build_parser.add_argument("--blender-path", default=None, help="Blender executable or macOS .app")
+    build_parser.add_argument(
+        "--blender-path", default=None, help="Blender executable or macOS .app"
+    )
     build_parser.set_defaults(func=cmd_build)
 
     variants = subparsers.add_parser("variants", help="Try material colors on a GLB or VRM")
@@ -570,33 +622,30 @@ def main() -> int:
     docs_sub = docs_parser.add_subparsers(dest="docs_command", help="Documentation commands")
     register_production_docs(docs_sub)
     docs_gen = docs_sub.add_parser("generate", help="Generate all documentation files")
-    docs_gen.add_argument("--output", "-o", default="docs", help="Output directory for generated docs")
+    docs_gen.add_argument(
+        "--output", "-o", default="docs", help="Output directory for generated docs"
+    )
     docs_gen.set_defaults(func=cmd_docs)
 
     # docs audit
     docs_audit = docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
     docs_audit.set_defaults(func=cmd_docs_audit)
 
+    from astrally.catalog import register as register_catalog
     from astrally.costume.cli import register as register_costume
+    from astrally.creation import register as register_creation
     from astrally.detail.cli import register as register_detail
     from astrally.direct.cli import register as register_direct
-    from astrally.finish.cli import register as register_finish
     from astrally.eyes.cli import register as register_eyes
     from astrally.face.templates.cli import register as register_faces
-    from astrally.master.cli import register as register_master
-
-    from astrally.production.board import register as register_board
-    from astrally.production.upscale import register as register_upscale
-
-    from astrally.production.catalog_eyes import register as register_eye_catalog
-
-    from astrally.catalog import register as register_catalog
-    from astrally.surface.cli import register as register_surface
-
+    from astrally.finish.cli import register as register_finish
     from astrally.harness.cli import register as register_world
-
-    from astrally.creation import register as register_creation
+    from astrally.master.cli import register as register_master
     from astrally.model import register as register_model
+    from astrally.production.board import register as register_board
+    from astrally.production.catalog_eyes import register as register_eye_catalog
+    from astrally.production.upscale import register as register_upscale
+    from astrally.surface.cli import register as register_surface
 
     register_creation(subparsers)
     register_model(subparsers)

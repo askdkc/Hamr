@@ -17,7 +17,6 @@ protects a spring bone from clipping. Every sphere a shield.
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -358,7 +357,6 @@ class CollisionMeshGenerator:
                 "bpy not available — CollisionMeshGenerator requires Blender"
             )
 
-        scene = bpy.context.scene
         results: list[CollisionMeshResult] = []
 
         # Generate the collider list from spec (pure-Python)

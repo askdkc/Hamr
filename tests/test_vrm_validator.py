@@ -23,15 +23,10 @@ from astrally.export.vrm_validator import (
     parse_vrm_bytes,
 )
 
-
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 def _make_minimal_valid_gltf() -> dict:
     """Create a minimal valid glTF 2.0 dict with VRM 1.0 extension."""
-    bones_list = [
-        {"bone": name, "node": i}
-        for i, name in enumerate(VRM_25_BONE_NAMES)
-    ]
     return {
         "asset": {"version": "2.0", "generator": "test"},
         "scene": 0,
@@ -788,7 +783,9 @@ class TestStrictMode:
             "extensions": {
                 "VRMC_vrm": {
                     "humanoid": {
-                        "humanBones": {name: {"node": i} for i, name in enumerate(VRM_25_BONE_NAMES)},
+                        "humanBones": {
+                            name: {"node": i} for i, name in enumerate(VRM_25_BONE_NAMES)
+                        },
                     },
                 }
             },

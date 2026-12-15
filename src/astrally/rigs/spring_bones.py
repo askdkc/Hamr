@@ -14,8 +14,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from astrally.core.models import HairPhysicsSpec, BreastPhysicsSpec, PhysicsSpec
 from astrally.core.constants import PHYSICS_DEFAULTS
+from astrally.core.models import BreastPhysicsSpec, HairPhysicsSpec
 
 logger = logging.getLogger("astrally.rigs.spring_bones")
 
@@ -221,10 +221,25 @@ CLOTHING_SPRING_PRESETS: dict[str, dict[str, Any]] = {
 # Common collider definitions for anime avatars
 DEFAULT_COLLIDERS: list[dict[str, Any]] = [
     {"name": "head_collider", "bone": "head", "offset": (0.0, 0.0, 0.0), "radius": 0.08},
-    {"name": "upper_body_collider", "bone": "upperChest", "offset": (0.0, 0.0, 0.0), "radius": 0.12},
+    {
+        "name": "upper_body_collider",
+        "bone": "upperChest",
+        "offset": (0.0, 0.0, 0.0),
+        "radius": 0.12,
+    },
     {"name": "lower_body_collider", "bone": "spine", "offset": (0.0, 0.0, 0.0), "radius": 0.1},
-    {"name": "left_shoulder_collider", "bone": "clavicle_L", "offset": (0.0, 0.0, 0.0), "radius": 0.05},
-    {"name": "right_shoulder_collider", "bone": "clavicle_R", "offset": (0.0, 0.0, 0.0), "radius": 0.05},
+    {
+        "name": "left_shoulder_collider",
+        "bone": "clavicle_L",
+        "offset": (0.0, 0.0, 0.0),
+        "radius": 0.05,
+    },
+    {
+        "name": "right_shoulder_collider",
+        "bone": "clavicle_R",
+        "offset": (0.0, 0.0, 0.0),
+        "radius": 0.05,
+    },
 ]
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import copy
 import logging
-from dataclasses import dataclass, field, asdict, fields
+from dataclasses import asdict, dataclass, fields
 
 logger = logging.getLogger("astrally.materials.mtoon")
 
@@ -402,7 +402,7 @@ def mtoon_config_to_vrm_properties(config: MToonConfig) -> dict:
 # glTF Material Conversion
 # ═══════════════════════════════════════════════════════════════
 
-def mtoon_config_to_glTF_material(config: MToonConfig) -> dict:
+def mtoon_config_to_gltf_material(config: MToonConfig) -> dict:
     """Convert an MToonConfig to a glTF 2.0 material dictionary.
 
     The MToon extension dict is embedded under the
@@ -450,6 +450,13 @@ def mtoon_config_to_glTF_material(config: MToonConfig) -> dict:
         material["extensions"]["KHR_materials_unlit"] = {}
 
     return material
+
+
+def __getattr__(name: str):
+    """Keep the original glTF spelling available to existing importers."""
+    if name == "mtoon_config_to_glTF_material":
+        return mtoon_config_to_gltf_material
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -509,7 +516,7 @@ def _lerp_tuple(
     a: tuple[float, ...], b: tuple[float, ...], t: float
 ) -> tuple[float, ...]:
     """Linear interpolation between two tuples of floats."""
-    return tuple(_lerp(ai, bi, t) for ai, bi in zip(a, b))
+    return tuple(_lerp(ai, bi, t) for ai, bi in zip(a, b, strict=False))
 
 
 def blend_mtoon_configs(

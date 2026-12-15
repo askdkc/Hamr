@@ -77,17 +77,23 @@ def check_version_consistency() -> PromotionCheck:
         if match:
             versions["__init__.py"] = match.group(1)
         else:
-            return PromotionCheck("version_consistency", False, "Cannot find __version__ in __init__.py")
+            return PromotionCheck(
+                "version_consistency", False, "Cannot find __version__ in __init__.py"
+            )
     else:
         return PromotionCheck("version_consistency", False, f"Missing {init_path}")
 
     # pyproject.toml
     if pyproject_path.is_file():
-        match = re.search(r'^version\s*=\s*["\']([^"\']+)["\']', pyproject_path.read_text(), re.MULTILINE)
+        match = re.search(
+            r'^version\s*=\s*["\']([^"\']+)["\']', pyproject_path.read_text(), re.MULTILINE
+        )
         if match:
             versions["pyproject.toml"] = match.group(1)
         else:
-            return PromotionCheck("version_consistency", False, "Cannot find version in pyproject.toml")
+            return PromotionCheck(
+                "version_consistency", False, "Cannot find version in pyproject.toml"
+            )
     else:
         return PromotionCheck("version_consistency", False, f"Missing {pyproject_path}")
 
@@ -133,7 +139,9 @@ def check_test_count() -> PromotionCheck:
             if count >= 1900:
                 return PromotionCheck("test_count", True, f"{count} tests collected (≥1900)")
             else:
-                return PromotionCheck("test_count", False, f"Only {count} tests collected (need ≥1900)")
+                return PromotionCheck(
+                    "test_count", False, f"Only {count} tests collected (need ≥1900)"
+                )
         # Try alternate pattern
         match2 = re.search(r'(\d+)\s+test[s]?', output)
         if match2:
@@ -141,8 +149,12 @@ def check_test_count() -> PromotionCheck:
             if count >= 1900:
                 return PromotionCheck("test_count", True, f"{count} tests collected (≥1900)")
             else:
-                return PromotionCheck("test_count", False, f"Only {count} tests collected (need ≥1900)")
-        return PromotionCheck("test_count", False, "Could not determine test count from pytest output")
+                return PromotionCheck(
+                    "test_count", False, f"Only {count} tests collected (need ≥1900)"
+                )
+        return PromotionCheck(
+            "test_count", False, "Could not determine test count from pytest output"
+        )
     except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
         return PromotionCheck("test_count", False, f"pytest collection failed: {exc}")
 
@@ -164,18 +176,28 @@ def check_no_failures() -> PromotionCheck:
         # Check that tests were actually collected
         match = re.search(r'(\d+)\s+test[s]?\s+collected', output)
         if match and int(match.group(1)) > 0:
-            return PromotionCheck("no_failures", True, f"Pytest collected {match.group(1)} tests successfully")
+            return PromotionCheck(
+                "no_failures", True, f"Pytest collected {match.group(1)} tests successfully"
+            )
         # Fallback: just check for no error lines
         if result.returncode == 0 or "collected" in output:
             return PromotionCheck("no_failures", True, "Pytest collection completed without errors")
-        return PromotionCheck("no_failures", False, f"Pytest collection failed (rc={result.returncode})")
+        return PromotionCheck(
+            "no_failures", False, f"Pytest collection failed (rc={result.returncode})"
+        )
     except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
         return PromotionCheck("no_failures", False, f"pytest collection failed: {exc}")
 
 
 def check_docs_complete() -> PromotionCheck:
     """Verify README, CHANGELOG, MIGRATION, RELEASE_NOTES, CONTRIBUTING all exist."""
-    required_docs = ["README.md", "CHANGELOG.md", "MIGRATION.md", "RELEASE_NOTES.md", "CONTRIBUTING.md"]
+    required_docs = [
+        "README.md",
+        "CHANGELOG.md",
+        "MIGRATION.md",
+        "RELEASE_NOTES.md",
+        "CONTRIBUTING.md",
+    ]
     missing: list[str] = []
     for doc in required_docs:
         if not (PROJECT_ROOT / doc).is_file():
@@ -190,7 +212,9 @@ def check_ci_configured() -> PromotionCheck:
     """Verify .github/workflows/ci.yml exists."""
     ci_path = PROJECT_ROOT / ".github" / "workflows" / "ci.yml"
     if ci_path.is_file():
-        return PromotionCheck("ci_configured", True, f"CI workflow found at {ci_path.relative_to(PROJECT_ROOT)}")
+        return PromotionCheck(
+            "ci_configured", True, f"CI workflow found at {ci_path.relative_to(PROJECT_ROOT)}"
+        )
     return PromotionCheck("ci_configured", False, ".github/workflows/ci.yml not found")
 
 
@@ -216,8 +240,12 @@ def check_source_files_present() -> PromotionCheck:
             missing.append(pkg)
 
     if missing:
-        return PromotionCheck("source_files_present", False, f"Missing packages: {', '.join(missing)}")
-    return PromotionCheck("source_files_present", True, f"All {len(expected_packages)} expected packages present")
+        return PromotionCheck(
+            "source_files_present", False, f"Missing packages: {', '.join(missing)}"
+        )
+    return PromotionCheck(
+        "source_files_present", True, f"All {len(expected_packages)} expected packages present"
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -14,13 +14,13 @@ import logging
 from dataclasses import dataclass, field
 
 from astrally.core.perf import (
+    MEMORY_TIERS,
     PerformanceBudget,
     PerformanceReport,
-    MEMORY_TIERS,
     check_budget,
+    estimate_build_time,
     estimate_build_triangles,
     estimate_memory_usage,
-    estimate_build_time,
 )
 from astrally.core.presets import CHARACTER_PRESETS, get_preset
 
@@ -214,7 +214,9 @@ class PerfGate:
                 # Refined triangle estimate from perf module
                 hair_tri_delta = estimate_build_triangles(spec) - 15000  # minus body base
                 if hair_tri_delta > 0:
-                    triangles = triangles - ESTIMATE_FACTORS["hair_mesh"]["triangles"] + hair_tri_delta
+                    triangles = (
+                        triangles - ESTIMATE_FACTORS["hair_mesh"]["triangles"] + hair_tri_delta
+                    )
 
         # Clothing — each item adds cost
         clothing = _get_attr(spec, "clothing", default=[])
@@ -234,7 +236,11 @@ class PerfGate:
                 from astrally.core.perf import _CLOTHING_TYPE_BASE_TRI
                 clothing_tri_delta += _CLOTHING_TYPE_BASE_TRI.get(ctype, 3000)
             if clothing_tri_delta > 0:
-                triangles = triangles - ESTIMATE_FACTORS["clothing"]["triangles"] * per_item + clothing_tri_delta
+                triangles = (
+                    triangles
+                    - ESTIMATE_FACTORS["clothing"]["triangles"] * per_item
+                    + clothing_tri_delta
+                )
 
         # Stub bones — always present
         memory_mb += ESTIMATE_FACTORS["stub_bones"]["memory_mb"]
@@ -272,11 +278,7 @@ class PerfGate:
 
         # Expressions — check if present in spec
         expressions = _get_attr(spec, "expressions")
-        if expressions is not None:
-            memory_mb += ESTIMATE_FACTORS["expressions"]["memory_mb"]
-            time_s += ESTIMATE_FACTORS["expressions"]["time_s"]
-            components.append("expressions")
-        elif isinstance(spec, dict) and "expressions" in spec:
+        if expressions is not None or (isinstance(spec, dict) and "expressions" in spec):
             memory_mb += ESTIMATE_FACTORS["expressions"]["memory_mb"]
             time_s += ESTIMATE_FACTORS["expressions"]["time_s"]
             components.append("expressions")
@@ -401,19 +403,22 @@ class PerfGate:
         tri_pct = est["triangles"] / self.budget.max_triangles
         if 0.8 <= tri_pct < 1.0:
             warnings.append(
-                f"Triangles at {tri_pct:.0%} of budget ({est['triangles']}/{self.budget.max_triangles})"
+                f"Triangles at {tri_pct:.0%} of budget "
+                f"({est['triangles']}/{self.budget.max_triangles})"
             )
 
         mem_pct = est["memory_mb"] / self.budget.max_memory_mb
         if 0.8 <= mem_pct < 1.0:
             warnings.append(
-                f"Memory at {mem_pct:.0%} of budget ({est['memory_mb']:.0f}/{self.budget.max_memory_mb:.0f} MB)"
+                f"Memory at {mem_pct:.0%} of budget "
+                f"({est['memory_mb']:.0f}/{self.budget.max_memory_mb:.0f} MB)"
             )
 
         time_pct = est["time_s"] / self.budget.max_build_time_seconds
         if 0.8 <= time_pct < 1.0:
             warnings.append(
-                f"Build time at {time_pct:.0%} of budget ({est['time_s']:.1f}/{self.budget.max_build_time_seconds:.1f}s)"
+                f"Build time at {time_pct:.0%} of budget "
+                f"({est['time_s']:.1f}/{self.budget.max_build_time_seconds:.1f}s)"
             )
 
         # Determine if allowed

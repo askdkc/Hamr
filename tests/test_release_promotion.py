@@ -7,25 +7,18 @@ Vápnatak: The Taking Up of Arms. Every check must ring true before we march.
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
-import pytest
-
 from astrally.core.release_promotion import (
+    PROJECT_ROOT,
     PromotionCheck,
     PromotionResult,
-    PROJECT_ROOT,
     check_ci_configured,
     check_docs_complete,
-    check_no_failures,
     check_source_files_present,
     check_test_count,
     check_version_consistency,
     format_promotion_report,
     run_promotion_checks,
 )
-
 
 # ── PromotionCheck dataclass ──────────────────────────────────────────────
 
@@ -242,7 +235,9 @@ class TestFormatPromotionReport:
         assert "ci_configured" in report
 
     def test_empty_checks(self):
-        result = PromotionResult(version="0.8.0", checks=[], ready=True, summary="No checks defined")
+        result = PromotionResult(
+            version="0.8.0", checks=[], ready=True, summary="No checks defined"
+        )
         report = format_promotion_report(result)
         assert "0.8.0" in report
 

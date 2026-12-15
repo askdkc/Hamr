@@ -11,29 +11,29 @@ No Cycles nodes. No ray-traced SSS. The Pi renders in real-time or not at all.
 from __future__ import annotations
 
 from astrally.materials.anime import (
-    AnimeMaterialSpec,
-    AnimeMaterialGenerator,
-    ANIME_SKIN_PRESETS,
     ANIME_EYE_PRESETS,
     ANIME_HAIR_PRESETS,
+    ANIME_SKIN_PRESETS,
     EMBLEMATIC_COLORS,
-    hsv_to_rgb,
-    rgb_to_hex,
-    hsv_to_hex,
+    AnimeMaterialGenerator,
+    AnimeMaterialSpec,
     blend_colors,
     compute_material_summary,
+    hsv_to_hex,
+    hsv_to_rgb,
+    rgb_to_hex,
     validate_material_spec,
 )
-
 from astrally.materials.mtoon import (
-    MToonConfig,
     PRESET_MTOON_CONFIGS,
-    validate_mtoon_config,
-    mtoon_config_to_vrm_properties,
-    mtoon_config_to_glTF_material,
+    MToonConfig,
+    blend_mtoon_configs,
     create_mtoon_preset,
     list_mtoon_presets,
-    blend_mtoon_configs,
+    mtoon_config_to_glTF_material,
+    mtoon_config_to_gltf_material,
+    mtoon_config_to_vrm_properties,
+    validate_mtoon_config,
 )
 
 __all__ = [
@@ -53,6 +53,7 @@ __all__ = [
     "PRESET_MTOON_CONFIGS",
     "validate_mtoon_config",
     "mtoon_config_to_vrm_properties",
+    "mtoon_config_to_gltf_material",
     "mtoon_config_to_glTF_material",
     "create_mtoon_preset",
     "list_mtoon_presets",

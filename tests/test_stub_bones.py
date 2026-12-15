@@ -2,16 +2,18 @@
 # Hamr Phase 11 T1 Tests — Stub Bones (25/25 VRM Humanoid Bone Mapping)
 # =============================================================================
 
+from importlib import import_module
+
 import pytest
-from astrally.core.constants import VRM_25_BONE_NAMES, STUB_BONE_DEFS
+
+from astrally.core.constants import STUB_BONE_DEFS, VRM_25_BONE_NAMES
+from astrally.rigs.stub_bones import STUB_BONE_DEFS as STUB_BONE_DEFS_FROM_MODULE
 from astrally.rigs.stub_bones import (
-    STUB_BONE_DEFS as STUB_BONE_DEFS_FROM_MODULE,
     StubBoneResult,
     compute_stub_position,
     detect_missing_bones,
     get_stub_bone_map,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # VRM_25_BONE_NAMES constant tests
@@ -67,7 +69,9 @@ class TestVRM25BoneNames:
             "rightLittleProximal", "rightLittleDistal",
         ]
         for fb in finger_bones:
-            assert fb not in VRM_25_BONE_NAMES, f"Finger bone {fb} should not be in VRM_25_BONE_NAMES"
+            assert fb not in VRM_25_BONE_NAMES, (
+                f"Finger bone {fb} should not be in VRM_25_BONE_NAMES"
+            )
 
     def test_no_duplicates(self):
         """No duplicate bone names in the list."""
@@ -75,8 +79,7 @@ class TestVRM25BoneNames:
 
     def test_vrm_25_bone_names_in_constants(self):
         """VRM_25_BONE_NAMES is importable from constants module."""
-        from astrally.core.constants import VRM_25_BONE_NAMES as vrm25
-        assert len(vrm25) == 25
+        assert len(VRM_25_BONE_NAMES) == 25
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +141,7 @@ class TestStubBoneDefs:
 class TestDetectMissingBones:
     """Bone detection logic must identify missing VRM bones correctly."""
 
-    def test_missing_jaw_leftEye_rightEye_when_all_other_bones_present(self):
+    def test_missing_jaw_and_eyes_when_all_other_bones_present(self):
         """With all MB-Lab bones present, detects jaw, leftEye, rightEye as missing."""
         # MB-Lab bone names (22 bones)
         existing = {
@@ -483,7 +486,7 @@ class TestCreateMissingBonesBlender:
         """create_missing_bones raises RuntimeError without bpy."""
         from astrally.rigs.stub_bones import create_missing_bones
         try:
-            import bpy
+            import_module("bpy")
             # If bpy is available, we can test integration
             # (This would run inside Blender's Python environment)
             pass
@@ -495,7 +498,7 @@ class TestCreateMissingBonesBlender:
         """find_vertex_center raises RuntimeError without bpy."""
         from astrally.rigs.stub_bones import find_vertex_center
         try:
-            import bpy
+            import_module("bpy")
         except ImportError:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 find_vertex_center(None, "test_group")

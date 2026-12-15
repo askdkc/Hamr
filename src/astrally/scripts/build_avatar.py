@@ -34,7 +34,13 @@ import os
 import struct
 import sys
 import tempfile
+from contextlib import suppress
 from pathlib import Path
+
+# FP-2: Canonical MB-Lab bone map consolidated in astrally.core.constants
+from astrally.core.constants import MB_LAB_BONE_MAP
+from astrally.core.textures import hex_to_hsv as _hex_to_hsv
+from astrally.export.vrm import map_bones, vrm_group
 
 logger = logging.getLogger("hamr_build")
 _handler = logging.StreamHandler(sys.stderr)
@@ -47,10 +53,6 @@ logger.setLevel(logging.DEBUG)
 # Bone Maps — MB-Lab & TurboSquid
 # ──────────────────────────────────────────────────────────────────────────────
 
-# FP-2: Canonical MB-Lab bone map consolidated in astrally.core.constants
-from astrally.core.constants import MB_LAB_BONE_MAP
-from astrally.core.textures import hex_to_hsv as _hex_to_hsv
-from astrally.export.vrm import map_bones, vrm_group
 
 # MB-Lab expression presets → shape key bindings (using actual MB-Lab expression names)
 # After finalize_character, shape keys use the "Expressions_" prefix
@@ -203,15 +205,20 @@ def parse_args(argv: list[str]) -> dict:
     i = 0
     while i < len(argv):
         if argv[i] == "--spec" and i + 1 < len(argv):
-            args["spec"] = argv[i + 1]; i += 2
+            args["spec"] = argv[i + 1]
+            i += 2
         elif argv[i] == "--base" and i + 1 < len(argv):
-            args["base"] = argv[i + 1]; i += 2
+            args["base"] = argv[i + 1]
+            i += 2
         elif argv[i] == "--output" and i + 1 < len(argv):
-            args["output"] = argv[i + 1]; i += 2
+            args["output"] = argv[i + 1]
+            i += 2
         elif argv[i] == "--max-tex" and i + 1 < len(argv):
-            args["max_tex"] = int(argv[i + 1]); i += 2
+            args["max_tex"] = int(argv[i + 1])
+            i += 2
         elif argv[i] == "--force-over-budget":
-            args["force_over_budget"] = True; i += 1
+            args["force_over_budget"] = True
+            i += 1
         else:
             i += 1
     return args
@@ -252,7 +259,10 @@ def _export_native(bpy, output: Path, spec: dict, *, starter: bool = False) -> N
         result = bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=False)
     else:
         options = {"export_morph_normal": False} if starter else {}
-        if starter and "export_try_sparse_sk" in bpy.ops.export_scene.gltf.get_rna_type().properties:
+        if (
+            starter
+            and "export_try_sparse_sk" in bpy.ops.export_scene.gltf.get_rna_type().properties
+        ):
             options["export_try_sparse_sk"] = True
         if starter and any(mesh.color_attributes.get("Paint") for mesh in bpy.data.meshes):
             options.update(export_vertex_color="ACTIVE", export_all_vertex_colors=False)
@@ -492,10 +502,8 @@ def _clear_scene(bpy) -> None:
             if block.users == 0:
                 collection.remove(block)
 
-    try:
+    with suppress(Exception):
         bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, recursive=True)
-    except Exception:
-        pass
 
     logger.info("Scene cleared")
 
@@ -566,7 +574,9 @@ def _generate_mblab_base(bpy) -> None:
     if not mesh_objects:
         raise RuntimeError("MB-Lab failed to create any mesh objects — provide --base path")
 
-    logger.info(f"MB-Lab base generated: mesh={mesh_objects[0].name}, armatures={len(armature_objects)}")
+    logger.info(
+        f"MB-Lab base generated: mesh={mesh_objects[0].name}, armatures={len(armature_objects)}"
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -659,10 +669,8 @@ def _apply_colors(bpy, spec: dict) -> None:
     blend = 0.6
 
     for mat in bpy.data.materials:
-        cat = _classify_material(mat.name)
-        if cat == "skin":
-            if _tint_texture(bpy, mat.name, skin_hsv, blend):
-                logger.info(f"Skin tinted: {mat.name}")
+        if _classify_material(mat.name) == "skin" and _tint_texture(bpy, mat.name, skin_hsv, blend):
+            logger.info(f"Skin tinted: {mat.name}")
 
     # Eye color
     eyes = face_spec.get("eyes", {})
@@ -670,9 +678,10 @@ def _apply_colors(bpy, spec: dict) -> None:
         iris_hex = eyes.get("iris_hex", "#4169E1")
         iris_hsv = _hex_to_hsv(iris_hex)
         for mat in bpy.data.materials:
-            if _classify_material(mat.name) == "eye":
-                if _tint_texture(bpy, mat.name, iris_hsv, 0.7):
-                    logger.info(f"Eye tinted: {mat.name}")
+            if _classify_material(mat.name) == "eye" and _tint_texture(
+                bpy, mat.name, iris_hsv, 0.7
+            ):
+                logger.info(f"Eye tinted: {mat.name}")
 
     # Hair color
     hair_color = hair_spec.get("color", {})
@@ -680,9 +689,10 @@ def _apply_colors(bpy, spec: dict) -> None:
         roots_hex = hair_color.get("roots", "#C4A265")
         roots_hsv = _hex_to_hsv(roots_hex)
         for mat in bpy.data.materials:
-            if _classify_material(mat.name) == "hair":
-                if _tint_texture(bpy, mat.name, roots_hsv, 0.6):
-                    logger.info(f"Hair tinted: {mat.name}")
+            if _classify_material(mat.name) == "hair" and _tint_texture(
+                bpy, mat.name, roots_hsv, 0.6
+            ):
+                logger.info(f"Hair tinted: {mat.name}")
 
 
 def _apply_face_from_forge(bpy, forge_config: dict) -> None:
@@ -831,7 +841,7 @@ def _rig_group(bpy, key):
 
 def _apply_vrm_humanoid(bpy, spec: dict, stub_result=None) -> None:
     """Configure VRM 1.0 humanoid bone mapping. D-008, D-009, D-017, D-018.
-    
+
     If stub_result is provided (from Phase 12 _integrate_stub_bones),
     the stub bone map is merged into the active bone map so that
     newly created stub bones are included in VRM mapping.
@@ -1211,10 +1221,25 @@ def _integrate_spring_bones(bpy, armature_name: str, spec_data: dict,
     # Build collider list from defaults (convert dicts to SpringBoneCollider objects)
     default_colliders = [
         {"name": "head_collider", "bone": "head", "offset": (0.0, 0.0, 0.0), "radius": 0.08},
-        {"name": "upper_body_collider", "bone": "upperChest", "offset": (0.0, 0.0, 0.0), "radius": 0.12},
+        {
+            "name": "upper_body_collider",
+            "bone": "upperChest",
+            "offset": (0.0, 0.0, 0.0),
+            "radius": 0.12,
+        },
         {"name": "lower_body_collider", "bone": "spine", "offset": (0.0, 0.0, 0.0), "radius": 0.1},
-        {"name": "left_shoulder_collider", "bone": "clavicle_L", "offset": (0.0, 0.0, 0.0), "radius": 0.05},
-        {"name": "right_shoulder_collider", "bone": "clavicle_R", "offset": (0.0, 0.0, 0.0), "radius": 0.05},
+        {
+            "name": "left_shoulder_collider",
+            "bone": "clavicle_L",
+            "offset": (0.0, 0.0, 0.0),
+            "radius": 0.05,
+        },
+        {
+            "name": "right_shoulder_collider",
+            "bone": "clavicle_R",
+            "offset": (0.0, 0.0, 0.0),
+            "radius": 0.05,
+        },
     ]
     colliders = [
         SpringBoneCollider(

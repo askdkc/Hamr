@@ -13,7 +13,6 @@ import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from astrally.core.constants import VRM_25_BONE_NAMES
 
@@ -340,17 +339,8 @@ def _compute_rig_quality_score(
     completeness = bones_found / 25.0
     completeness_score = min(completeness, 1.0)
 
-    # Hierarchy score
-    if not hierarchy_issues:
-        hierarchy_score = 1.0
-    else:
-        hierarchy_score = max(0.0, 1.0 - 0.2 * len(hierarchy_issues))
-
-    # Naming score
-    if not naming_issues:
-        naming_score = 1.0
-    else:
-        naming_score = max(0.0, 1.0 - 0.2 * len(naming_issues))
+    hierarchy_score = max(0.0, 1.0 - 0.2 * len(hierarchy_issues))
+    naming_score = max(0.0, 1.0 - 0.2 * len(naming_issues))
 
     return (
         0.6 * completeness_score
@@ -437,7 +427,9 @@ class RigVerifier:
             RuntimeError: If bpy is not available.
         """
         if not BLENDER_AVAILABLE:
-            raise RuntimeError("bpy not available — check_naming_conventions() must run inside Blender")
+            raise RuntimeError(
+                "bpy not available — check_naming_conventions() must run inside Blender"
+            )
 
         armature = bpy.data.objects.get(armature_name)
         if armature is None or armature.type != "ARMATURE":
@@ -511,12 +503,12 @@ def cmd_verify_rig(spec_path: str) -> RigReport:
 
     # Try JSON format first
     try:
-        with open(spec_file, "r") as f:
+        with open(spec_file) as f:
             data = json.load(f)
             armature_name = data.get("armature_name")
     except (json.JSONDecodeError, UnicodeDecodeError):
         # Fall back to plain text — first line is the armature name
-        with open(spec_file, "r") as f:
+        with open(spec_file) as f:
             armature_name = f.readline().strip()
     except Exception as exc:
         logger.error(f"Failed to read spec file: {exc}")
@@ -548,7 +540,7 @@ def cmd_verify_rig(spec_path: str) -> RigReport:
         # Without Blender, we can only verify a bone list if provided
         # Check if the spec has a bone_names list for offline use
         try:
-            with open(spec_file, "r") as f:
+            with open(spec_file) as f:
                 data = json.load(f)
                 spec_bones = data.get("bone_names", [])
         except Exception:
@@ -593,7 +585,6 @@ def verify_vrm_rig(path: str) -> dict:
           - "quality_score": float — 0–1 quality score.
           - "report": RigReport — the full report object.
     """
-    import struct
 
     vrm_path = Path(path)
     if not vrm_path.exists():

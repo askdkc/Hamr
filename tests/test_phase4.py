@@ -6,9 +6,8 @@ and end-to-end spec → JSON → Blender argument preparation.
 """
 
 import json
-import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import pytest
 
@@ -133,8 +132,9 @@ class TestCLI:
     """CLI command parsing and execution."""
 
     def test_cli_version(self, capsys):
-        from astrally.cli import cmd_version
         import argparse
+
+        from astrally.cli import cmd_version
         args = argparse.Namespace()
         result = cmd_version(args)
         assert result == 0
@@ -143,8 +143,9 @@ class TestCLI:
         assert "Astrally CG Production" in captured.out
 
     def test_cli_list_presets(self, capsys):
-        from astrally.cli import cmd_list_presets
         import argparse
+
+        from astrally.cli import cmd_list_presets
         args = argparse.Namespace()
         result = cmd_list_presets(args)
         assert result == 0
@@ -153,8 +154,9 @@ class TestCLI:
         assert "average" in captured.out
 
     def test_cli_validate_valid(self, tmp_path):
-        from astrally.cli import cmd_validate
         import argparse
+
+        from astrally.cli import cmd_validate
         spec_file = tmp_path / "char.yaml"
         spec_file.write_text("""
 name: Test Character
@@ -171,8 +173,9 @@ body:
 
     def test_cli_validate_invalid(self, tmp_path):
         """CLI validate should return 1 for invalid specs."""
-        from astrally.cli import cmd_validate
         import argparse
+
+        from astrally.cli import cmd_validate
         spec_file = tmp_path / "bad.yaml"
         spec_file.write_text("""
 name: ""
@@ -205,7 +208,14 @@ class TestSpecToJSON:
 
     def test_spec_to_dict_complete(self):
         """Full spec serializes with all fields."""
-        from astrally.core.models import CharacterSpec, BodySpec, SkinSpec, HairSpec, HairColorSpec, FaceSpec
+        from astrally.core.models import (
+            BodySpec,
+            CharacterSpec,
+            FaceSpec,
+            HairColorSpec,
+            HairSpec,
+            SkinSpec,
+        )
         char = CharacterSpec(
             name="Pipeline Test",
             body=BodySpec(
@@ -224,7 +234,7 @@ class TestSpecToJSON:
 
     def test_spec_json_roundtrip(self):
         """Spec can serialize to JSON and back."""
-        from astrally.core.models import CharacterSpec, BodySpec
+        from astrally.core.models import BodySpec, CharacterSpec
         char = CharacterSpec(name="Round Trip", body=BodySpec(height_cm=175))
         d = char.to_dict()
         json_str = json.dumps(d)
@@ -263,7 +273,7 @@ body:
 
     def test_spec_json_file_write(self, tmp_path):
         """Spec JSON can be written to file for Blender consumption."""
-        from astrally.core.models import CharacterSpec, BodySpec
+        from astrally.core.models import BodySpec, CharacterSpec
         char = CharacterSpec(
             name="File Test",
             body=BodySpec(height_cm=165),

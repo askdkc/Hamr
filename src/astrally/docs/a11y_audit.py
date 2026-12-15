@@ -15,11 +15,8 @@ import argparse
 import importlib
 import inspect
 import re
-import sys
-import types
 from dataclasses import dataclass, field
 from typing import Any, get_type_hints
-
 
 # ── Data Classes ─────────────────────────────────────────────────────────────
 
@@ -350,7 +347,9 @@ def audit_cli_accessibility() -> A11yAuditResult:
                         if match:
                             content = match.group(1)
                             emoji_matches = _I18N_PATTERN.findall(content)
-                            text_after = re.sub(r'[✓✗⚠✅❌📐💰⚡🔧📝🛡🗡🏗🏛📦🔔🙈🌀]', '', content).strip()
+                            text_after = re.sub(
+                                r"[✓✗⚠✅❌📐💰⚡🔧📝🛡🗡🏗🏛📦🔔🙈🌀]", "", content
+                            ).strip()
                             if emoji_matches and len(text_after) < 5:
                                 result.add_issue(A11yIssue(
                                     module="astrally.cli",
@@ -449,7 +448,7 @@ def _build_real_parser() -> argparse.ArgumentParser:
     docs_gen = docs_sub.add_parser("generate", help="Generate all documentation files")
     docs_gen.add_argument("--output", "-o", default="docs",
                           help="Output directory for generated docs")
-    docs_audit = docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
+    docs_sub.add_parser("audit", help="Run accessibility and compliance audit")
 
     return parser
 

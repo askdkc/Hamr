@@ -10,20 +10,19 @@ from __future__ import annotations
 import pytest
 
 from astrally.export.first_person import (
-    FirstPersonConfig,
-    FP_AUTO,
-    FP_BOTH,
-    FP_THIRD_PERSON_ONLY,
-    FP_FIRST_PERSON_ONLY,
-    VALID_FP_ANNOTATIONS,
-    THIRD_PERSON_ONLY_PATTERNS,
     BOTH_VIEW_PATTERNS,
     FIRST_PERSON_ONLY_PATTERNS,
+    FP_AUTO,
+    FP_BOTH,
+    FP_FIRST_PERSON_ONLY,
+    FP_THIRD_PERSON_ONLY,
+    THIRD_PERSON_ONLY_PATTERNS,
+    VALID_FP_ANNOTATIONS,
+    FirstPersonConfig,
     classify_mesh_for_fp,
-    configure_first_person_pure,
     configure_first_person,
+    configure_first_person_pure,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════
 # FirstPersonConfig dataclass tests

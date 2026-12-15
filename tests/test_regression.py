@@ -3,9 +3,7 @@
 Ensures no regressions across all Phase 11-12 modules and validates
 cross-module invariants that were previously untested.
 """
-import pytest
 from copy import deepcopy
-
 
 # ── T1: Preset / Spec Roundtrip ──────────────────────────────────────────
 
@@ -29,18 +27,20 @@ class TestPresetToDictRoundtrip:
         assert isinstance(result, dict), "spec_to_dict should return a dict"
 
     def test_validate_preset_accepts_dict(self):
-        from astrally.core.presets import validate_preset, CHARACTER_PRESETS
+        from astrally.core.presets import CHARACTER_PRESETS, validate_preset
         spec_dict = CHARACTER_PRESETS["anime_girl_default"]["spec"]
         result = validate_preset(spec_dict)
         # Should not raise — valid dict spec
         assert isinstance(result, list), "validate_preset should return list for dict input"
 
     def test_validate_preset_accepts_dataclass(self):
-        from astrally.core.presets import validate_preset, get_preset
+        from astrally.core.presets import get_preset, validate_preset
         preset = get_preset("anime_girl_default")
         # CharacterSpec dataclass should work via spec_to_dict internally
         result = validate_preset(preset.spec)
-        assert isinstance(result, list), "validate_preset should return list for CharacterSpec input"
+        assert isinstance(result, list), (
+            "validate_preset should return list for CharacterSpec input"
+        )
 
 
 # ── T2: Hair Styles ─────────────────────────────────────────────────────
@@ -91,7 +91,11 @@ class TestSpringBoneRegression:
     """Spring bone presets and colliders are valid."""
 
     def test_spring_bone_presets_count(self):
-        from astrally.rigs.spring_bones import BREAST_SPRING_PRESETS, HAIR_SPRING_PRESETS, CLOTHING_SPRING_PRESETS
+        from astrally.rigs.spring_bones import (
+            BREAST_SPRING_PRESETS,
+            CLOTHING_SPRING_PRESETS,
+            HAIR_SPRING_PRESETS,
+        )
         total = len(BREAST_SPRING_PRESETS) + len(HAIR_SPRING_PRESETS) + len(CLOTHING_SPRING_PRESETS)
         assert total >= 3, f"Should have at least 3 spring bone presets, got {total}"
 
@@ -133,7 +137,9 @@ class TestPerfRegression:
     def test_memory_tiers_have_required_fields(self):
         from astrally.core.perf import MEMORY_TIERS
         for tier_name, budget in MEMORY_TIERS.items():
-            assert hasattr(budget, "max_build_time_seconds"), f"Tier {tier_name} missing max_build_time_seconds"
+            assert hasattr(budget, "max_build_time_seconds"), (
+                f"Tier {tier_name} missing max_build_time_seconds"
+            )
             assert hasattr(budget, "max_memory_mb"), f"Tier {tier_name} missing max_memory_mb"
             assert hasattr(budget, "max_triangles"), f"Tier {tier_name} missing max_triangles"
 
@@ -150,7 +156,9 @@ class TestPerfGateRegression:
         for name in CHARACTER_PRESETS:
             result = gate.check_gate(preset_name=name)
             assert hasattr(result, "allowed"), f"Preset {name} gate check failed"
-            assert hasattr(result, "estimated_triangle_count"), f"Preset {name} missing triangle estimate"
+            assert hasattr(result, "estimated_triangle_count"), (
+                f"Preset {name} missing triangle estimate"
+            )
 
     def test_estimate_factors_complete(self):
         from astrally.core.perf_gate import ESTIMATE_FACTORS
@@ -166,7 +174,17 @@ class TestExpressionRegression:
 
     def test_vrm_expressions_complete(self):
         from astrally.face.expressions import VRM_EXPRESSIONS
-        required = {"happy", "angry", "sad", "surprised", "neutral", "blink", "blinkLeft", "blinkRight"}
+
+        required = {
+            "happy",
+            "angry",
+            "sad",
+            "surprised",
+            "neutral",
+            "blink",
+            "blinkLeft",
+            "blinkRight",
+        }
         assert set(VRM_EXPRESSIONS.keys()) == required
 
     def test_expression_binder_resolves_all(self):
@@ -187,7 +205,10 @@ class TestCollisionRegression:
 
     def test_collider_regions_count(self):
         from astrally.rigs.collision import COLLIDER_REGIONS
-        assert len(COLLIDER_REGIONS) == 12, f"Expected 12 collision regions, got {len(COLLIDER_REGIONS)}"
+
+        assert len(COLLIDER_REGIONS) == 12, (
+            f"Expected 12 collision regions, got {len(COLLIDER_REGIONS)}"
+        )
 
     def test_collider_regions_have_required_keys(self):
         from astrally.rigs.collision import COLLIDER_REGIONS
@@ -228,7 +249,7 @@ class TestPipelineRegression:
         assert bp is not None
 
     def test_pipeline_integrate_instantiation(self):
-        from astrally.core.pipeline_integrate import IntegrationResult, plan_stages
+        from astrally.core.pipeline_integrate import plan_stages
         # plan_stages should work with dict specs
         result = plan_stages({"hair": {"style": "long"}, "clothing": [{"type": "dress"}]})
         assert "stub_bones" in result, f"Expected stub_bones in stages, got {result}"
@@ -281,9 +302,10 @@ class TestVersionConsistency:
     """Package version is consistent across files."""
 
     def test_pyproject_version_matches(self):
-        from astrally import __version__
         # Version must be valid PEP 440 (x.y.z or x.y.zN — e.g. 0.7.0rc1)
         import re
+
+        from astrally import __version__
         pep440_re = re.compile(r"^\d+\.\d+\.\d+([a-zA-Z]+\d+)?$")
         assert pep440_re.match(__version__), f"Version {__version__} is not valid PEP 440"
 
@@ -305,7 +327,6 @@ class TestFromDictImmutability:
                      "curl_tightness": 0.0,
                      "color": {"roots": "#C4A265", "mid": "#D4B87A", "tips": "#F5E6B8"}},
         }
-        from copy import deepcopy
         snapshot = deepcopy(original)
         CharacterSpec.from_dict(original)
         assert original == snapshot, "from_dict() must not mutate its input dict"
@@ -320,17 +341,34 @@ class TestFromDictImmutability:
         }
         result1 = CharacterSpec.from_dict(data)
         result2 = CharacterSpec.from_dict(data)
-        assert result1 == result2, "Calling from_dict() twice on same input must produce equal results"
+        assert result1 == result2, (
+            "Calling from_dict() twice on same input must produce equal results"
+        )
 
     def test_from_dict_no_input_mutation_nested(self):
         """Verify nested dicts stay as dicts, not dataclass instances."""
         from astrally.core.models import CharacterSpec
         data = {
-            "body": {"height_cm": 160.0, "build": "average",
-                      "skin": {"base_hex": "#F5D6C3", "undertone": "warm", "freckles": False, "tan_level": 0.4}},
-            "face": {"jaw": "round", "eyes": {"iris_hex": "#C090E0", "shape": "round", "size": 1.6}},
-            "hair": {"style": "wavy", "length": "shoulder", "volume": 0.9,
-                     "color": {"roots": "#E0A0C0", "mid": "#F0C0D8", "tips": "#F8E0F0"}},
+            "body": {
+                "height_cm": 160.0,
+                "build": "average",
+                "skin": {
+                    "base_hex": "#F5D6C3",
+                    "undertone": "warm",
+                    "freckles": False,
+                    "tan_level": 0.4,
+                },
+            },
+            "face": {
+                "jaw": "round",
+                "eyes": {"iris_hex": "#C090E0", "shape": "round", "size": 1.6},
+            },
+            "hair": {
+                "style": "wavy",
+                "length": "shoulder",
+                "volume": 0.9,
+                "color": {"roots": "#E0A0C0", "mid": "#F0C0D8", "tips": "#F8E0F0"},
+            },
         }
         original_eyes_type = type(data["face"]["eyes"])
         CharacterSpec.from_dict(data)
@@ -339,17 +377,17 @@ class TestFromDictImmutability:
 
 
 class TestGetPresetIsolation:
-    """get_preset() must return independent copies; mutations must not poison globals (Phase 15 T1)."""
+    """Mutating a preset copy must leave the global presets unchanged."""
 
     def test_get_preset_returns_independent_copy(self):
-        from astrally.core.presets import get_preset, CHARACTER_PRESETS
+        from astrally.core.presets import get_preset
         p1 = get_preset("anime_girl_default")
         p2 = get_preset("anime_girl_default")
         assert p1.spec == p2.spec, "Two get_preset calls should return equal specs"
         assert p1.spec is not p2.spec, "Two get_preset calls should return different objects"
 
     def test_mutating_returned_spec_does_not_affect_global(self):
-        from astrally.core.presets import get_preset, CHARACTER_PRESETS
+        from astrally.core.presets import CHARACTER_PRESETS, get_preset
         original_style = CHARACTER_PRESETS["anime_girl_default"]["spec"]["hair"]["style"]
         result = get_preset("anime_girl_default")
         result.spec["hair"]["style"] = "MODIFIED"

@@ -9,15 +9,14 @@ from __future__ import annotations
 import pytest
 
 from astrally.face.expressions import (
-    VRM_EXPRESSIONS,
-    VRM_EXPRESSION_COUNT,
     SHAPE_KEY_ALIASES,
+    VRM_EXPRESSION_COUNT,
+    VRM_EXPRESSIONS,
+    ExpressionBinder,
     ExpressionBinding,
     ExpressionSet,
-    ExpressionBinder,
     build_expression_set,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # VRM_EXPRESSIONS structure tests
@@ -456,7 +455,7 @@ class TestResolveExpressionBindings:
     def test_resolve_with_empty_keys(self):
         """Empty available keys results in all incomplete bindings."""
         bindings = self.binder.resolve_expression_bindings([])
-        for name, binding in bindings.items():
+        for binding in bindings.values():
             assert not binding.is_complete
 
     def test_resolve_specific_expressions(self):
@@ -591,7 +590,7 @@ class TestExpressionIntegration:
 
         binder = ExpressionBinder()
         bindings = binder.resolve_expression_bindings(available_keys)
-        warnings = binder.validate_bindings(bindings)
+        binder.validate_bindings(bindings)
         eset = build_expression_set(bindings)
 
         # happy should be bound (mouthSmile_max)

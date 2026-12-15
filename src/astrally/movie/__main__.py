@@ -62,7 +62,8 @@ def evidence(args: argparse.Namespace) -> dict[str, Any]:
 
 def parse() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="python -m astrally.movie", description="Plan, render and review an audio-first Hamr cut."
+        prog="python -m astrally.movie",
+        description="Plan, render and review an audio-first Hamr cut.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("demo", help="Create a fresh two-second project and score")

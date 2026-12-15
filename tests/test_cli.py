@@ -12,8 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -22,13 +21,11 @@ import pytest
 
 def _parse_cli(args: list[str]) -> argparse.Namespace:
     """Parse CLI arguments and return the Namespace, without executing."""
-    from astrally.cli import main
     parser = argparse.ArgumentParser(prog="astrally")
     # We reuse the arg setup from main() but just parse
     # The actual main() calls parse_args and then runs the command.
     # To test parsing only, we reconstruct the parser.
 
-    from astrally.core.constants import BODY_PRESETS
     from astrally.core.presets import CHARACTER_PRESETS
 
     parser = argparse.ArgumentParser(prog="astrally", description="Astrally CG Production")
@@ -246,7 +243,9 @@ class TestPresetResolution:
         overrides = {"body": {"height_cm": 999.0}}
         resolve_preset("anime_girl_default", overrides)
         # Original unchanged
-        assert CHARACTER_PRESETS["anime_girl_default"]["spec"]["body"]["height_cm"] == original_height
+        assert (
+            CHARACTER_PRESETS["anime_girl_default"]["spec"]["body"]["height_cm"] == original_height
+        )
 
     def test_all_presets_resolve(self):
         """All 6 character presets can be resolved."""
@@ -313,9 +312,9 @@ class TestBudgetTierSelection:
 
     def test_check_budget_within(self):
         """A minimal spec is within all budgets."""
-        from astrally.core.perf import check_budget, MEMORY_TIERS
-        from astrally.core.presets import resolve_preset
         from astrally.core.models import CharacterSpec
+        from astrally.core.perf import MEMORY_TIERS, check_budget
+        from astrally.core.presets import resolve_preset
 
         # Build a spec from the chibi preset (small, should be within budget)
         preset_spec = resolve_preset("chibi_cute")
@@ -327,9 +326,9 @@ class TestBudgetTierSelection:
 
     def test_check_budget_over(self):
         """An artificially low budget triggers budget warnings."""
-        from astrally.core.perf import check_budget, PerformanceBudget
-        from astrally.core.presets import resolve_preset
         from astrally.core.models import CharacterSpec
+        from astrally.core.perf import PerformanceBudget, check_budget
+        from astrally.core.presets import resolve_preset
 
         preset_spec = resolve_preset("anime_boy_warrior")
         spec = CharacterSpec.from_dict(preset_spec)
@@ -376,9 +375,9 @@ class TestForceOverBudget:
         # This is tested indirectly — the actual exit code 3 logic
         # is in cmd_build, which requires a real spec file.
         # Here we verify the budget check mechanism works:
-        from astrally.core.perf import check_budget, PerformanceBudget
-        from astrally.core.presets import resolve_preset
         from astrally.core.models import CharacterSpec
+        from astrally.core.perf import PerformanceBudget, check_budget
+        from astrally.core.presets import resolve_preset
 
         preset_spec = resolve_preset("anime_girl_warrior")
         spec = CharacterSpec.from_dict(preset_spec)
@@ -465,8 +464,8 @@ class TestCheckEnv:
             "build_script": True,
         }
 
-        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
-            instance = MockBP.return_value
+        with patch("astrally.core.pipeline.BuildPipeline") as mock_pipeline:
+            instance = mock_pipeline.return_value
             instance.check_environment.return_value = mock_env
 
             args = argparse.Namespace()
@@ -489,8 +488,8 @@ class TestCheckEnv:
             "build_script": False,
         }
 
-        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
-            instance = MockBP.return_value
+        with patch("astrally.core.pipeline.BuildPipeline") as mock_pipeline:
+            instance = mock_pipeline.return_value
             instance.check_environment.return_value = mock_env
 
             args = argparse.Namespace()
@@ -513,8 +512,8 @@ class TestCheckEnv:
             "build_script": False,
         }
 
-        with patch("astrally.core.pipeline.BuildPipeline") as MockBP:
-            instance = MockBP.return_value
+        with patch("astrally.core.pipeline.BuildPipeline") as mock_pipeline:
+            instance = mock_pipeline.return_value
             instance.check_environment.return_value = mock_env
 
             args = argparse.Namespace()
@@ -557,7 +556,6 @@ class TestVerifyRig:
     def test_verify_rig_with_glb_file(self, tmp_path, capsys):
         """verify-rig processes a valid GLB file."""
         from astrally.cli import cmd_verify_rig
-        from astrally.rigs.verify import _extract_bone_names_from_glb
 
         # Create a minimal GLB file with bone names matching VRM
         from astrally.core.constants import VRM_25_BONE_NAMES
@@ -637,8 +635,8 @@ class TestVerifyRig:
 
     def test_verify_rig_with_valid_bones(self, capsys):
         """verify-rig with verify_bone_list produces a report."""
-        from astrally.rigs.verify import verify_bone_list
         from astrally.core.constants import VRM_25_BONE_NAMES
+        from astrally.rigs.verify import verify_bone_list
 
         # Use all 25 VRM bone names
         report = verify_bone_list(list(VRM_25_BONE_NAMES))
@@ -731,9 +729,9 @@ class TestVersionCommand:
         from astrally import __version__, cli
 
         monkeypatch.setattr(sys, "argv", ["astrally", "--help"])
-        with pytest.raises(SystemExit) as exit:
+        with pytest.raises(SystemExit) as exc_info:
             cli.main()
-        assert exit.value.code == 0
+        assert exc_info.value.code == 0
         assert "usage: astrally " in capsys.readouterr().out
 
         monkeypatch.setattr(sys, "argv", ["astrally", "--no-color", "version"])
@@ -755,7 +753,7 @@ class TestPresetValidation:
         """All 6 character presets have valid specs."""
         from astrally.core.presets import CHARACTER_PRESETS, validate_preset
 
-        for name, preset in CHARACTER_PRESETS.items():
+        for preset in CHARACTER_PRESETS.values():
             warnings = validate_preset(preset["spec"])
             # Warnings are okay (e.g., missing optional keys),
             # but errors should be zero for in-tree presets
@@ -768,7 +766,9 @@ class TestPresetValidation:
 
         for category, names in PRESET_CATEGORIES.items():
             for name in names:
-                assert name in CHARACTER_PRESETS, f"{name} in {category} not found in CHARACTER_PRESETS"
+                assert name in CHARACTER_PRESETS, (
+                    f"{name} in {category} not found in CHARACTER_PRESETS"
+                )
 
 
 # ── Test: Deep Merge ──────────────────────────────────────────────────────

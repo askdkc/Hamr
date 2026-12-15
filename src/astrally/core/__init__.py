@@ -6,70 +6,64 @@ These modules never touch Blender directly. They prepare the
 data, then hand it to the forges.
 """
 
-from astrally.core.spec import Spec
-from astrally.core.models import CharacterSpec, BodySpec, FaceSpec, HairSpec
-from astrally.core.errors import HamrError, SpecValidationError, BuildError, ExportError
-from astrally.core.builder import build, validate_only, inspect
+from astrally.core.benchmark import (
+    BENCHMARK_THRESHOLD,
+    BenchmarkResult,
+    BenchmarkSuite,
+    compare_suites,
+    format_benchmark_report,
+    get_memory_usage,
+    load_benchmark_results,
+    run_benchmark,
+    run_benchmark_suite,
+    save_benchmark_results,
+)
+from astrally.core.benchmark import check_regression as benchmark_check_regression
+from astrally.core.builder import build, inspect, validate_only
+from astrally.core.errors import BuildError, ExportError, HamrError, SpecValidationError
+from astrally.core.gpu_profiles import (
+    GPU_PROFILES,
+    GPUProfile,
+    auto_detect_profile,
+    get_profile,
+    list_profiles,
+    profile_from_spec,
+    profile_to_budget,
+    validate_profile_compatibility,
+)
+from astrally.core.models import BodySpec, CharacterSpec, FaceSpec, HairSpec
 from astrally.core.perf import (
-    PerformanceBudget,
-    PerformanceReport,
-    TriangleBudget,
     DEFAULT_PI5_BUDGET,
     DEFAULT_TRIANGLE_BUDGET,
     MEMORY_TIERS,
+    PerformanceBudget,
+    PerformanceReport,
+    TriangleBudget,
+    check_budget,
+    estimate_build_time,
     estimate_build_triangles,
     estimate_memory_usage,
-    estimate_build_time,
-    check_budget,
     optimize_spec_for_budget,
 )
 from astrally.core.perf_gate import (
-    PerfGateResult,
-    PerfGate,
     ESTIMATE_FACTORS,
-    select_budget_tier,
+    PerfGate,
+    PerfGateResult,
     estimate_from_preset,
     format_gate_report,
-)
-from astrally.core.texture_procedural import (
-    ProceduralTexture,
-    ProceduralTexturePipeline,
-    PILLOW_AVAILABLE,
-)
-from astrally.core.gpu_profiles import (
-    GPUProfile,
-    GPU_PROFILES,
-    get_profile,
-    list_profiles,
-    auto_detect_profile,
-    profile_from_spec,
-    validate_profile_compatibility,
-    profile_to_budget,
-)
-from astrally.core.benchmark import (
-    BenchmarkResult,
-    BenchmarkSuite,
-    BENCHMARK_THRESHOLD,
-    run_benchmark,
-    run_benchmark_suite,
-    check_regression as benchmark_check_regression,
-    get_memory_usage,
-    format_benchmark_report,
-    save_benchmark_results,
-    load_benchmark_results,
-    compare_suites,
+    select_budget_tier,
 )
 from astrally.core.regression import (
-    RegressionThreshold,
-    RegressionResult,
     BASELINE_THRESHOLDS,
-    load_baselines,
+    RegressionResult,
+    RegressionThreshold,
     check_regression,
-    run_regression_check,
-    generate_baseline_report,
-    save_baselines,
-    load_saved_baselines,
     compare_baselines,
+    generate_baseline_report,
+    load_baselines,
+    load_saved_baselines,
+    run_regression_check,
+    save_baselines,
 )
 from astrally.core.release import (
     ArtifactInfo,
@@ -77,12 +71,18 @@ from astrally.core.release import (
     compute_file_hash,
     compute_file_hashes,
     create_artifact_info,
+    create_release_bundle,
     find_artifacts,
     generate_checksums,
-    write_checksums,
-    create_release_bundle,
-    validate_release_bundle,
     generate_release_manifest,
+    validate_release_bundle,
+    write_checksums,
+)
+from astrally.core.spec import Spec
+from astrally.core.texture_procedural import (
+    PILLOW_AVAILABLE,
+    ProceduralTexture,
+    ProceduralTexturePipeline,
 )
 
 __all__ = [

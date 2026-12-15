@@ -9,9 +9,9 @@ import numpy as np
 
 
 def records():
-    return json.loads(files("astrally.production").joinpath("data/eye-traces-v1.json").read_bytes())[
-        "records"
-    ]
+    return json.loads(
+        files("astrally.production").joinpath("data/eye-traces-v1.json").read_bytes()
+    )["records"]
 
 
 def template(raw):

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Optional
 
 logger = logging.getLogger("astrally.face.expressions")
 
@@ -138,14 +137,14 @@ class ExpressionSet:
     None means no binding was found for that expression.
     """
 
-    happy: Optional[ExpressionBinding] = None
-    angry: Optional[ExpressionBinding] = None
-    sad: Optional[ExpressionBinding] = None
-    surprised: Optional[ExpressionBinding] = None
-    neutral: Optional[ExpressionBinding] = None
-    blink: Optional[ExpressionBinding] = None
-    blink_left: Optional[ExpressionBinding] = None
-    blink_right: Optional[ExpressionBinding] = None
+    happy: ExpressionBinding | None = None
+    angry: ExpressionBinding | None = None
+    sad: ExpressionBinding | None = None
+    surprised: ExpressionBinding | None = None
+    neutral: ExpressionBinding | None = None
+    blink: ExpressionBinding | None = None
+    blink_left: ExpressionBinding | None = None
+    blink_right: ExpressionBinding | None = None
 
     def completion_count(self) -> int:
         """Count how many expressions have bindings (is_complete=True)."""
@@ -239,11 +238,9 @@ class ExpressionBinder:
 
         # Strategy 1: Direct alias lookup (MB-Lab / TurboSquid known names)
         for key in available_keys:
-            if key in SHAPE_KEY_ALIASES:
-                if SHAPE_KEY_ALIASES[key] == expression_name:
-                    if key not in seen:
-                        matches.append((key, 1.0))
-                        seen.add(key)
+            if key not in seen and SHAPE_KEY_ALIASES.get(key) == expression_name:
+                matches.append((key, 1.0))
+                seen.add(key)
 
         # Strategy 2: VRM_EXPRESSIONS pattern matching
         patterns = VRM_EXPRESSIONS.get(expression_name, [])
@@ -272,7 +269,7 @@ class ExpressionBinder:
     def resolve_expression_bindings(
         self,
         available_shape_keys: list[str],
-        expression_names: Optional[list[str]] = None,
+        expression_names: list[str] | None = None,
     ) -> dict[str, ExpressionBinding]:
         """Resolve ALL expressions against available shape keys.
 
@@ -351,11 +348,11 @@ def apply_expression_bindings(
     """
     try:
         import bpy  # noqa: F811
-    except ImportError:
+    except ImportError as exc:
         raise RuntimeError(
             "apply_expression_bindings requires bpy (Blender Python). "
             "This function must run inside a Blender Python environment."
-        )
+        ) from exc
 
     messages: list[str] = []
 
@@ -414,7 +411,6 @@ def apply_expression_bindings(
             if binding.shape_keys:
                 primary_key = binding.shape_keys[0][0]
                 if primary_key in shape_key_names:
-                    sk_index = list(shape_key_names).index(primary_key)
                     obj.data.shape_keys.key_blocks[primary_key].value = weight
 
     return messages

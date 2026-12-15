@@ -8,7 +8,6 @@ Mímir's Measure. Every threshold is tested. The anvil remembers.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -24,7 +23,6 @@ from astrally.core.regression import (
     run_regression_check,
     save_baselines,
 )
-
 
 # ── RegressionThreshold ────────────────────────────────────────────────
 

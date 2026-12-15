@@ -14,8 +14,7 @@ tagged with _hamr_stub=True custom property.
 from __future__ import annotations
 
 import logging
-import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from astrally.core.constants import VRM_25_BONE_NAMES
@@ -270,7 +269,9 @@ def create_missing_bones(
         else:
             logger.warning(f"  Parent bone '{parent_bone_name}' not found for {blender_name}")
 
-        logger.debug(f"  Created stub: {blender_name} at ({pos[0]:.3f}, {pos[1]:.3f}, {pos[2]:.3f})")
+        logger.debug(
+            f"  Created stub: {blender_name} at ({pos[0]:.3f}, {pos[1]:.3f}, {pos[2]:.3f})"
+        )
 
         created_bones[vrm_name] = blender_name
 
@@ -278,7 +279,7 @@ def create_missing_bones(
     bpy.ops.object.mode_set(mode="OBJECT")
 
     # Tag created bones with custom property
-    for vrm_name, blender_name in created_bones.items():
+    for blender_name in created_bones.values():
         pose_bone = armature.pose.bones.get(blender_name)
         if pose_bone is not None:
             pose_bone["_hamr_stub"] = True
@@ -296,7 +297,8 @@ def create_missing_bones(
 
     return StubBoneResult(
         created_bones=created_bones,
-        existing_bones=existing_found + [b for b in existing_bone_names if b not in created_bones.values()],
+        existing_bones=existing_found
+        + [b for b in existing_bone_names if b not in created_bones.values()],
         armature_name=armature_name,
     )
 

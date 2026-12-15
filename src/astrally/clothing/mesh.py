@@ -310,12 +310,9 @@ def compute_clothing_regions(
     # Default proportion values — standard humanoid
     shoulder = body_proportions.get("shoulder_width", 0.5)
     bust = body_proportions.get("bust", 0.5)
-    waist = body_proportions.get("waist", 0.35)
     hip = body_proportions.get("hip_width", 0.5)
-    leg = body_proportions.get("leg_length", 0.5)
 
     base_offset = pattern.get("offset", 0.004)
-    hem_width = pattern.get("hem_width", 0.008)
     flare = pattern.get("flare", 0.0)
 
     regions: dict[str, tuple[float, float]] = {}
@@ -556,7 +553,7 @@ class ClothingMeshGenerator:
             for gname in group_names:
                 vg = vertex_groups.get(gname)
                 if vg is not None:
-                    for i, v in enumerate(body_obj.data.vertices):
+                    for i, _v in enumerate(body_obj.data.vertices):
                         try:
                             vg.weight(i)
                             indices.append(i)
@@ -684,7 +681,6 @@ class ClothingMeshGenerator:
         mat = bpy.data.materials.new(name=name)
         mat.use_nodes = True
         nodes = mat.node_tree.nodes
-        links = mat.node_tree.links
 
         # Remove default Principled BSDF and find output
         principled = None

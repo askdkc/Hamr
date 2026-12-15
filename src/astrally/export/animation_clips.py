@@ -725,7 +725,7 @@ def clip_to_gltf_animation(
                 target["node"] = -1  # Invalid node — will be flagged
 
     # Convert Euler degrees to radians for quaternion conversion
-    for bone_name, bone_data in clip_dict["keyframe_data"].items():
+    for bone_data in clip_dict["keyframe_data"].values():
         euler_deg = bone_data["rotations_euler_deg"]
         euler_rad = [
             [math.radians(v) for v in rot] for rot in euler_deg

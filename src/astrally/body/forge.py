@@ -12,8 +12,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from astrally.core.models import CharacterSpec, BodySpec
 from astrally.core.constants import BODY_PRESETS
+from astrally.core.models import BodySpec, CharacterSpec
 
 logger = logging.getLogger("astrally.body")
 

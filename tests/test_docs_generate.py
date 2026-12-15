@@ -9,19 +9,15 @@ generate_readme all produce correct output.
 
 from __future__ import annotations
 
-import pytest
-from pathlib import Path
-
 from astrally.docs.generate import (
-    DocSection,
     CliCommand,
-    generate_cli_reference,
+    DocSection,
+    generate_all,
     generate_architecture_diagram,
+    generate_cli_reference,
     generate_preset_guide,
     generate_readme,
-    generate_all,
 )
-
 
 # ── DocSection Tests ──────────────────────────────────────────────────────────
 

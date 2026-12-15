@@ -3,11 +3,9 @@
 # CLI dry-run, bone mapping, MB-Lab character generation, and E2E VRM validation
 # =============================================================================
 
+import struct
 import subprocess
 import sys
-import json
-import struct
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -64,8 +62,18 @@ class TestCLIDryRun:
 
     def test_dry_run_verbose(self):
         result = subprocess.run(
-            [sys.executable, "-m", "astrally.cli", "build", str(MINIMAL_YAML), "--dry-run", "--verbose"],
-            capture_output=True, text=True, cwd=str(PROJ),
+            [
+                sys.executable,
+                "-m",
+                "astrally.cli",
+                "build",
+                str(MINIMAL_YAML),
+                "--dry-run",
+                "--verbose",
+            ],
+            capture_output=True,
+            text=True,
+            cwd=str(PROJ),
         )
         assert result.returncode == 0
         assert "Hair" in result.stdout or "hair" in result.stdout
@@ -79,8 +87,19 @@ class TestCLIDryRun:
 
     def test_dry_run_with_format(self):
         result = subprocess.run(
-            [sys.executable, "-m", "astrally.cli", "build", str(MINIMAL_YAML), "--dry-run", "--format", "vrm1"],
-            capture_output=True, text=True, cwd=str(PROJ),
+            [
+                sys.executable,
+                "-m",
+                "astrally.cli",
+                "build",
+                str(MINIMAL_YAML),
+                "--dry-run",
+                "--format",
+                "vrm1",
+            ],
+            capture_output=True,
+            text=True,
+            cwd=str(PROJ),
         )
         assert result.returncode == 0
 
@@ -104,7 +123,8 @@ class TestBoneMapping:
         """MB-Lab uses underscore notation (thigh_L) not dot notation (thigh.L)."""
         for vrm_name, mblab_name in MB_LAB_BONE_MAP.items():
             assert "." not in mblab_name, (
-                f"MB-Lab bone '{mblab_name}' for VRM '{vrm_name}' uses dot notation — should use underscore"
+                f"MB-Lab bone '{mblab_name}' for VRM '{vrm_name}' uses dot notation "
+                "— should use underscore"
             )
 
     def test_mblab_bone_map_has_jaw(self):
@@ -122,7 +142,20 @@ class TestExpressionMaps:
 
     def test_mblab_expression_map_has_required_presets(self):
         from astrally.scripts.build_avatar import MB_LAB_EXPRESSION_MAP
-        required = ["happy", "angry", "sad", "relaxed", "surprised", "blink", "aa", "ih", "ou", "ee", "oh"]
+
+        required = [
+            "happy",
+            "angry",
+            "sad",
+            "relaxed",
+            "surprised",
+            "blink",
+            "aa",
+            "ih",
+            "ou",
+            "ee",
+            "oh",
+        ]
         for preset in required:
             assert preset in MB_LAB_EXPRESSION_MAP, f"Missing preset: {preset}"
 
