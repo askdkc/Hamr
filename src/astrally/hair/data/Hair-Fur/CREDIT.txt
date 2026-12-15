@@ -1,0 +1,78 @@
+Hair & Fur  /  Astrally CG Production
+
+CC BY の素材を使った作品を公開するときは、該当する欄の英文をクレジットに転記してください。
+追加の変更があれば、その内容も記してください。CC0 の作者表記は任意です。
+各ライセンスは該当素材に適用されます。
+
+
+■ CC-BY/Elvaerwyn-Hair.blend  —  18点
+
+下の例では Hazel Hair を使用しています。実際に使った髪型の名前と個別URLに差し替えてください。
+
+“elvs_hazel_hair” by Elvaerwyn, from MakeHuman Community’s Hair02 pack.
+http://www.makehumancommunity.org/node/2816
+https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+Creative Commons Attribution (CC BY) — https://creativecommons.org/licenses/by/4.0/
+Adapted for Blender with centered meshes, smooth shading, rebuilt materials and packed textures.
+
+各素材のファイルと配布一覧には「CC-BY」とあり、版番号の記載はありません。
+MakeHuman Community の案内に従い、4.0 のリンクと原文を添えています。
+https://static.makehumancommunity.org/oldsite/faq/what_do_i_need_to_do_when_i_use_a_ccby_asset.html
+https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip
+
+原題と個別URL（配布元の packs/hair02.json に記載）
+elvs_50s_updo  http://www.makehumancommunity.org/node/2001
+elvs_adrienne_hair  http://www.makehumancommunity.org/node/1862
+elvs_ashley_may_hair  http://www.makehumancommunity.org/node/1861
+elvs_braid_bun  http://www.makehumancommunity.org/node/2177
+elvs_braided_rows  http://www.makehumancommunity.org/node/1659
+elvs_daisy_hair  http://www.makehumancommunity.org/node/1859
+elvs_grump_hair  http://www.makehumancommunity.org/node/2796
+elvs_hazel_hair  http://www.makehumancommunity.org/node/2816
+elvs_inverted_curly_bob  http://www.makehumancommunity.org/node/2683
+elvs_island_princess_hair  http://www.makehumancommunity.org/node/1811
+elvs_katherine_hair  http://www.makehumancommunity.org/node/1863
+elvs_keylth_hair  http://www.makehumancommunity.org/node/2173
+elvs_lady_hippy_hair  http://www.makehumancommunity.org/node/1812
+elvs_maxwell_hair  http://www.makehumancommunity.org/node/1639
+elvs_short_daisy_hair  http://www.makehumancommunity.org/node/1860
+elvs_short_side_do  http://www.makehumancommunity.org/node/1479
+elvs_that_80s_babe_hair  http://www.makehumancommunity.org/node/2174
+elvs_wavy_bob  http://www.makehumancommunity.org/node/1551
+
+
+■ CC-BY-3.0/Chibi-Ponytail.blend  —  1点
+
+“Ponytail Hair - Chibi 3DM Collection (Textured, Rigged) [Redone]” by KIIRA (Chloe Wolfe).
+https://opengameart.org/content/ponytail-hair-chibi-3dm-collection-textured-rigged-redone
+Creative Commons Attribution 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
+Adapted for Blender 5.3. Hair and rig extracted, renamed and packaged as a collection asset with a new preview.
+
+作者が指定した表記は KIIRA です。配布元が提示するライセンスのうち CC BY 3.0 を選択しました。
+https://opengameart.org/sites/default/files/Ponytail.blend
+
+
+■ CC0/Mint-Hair.blend  —  4点
+
+Hair meshes by Mint, CC0 1.0 Universal.
+https://mint.gg/free-3d-hair-models
+https://creativecommons.org/publicdomain/zero/1.0/
+GLB から読み込み、名前と配置を整理し、テクスチャとプレビューを埋め込みました。
+
+Bob Haircut              https://mint.gg/free-3d-models/bob-haircut
+Long Female Hairstyle    https://mint.gg/free-3d-models/long-female-hairstyle
+Low Poly Short Hairstyle https://mint.gg/free-3d-models/low-poly-short-hairstyle
+Ponytail Hairstyle       https://mint.gg/free-3d-models/ponytail-hairstyle
+
+
+■ CC0/hair_nodes-animal_fur_examples.blend  —  4点
+
+“Animal Fur Examples” by Simon Thommes, Blender Studio. Copyright Blender Foundation.
+Beaver, Highland Cattle, Sheep, Zebra. CC0 1.0 Universal.
+https://www.blender.org/download/demo-files/#hair
+https://download.blender.org/demo/geometry-nodes/hair_nodes-animal_fur_examples.blend
+https://creativecommons.org/publicdomain/zero/1.0/
+公式ファイルを変更せずに収録しました。
+
+Preview.jpg の髪型は収録モデルをレンダリングしたものです。毛皮には公式ファイル内のプレビューを使用しました。
+ライセンス原文は licenses/ に収録しています。
