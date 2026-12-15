@@ -39,6 +39,12 @@ dependencies = [
 mcp = ["mcp>=1.20,<2"]
 mlx = ["mlx>=0.32.5; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 motion = ["opencv-python-headless>=4.8"]
+finish = [
+    "opencv-python-headless>=4.8",
+    "opentimelineio>=0.17,<0.19",
+    "OpenEXR>=3.3,<4",
+    "opencolorio>=2.4,<3",
+]
 fast-export = ["isal>=1.7,<2"]
 blender = [
     # Blender modules are bundled — not pip-installable

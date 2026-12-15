@@ -18,6 +18,7 @@ from pydantic import Field, FiniteFloat
 from astrally.movie.project import Name, Record, Text, fingerprint, read_json, sha256
 
 from .backends import Data, save
+from .patches import Patch, grasp, validate_patches
 from .pose import Frame, Positive, Track, sample, validate_curve
 from .smooth import read_edit
 from .timeline import MOTION_HZ, Timeline
@@ -111,6 +112,7 @@ class World(Record):
     size: list[Size] = Field(min_length=2, max_length=2)
     nodes: dict[Name, Node] = Field(min_length=1)
     characters: dict[Name, Actor] = Field(min_length=1)
+    patches: list[Patch] = Field(default_factory=list)
     contacts: list[Contact] = Field(default_factory=list)
     events: dict[str, Text] = Field(default_factory=dict)
     gravity: list[FiniteFloat] = Field(default=[0.0, -9.81, 0.0], min_length=3, max_length=3)
@@ -151,6 +153,7 @@ def _validate(scene: World) -> None:
     for cue in scene.events:
         if str(int(cue)) != cue or not scene.start <= int(cue) < scene.end:
             raise ValueError(f"Invalid event frame: {cue}")
+    validate_patches(scene)
     for contact in scene.contacts:
         if (
             not scene.start <= contact.start < contact.end <= scene.end
@@ -205,7 +208,7 @@ def _point(track: Vector, t: float, fps: int) -> np.ndarray:
     return np.array([sample(v, t, fps) for v in track])
 
 
-def transforms(scene: World, t: float) -> dict[str, np.ndarray]:
+def transforms(scene: World, t: float, *, grips: Data | None = None) -> dict[str, np.ndarray]:
     """Local to world, in metres. Positive yaw turns +Z toward +X."""
     poses: dict[str, np.ndarray] = {}
     for name in scene.nodes:
@@ -224,6 +227,11 @@ def transforms(scene: World, t: float) -> dict[str, np.ndarray]:
                 m[:3, :3] = _rotation(node.rotation, t)
             m[:3, 3] = _point(node.position, t, scene.fps)
             poses[key] = poses[node.parent] @ m if node.parent else m
+    for patch in scene.patches:
+        if patch.grip and patch.grip.start <= t < patch.grip.end:
+            errors = grasp(patch, poses)
+            if grips is not None:
+                grips[patch.node] = errors
     return poses
 
 
@@ -263,7 +271,8 @@ def project(points: np.ndarray, matrix: np.ndarray, frame: int) -> np.ndarray:
 def _stage(scene: World) -> list[Data]:
     rows = []
     for frame in range(scene.start, scene.end):
-        poses = transforms(scene, frame)
+        grips: Data = {}
+        poses = transforms(scene, frame, grips=grips)
         errors = []
         for pair in scene.contacts:
             if pair.start <= frame < pair.end:
@@ -280,6 +289,7 @@ def _stage(scene: World) -> list[Data]:
                 frame=frame,
                 event=scene.events.get(str(frame)),
                 contacts=errors,
+                **({"grips": grips} if scene.patches else {}),
                 nodes={k: m[:3].tolist() for k, m in poses.items()},
             )
         )
@@ -421,6 +431,7 @@ def compile_scene(scene: World, clock: Timeline) -> None:
         clock.tracks([*node.position, node.yaw, node.rotation])
     scene.events = {str(clock.tick(int(n))): event for n, event in scene.events.items()}
     spans = list(scene.contacts)
+    spans.extend(p.grip for p in scene.patches if p.grip)
     for actor in scene.characters.values():
         if actor.cadence:
             raise ValueError(

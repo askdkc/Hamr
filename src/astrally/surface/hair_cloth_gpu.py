@@ -141,20 +141,9 @@ class Projector:
 
     def project(self, h, c, wh, wc, contacts):
         """Greedy color constraint conflicts, then dispatch each disjoint batch."""
-        batches = []
-        for item in contacts:
-            idx, face, *_ = item
-            for a, used_h, used_c in batches:
-                if not used_h.intersection(idx) and not used_c.intersection(face):
-                    a.append(item)
-                    used_h.update(idx)
-                    used_c.update(face)
-                    break
-            else:
-                batches.append(([item], set(idx), set(face)))
         dh = dc = 0.0
         count = 0
-        for batch, _, _ in batches:
+        for batch in batches_for(contacts):
             raw = []
             for idx, face, a, b, n, limit in batch:
                 ii = idx if len(idx) == 2 else [idx[0], idx[0]]
@@ -189,3 +178,18 @@ class Projector:
                 dh += float(np.linalg.norm(k) * ha.sum())
                 dc += float(np.linalg.norm(k) * cb.sum())
         return count, dh, dc
+
+
+def batches_for(contacts):
+    batches = []
+    for item in contacts:
+        idx, face, *_ = item
+        for a, used_h, used_c in batches:
+            if not used_h.intersection(idx) and not used_c.intersection(face):
+                a.append(item)
+                used_h.update(idx)
+                used_c.update(face)
+                break
+        else:
+            batches.append(([item], set(idx), set(face)))
+    return [items for items, _, _ in batches]

@@ -249,6 +249,90 @@ def contact(p, p0, tri, tri0, thick):
     return bary, n, thick - length
 
 
+def continuous_contact(p, p0, tri, tri0, thick):
+    """Conservative advancement against a finite linearly moving triangle.
+
+    The largest relative vertex displacement bounds closest-point travel over
+    the unit step, even across changes of closest feature.
+    """
+    relative = (p - p0) - (tri - tri0)
+    t = 0.0
+    for _ in range(32):
+        q = p0 + t * (p - p0)
+        result = nearest(q, *(tri0 + t * (tri - tri0)))
+        if result is None:
+            raise ValueError("Collapsed moving triangle")
+        b, anchor, n = result
+        distance = np.linalg.norm(q - anchor)
+        if distance <= thick + 1e-9:
+            if distance > EPS:
+                n = (q - anchor) / distance
+            depth = thick - (p - b @ tri) @ n
+            return (b, n, depth) if depth > 1e-9 else None
+        # All vertices are behind the supporting plane through the closest
+        # point. Ignore tangential speed when bounding approach to that plane.
+        axis = (q - anchor) / distance
+        speed = -(relative @ axis)
+        closing = speed > EPS
+        if not closing.any():
+            return None
+        gap = (q - (tri0 + t * (tri - tri0))) @ axis - thick
+        t += np.min(gap[closing] / speed[closing])
+        if t > 1.0:
+            return None
+    return _feature_roots(p, p0, tri, tri0, thick)
+
+
+def _feature_roots(p, p0, tri, tri0, thick):
+    """Resolve grazing sweeps where conservative advancement makes slow progress.
+
+    Enumerate vertex, infinite edge and plane distance roots, then recheck
+    closest features on the finite triangle. Squared distances have degree <=6.
+    """
+    from numpy.polynomial import Polynomial
+
+    def dot(a, b):
+        return sum(x * y for x, y in zip(a, b, strict=True))
+
+    def cross(a, b):
+        return [a[i - 2] * b[i - 1] - a[i - 1] * b[i - 2] for i in range(3)]
+
+    points = [
+        [Polynomial([u, v - u]) for u, v in zip(x, y, strict=True)]
+        for x, y in zip(tri0 - p0, tri - p, strict=True)
+    ]
+    polys = []
+    edges = []
+    for i, a in enumerate(points):
+        edge = [b - c for b, c in zip(points[i - 1], a, strict=True)]
+        edges.append(edge)
+        area = cross(a, edge)
+        polys.extend([dot(a, a) - thick**2, dot(area, area) - thick**2 * dot(edge, edge)])
+    n = cross(edges[0], edges[1])
+    polys.append(dot(points[0], n) ** 2 - thick**2 * dot(n, n))
+    times = sorted(
+        t.real for poly in polys for t in poly.roots() if abs(t.imag) < 1e-7 and 0 <= t.real <= 1
+    )
+    for t in [*times, 1.0]:
+        q = p0 + t * (p - p0)
+        result = nearest(q, *(tri0 + t * (tri - tri0)))
+        if result is None:
+            raise ValueError("Collapsed moving triangle")
+        b, anchor, n = result
+        d = np.linalg.norm(q - anchor)
+        if d <= thick + 1e-9:
+            if d > EPS:
+                n = (q - anchor) / d
+            depth = thick - (p - b @ tri) @ n
+            return (b, n, depth) if depth > 1e-9 else None
+    return None
+
+
+def friction_delta(travel, normal, depth, coefficient):
+    tangent = travel - normal * (travel @ normal)
+    return -tangent * min(1.0, coefficient * depth / max(EPS, np.linalg.norm(tangent)))
+
+
 def solve_contact(h, c, hair_ids, tri_ids, a, b, wh, wc, normal, penetration):
     # The same single constraint impulse affects both hair and cloth at their
     # barycentric anchors. No unconditional move of the pinned attachment.
@@ -262,7 +346,7 @@ def solve_contact(h, c, hair_ids, tri_ids, a, b, wh, wc, normal, penetration):
     return float(np.linalg.norm(delta) * ha.sum()), float(np.linalg.norm(delta) * cb.sum())
 
 
-def candidates(h, h0, c, c0, tri, anchors, cell_size):
+def candidates(h, h0, c, c0, tri, anchors, cell_size, detect=contact):
     table = grid(c, c0, tri, cell_size)
     for idx, a, thick in anchors:
         p, p0 = a @ h[idx], a @ h0[idx]
@@ -275,14 +359,14 @@ def candidates(h, h0, c, c0, tri, anchors, cell_size):
         )
         if not found:
             continue
-        yield idx, a, thick, found, _best(p, p0, c, c0, tri, found, thick)
+        yield idx, a, thick, found, _best(p, p0, c, c0, tri, found, thick, detect)
 
 
-def _best(p, p0, c, c0, tri, found, thick):
+def _best(p, p0, c, c0, tri, found, thick, detect=contact):
     best = None
     for k in found:
         face = tri[k]
-        hit = contact(p, p0, c[face], c0[face], thick)
+        hit = detect(p, p0, c[face], c0[face], thick)
         if hit is None:
             continue
         b, n, depth = hit
@@ -291,7 +375,9 @@ def _best(p, p0, c, c0, tri, found, thick):
     return best
 
 
-def _batch_contacts(projector, anchors, h, h0, c, c0, tri, cell, midpoints, radius, losses):
+def _batch_contacts(
+    projector, anchors, h, h0, c, c0, tri, cell, midpoints, radius, losses, detect=contact
+):
     # The ordering is identical to the point and segment anchors in simulate.
     def positions(x):
         return np.concatenate((x, (x[midpoints] + x[midpoints + 1]) * 0.5))
@@ -302,9 +388,26 @@ def _batch_contacts(projector, anchors, h, h0, c, c0, tri, cell, midpoints, radi
     for i, group in itertools.groupby(pairs, key=lambda row: row[0]):
         idx, a, thick = anchors[i]
         found = (row[1] for row in group)
-        best = _best(points[i], prev[i], c, c0, tri, found, thick)
+        best = _best(points[i], prev[i], c, c0, tri, found, thick, detect)
         if best is not None:
             yield idx, a, best
+
+
+def _precise_cpu(h, c, wh, wc, contacts):
+    # Match Metal constraint ordering and recompute the gap after earlier batches.
+    from .hair_cloth_gpu import batches_for
+
+    count = 0
+    dh = dc = 0.0
+    for batch in batches_for(contacts):
+        for idx, face, a, b, n, limit in batch:
+            depth = limit - (a @ h[idx] - b @ c[face]) @ n
+            if depth > 0:
+                x, y = solve_contact(h, c, idx, face, a, b, wh, wc, n, depth)
+                count += bool(x or y)
+                dh += x
+                dc += y
+    return count, dh, dc
 
 
 def packet_pose(packet, flat, rest):
@@ -334,12 +437,21 @@ def simulate(
     attachments=None,
     guides_only=False,
     step_factory=None,
+    precise=False,
+    friction=0.0,
+    obstacles=None,
 ):
     """Optional moving pins are sampled in world space at each solver tick.
 
     attachments(tick) supplies the first two stations per guide (flattened)
     and the pinned cloth vertices in panel.pinned order, both starting at rest.
     """
+    detect = continuous_contact if precise else contact
+    check(0 <= friction <= 2, "invalid friction coefficient")
+    check(
+        not (step_factory and (precise or friction or obstacles)),
+        "Extended contacts require CPU or Metal",
+    )
     check(mode in MODES, "unknown contact transfer mode")
     check(
         2 <= frames <= (3600 if guides_only and attachments else 60)
@@ -399,11 +511,24 @@ def simulate(
     def contacts(ph, pc):
         if projector is not None:
             yield from _batch_contacts(
-                projector, anchors, h, ph, c, pc, panel.triangles, cell, midpoints, radius, losses
+                projector,
+                anchors,
+                h,
+                ph,
+                c,
+                pc,
+                panel.triangles,
+                cell,
+                midpoints,
+                radius,
+                losses,
+                **({"detect": detect} if precise else {}),
             )
         else:
             # Reference impulses move the next anchor and face before it is tested.
-            for idx, a, _, found, best in candidates(h, ph, c, pc, panel.triangles, anchors, cell):
+            for idx, a, _, found, best in candidates(
+                h, ph, c, pc, panel.triangles, anchors, cell, detect
+            ):
                 losses["candidates"] += len(found)
                 if best is not None:
                     yield idx, a, best
@@ -469,9 +594,14 @@ def simulate(
                         losses["backstop_correction_m"] += correction
                     continue
                 packed = []
+                tangents = []
                 for idx, a, best in contacts(ph, pc):
                     face, b, n, depth = best
-                    if projector is None:
+                    if friction:
+                        travel = a @ (h[idx] - ph[idx]) - b @ (c[face] - pc[face])
+                        delta = friction_delta(travel, n, depth, friction)
+                        tangents.append((idx, face, a, b, delta))
+                    if projector is None and not precise:
                         h_delta, c_delta = solve_contact(h, c, idx, face, a, b, wh, sc, n, depth)
                         losses["contacts"] += bool(h_delta or c_delta)
                         losses["hair_correction_m"] += h_delta
@@ -480,10 +610,21 @@ def simulate(
                         desired = (a @ h[idx] - b @ c[face]) @ n + depth
                         packed.append((idx, face, a, b, n, desired))
                 if packed:
-                    applied, h_delta, c_delta = projector.project(h, c, wh, sc, packed)
+                    project = projector.project if projector else _precise_cpu
+                    applied, h_delta, c_delta = project(h, c, wh, sc, packed)
                     losses["contacts"] += applied
                     losses["hair_correction_m"] += h_delta
                     losses["cloth_correction_m"] += c_delta
+                for idx, face, a, b, delta in tangents:
+                    solve_contact(h, c, idx, face, a, b, wh, sc, delta, 1.0)
+                if obstacles:
+                    tick = (_frame - 1) * substeps + _sub + 1
+                    for x, old, weight, r in ((h, ph, wh, rad), (c, pc, wc, panel.thickness)):
+                        hits, peak = obstacles(tick, x, old, weight, r)
+                        losses["patch_hits"] += hits
+                        losses["peak_patch_correction_m"] = max(
+                            peak, losses["peak_patch_correction_m"]
+                        )
                 if backstop is not None:
                     hits, correction = backstop.project(c, wc)
                     losses["backstop_hits"] += hits
@@ -499,6 +640,14 @@ def simulate(
             h.reshape(rest.shape).copy() if guides_only else packet_pose(packet, h, rest),
             c.copy(),
             dict(
+                **(
+                    {
+                        "patch_hits": int(losses["patch_hits"]),
+                        "peak_patch_correction_m": float(losses["peak_patch_correction_m"]),
+                    }
+                    if obstacles
+                    else {}
+                ),
                 candidates=int(losses["candidates"]),
                 contacts=int(losses["contacts"]),
                 hair_correction_m=losses["hair_correction_m"],

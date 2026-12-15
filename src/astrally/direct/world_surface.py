@@ -7,8 +7,9 @@ import shutil
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from pydantic import Field
@@ -19,6 +20,7 @@ from astrally.surface.hair_cloth_gpu import Projector
 
 from .backends import Data
 from .contact import native_step
+from .patches import moving_faces, project_patches
 
 if TYPE_CHECKING:
     from .world import World
@@ -29,6 +31,8 @@ class Surface(Record):
     cloth: Text
     head: Name
     body: Name
+    quality: Literal["preview", "precise"] = "preview"
+    friction: float = Field(default=0, ge=0, le=2, allow_inf_nan=False)
     substeps: int = Field(default=4, ge=1, le=8)
     iterations: int = Field(default=5, ge=2, le=16)
 
@@ -68,7 +72,12 @@ def solve(
     for path in (groom, cloth):
         inputs.setdefault(path, sha256(path))
     drivers = {}
-    for driver in (spec.head, spec.body):
+    drivers_to_check = [spec.head, spec.body]
+    for patch in scene.patches:
+        drivers_to_check.append(patch.node)
+        if patch.grip:
+            drivers_to_check.extend(pad.joint for pad in patch.grip.pads)
+    for driver in drivers_to_check:
         name: str | None = driver
         while name:
             node = scene.nodes[name]
@@ -78,7 +87,8 @@ def solve(
     # unrelated joint edits can reuse the same world-space solve.
     signature = fingerprint(
         [
-            "moving-contact/1",
+            "moving-contact/2",
+            [p.model_dump() for p in scene.patches],
             scene.start,
             scene.end,
             scene.fps,
@@ -115,6 +125,16 @@ def solve(
         pose = transforms(scene, scene.start + tick / spec.substeps)
         return move(roots, pose[spec.head]), move(pins, pose[spec.body])
 
+    @lru_cache(maxsize=2)
+    def faces_at(tick):
+        pose = transforms(scene, scene.start + tick / spec.substeps)
+        return tuple(moving_faces(scene.patches, pose))
+
+    def obstacles(tick, x, old, weight, radius):
+        return project_patches(
+            scene.patches, faces_at(tick - 1), faces_at(tick), x, old, weight, radius, spec.friction
+        )
+
     acceleration = np.add(scene.gravity, scene.wind)
     frames = []
     metrics = []
@@ -130,6 +150,9 @@ def solve(
             cloth_accel=acceleration,
             attachments=attachments,
             guides_only=True,
+            precise=spec.quality == "precise",
+            friction=spec.friction,
+            obstacles=obstacles if scene.patches else None,
             step_factory=native_step if args.device == "native" else None,
             projector=gpu,
         ):
