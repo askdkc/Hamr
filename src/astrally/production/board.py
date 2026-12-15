@@ -13,6 +13,7 @@ from pydantic import Field
 
 from astrally.direct.shot import Asset, Blend, Recipe
 from astrally.docs.production import agent_context
+from astrally.docs.scene import scene_skills
 from astrally.movie.project import Name, Record, Sha, Text, fingerprint, read_json, sha256
 
 
@@ -172,7 +173,12 @@ def checked(lock: Path) -> Lock:
 
 
 def handoff(lock: Path, shot: str) -> dict:
-    return {**_target(lock, shot), "agent_context": agent_context()}
+    return {**shot_brief(lock, shot), "agent_context": agent_context()}
+
+
+def shot_brief(lock: Path, shot: str) -> dict:
+    target = _target(lock, shot)
+    return {**target, "scene_skills": scene_skills({shot: target["shot"]["direction"]})}
 
 
 def _target(lock: Path, shot: str) -> dict:

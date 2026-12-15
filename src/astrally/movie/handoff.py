@@ -11,6 +11,7 @@ from typing import Any
 from PIL import Image
 
 from astrally.docs.production import agent_context
+from astrally.docs.scene import scene_skills
 
 from .assets import checked, write_json
 from .project import read_json, sha256
@@ -24,7 +25,10 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
         raise ValueError("Handoff requires an accepted candidate")
     token = item["candidate"]
     target = movie.root / "handoffs" / token
-    context = agent_context()
+    guidance = {
+        "agent_context": agent_context(),
+        "scene_skills": scene_skills({shot.id: shot.direction}),
+    }
     registry = movie.state.setdefault("handoffs", {})
     if token in registry:
         if target.is_symlink():
@@ -35,7 +39,7 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
             "path": str(target),
             "reused": True,
             "files": registry[token],
-            "agent_context": context,
+            **guidance,
         }
     if target.exists():
         raise ValueError(f"Unregistered handoff: {target}")
@@ -133,7 +137,7 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
                 "plate_frames": plates,
                 "review": item["review"],
                 "transport": "offline",
-                "agent_context": context,
+                **guidance,
                 "prompt": packet.get("compiled", {}).get(
                     "prompt", f"{character['canon']} {shot.direction}"
                 ),
@@ -143,4 +147,4 @@ def handoff(movie: Movie, shot_id: str) -> dict[str, Any]:
         folder.rename(target)
     registry[token] = files
     movie.save()
-    return {"path": str(target), "reused": False, "files": files, "agent_context": context}
+    return {"path": str(target), "reused": False, "files": files, **guidance}

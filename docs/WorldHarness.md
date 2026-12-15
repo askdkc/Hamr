@@ -33,6 +33,35 @@ from planning through playback. After board GO, use a cheap timed preview and
 review representative stills before spending the full render budget. Keep the
 review log outside the sealed world. The CLI does not attest to a blind review.
 
+## Shot-specific production guidance
+
+Use [cinematography](../.agents/skills/astrally-cinematography/SKILL.md)
+at the start of each shot. Inspect the selected research and applications locally.
+
+```sh
+astrally docs scene
+astrally docs scene --task "夜のステージでマイクを持ち替える"
+astrally --json docs scene --genre dialogue --genre night
+astrally docs skills astrally-rigging
+```
+
+`agent run` reads `--task`. Repeat `--genre` before the program separator to
+override automatic selection. Board handoff and MCP `astrally_shot` use the
+selected panel's `direction`. Movie prompts and new offline briefs use each
+shot's `direction`. World v1 `plan` and `run` use each shot's `intent`.
+Include relevant conditions such as night in the shot itself. A project
+description can cover several different scenes.
+
+In the production response, `scene_skills.shots` maps shot IDs (or `task`)
+to entries in `applications`. Read those entries alongside `essence`. For
+shots listed in `rigging.shots`, also use `rigging.guide` for [performance
+and deformation checks](../.agents/skills/astrally-rigging/SKILL.md).
+The English and Japanese cue matcher can select several entries. It falls
+back to `general` and cannot interpret negation or artistic intent. Keep the
+director's choices and use only applicable suggestions. A new selection
+leaves the board lock, render keys and saved handoffs intact. Keep both
+`agent_context` and `scene_skills` out of blind review.
+
 ## Blender MCP setup
 
 Honor an existing setup or prior answer first. If neither exists, ask the

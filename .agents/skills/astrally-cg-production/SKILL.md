@@ -118,6 +118,8 @@ the choice and update the editable scene, sound and cut before rechecking.
 
 Astra authors, renders, inspects and revises the requested work directly; Blender/Hamr are local production tools. Fix the chosen target instead of substituting a new unrelated demo. Only run a benchmark when the task is evaluating the system or when an isolated regression would answer a specific question.
 
+- For **shot design**, use [cinematography](../astrally-cinematography/SKILL.md). Read the current shot’s `scene_skills` for camera, light placement and view-dependent shading. Keep this material out of blind review.
+- For **character rigging**, use [performance and deformation](../astrally-rigging/SKILL.md) to identify editable poses, contact spaces, switch timing and deformation checks before choosing Blender tools.
 - For **physical world construction and look development**, use [physical structure, material masters and light transport](../astrally-physical-world/SKILL.md) to choose detail by projected size, distinguish measured properties from artist seeds, and check contact and appearance under changing light and motion.
 - For **Three.js** use [browser shot development](../astrally-threejs/SKILL.md) to match the loaded camera, isolate lighting and post effects, export transparent CG and check playback.
 - For **hands and held props** use [grip and microphone checks](../../../docs/CharacterFidelity.md#hands-and-microphone). Require the fingers and prop to work as editable geometry from the reverse angle when delivering 3D.

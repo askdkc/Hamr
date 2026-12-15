@@ -120,7 +120,7 @@ def export_sakuga(args: argparse.Namespace) -> int:
 
 
 def register(commands: argparse._SubParsersAction) -> None:
-    from astrally.docs import astra, japanimation
+    from astrally.docs import astra, japanimation, scene
 
     export = commands.add_parser(
         "sakuga", help="Copy Sakuga tools and study guides into a new directory"
@@ -129,6 +129,7 @@ def register(commands: argparse._SubParsersAction) -> None:
     export.set_defaults(func=export_sakuga)
     astra.register(commands)
     japanimation.register(commands)
+    scene.register(commands)
     skills = commands.add_parser("skills", help="List production skills or read one by name")
     skills.add_argument("name", nargs="?")
     prompts = commands.add_parser("prompts", help="Read Japanese production prompts")

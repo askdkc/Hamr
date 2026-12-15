@@ -21,6 +21,8 @@ for explicit shot keys on a saved rest rig. Keep the shot's edit offset,
 original video pin, cues and depth anchors. Review the reopened measurements
 and the complete decoded cut. Sampled controls do not count as drawings.
 
+On the production side, apply [shot-specific cinematography](../astrally-cinematography/SKILL.md) to each shot when planning and revising. Keep `scene_skills` out of the blind brief.
+
 ## Decide what must survive
 
 Read the project's `SOUL.md` first when present. Record the intended look,

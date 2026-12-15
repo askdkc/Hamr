@@ -2,12 +2,14 @@ astrally-3d-engine-routing
 astrally-angelo
 astrally-anime-eyes
 astrally-cg-production
+astrally-cinematography
 astrally-cinematic-review
 astrally-environment-production
 astrally-image-board
 astrally-upscale
 astrally-physical-world
 astrally-reference-costume
+astrally-rigging
 astrally-surface-production
 astrally-threejs
 blender-character-workflow

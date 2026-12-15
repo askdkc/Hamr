@@ -51,6 +51,19 @@ def test_board_lock_handoff_and_stale_input(tmp_path):
         board.handoff(lock, "hero")
 
 
+def test_handoff_routes_only_the_selected_panel(tmp_path):
+    spec, data = setup_board(tmp_path)
+    data["request"] = "夜の会話から風景へ"
+    data["panels"][0]["direction"] = "二人の会話"
+    data["panels"][1].update(role="shot", direction="海岸の風景")
+    spec.write_text(json.dumps(data))
+    lock = board.freeze(spec)
+    before = lock.read_bytes()
+    assert board.handoff(lock, "hero")["scene_skills"]["shots"] == {"hero": ["dialogue"]}
+    assert board.handoff(lock, "eyes")["scene_skills"]["shots"] == {"eyes": ["landscape"]}
+    assert lock.read_bytes() == before
+
+
 def test_reject_non_image_and_tampered_lock(tmp_path):
     spec, data = setup_board(tmp_path)
     lock = board.freeze(spec)

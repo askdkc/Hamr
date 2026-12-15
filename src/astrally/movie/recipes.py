@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from astrally.docs.production import agent_context
+from astrally.docs.scene import scene_skills
 
 from .project import Blocking, Native, Project, Shot, fingerprint
 
@@ -156,7 +157,8 @@ def compile_shot(project: Project, shot: Shot) -> dict[str, Any]:
 
 
 def prompts(project: Project, shot_id: str | None) -> dict[str, Any]:
-    results = [compile_shot(project, s) for s in project.shots if shot_id in (None, s.id)]
+    shots = [s for s in project.shots if shot_id in (None, s.id)]
+    results = [compile_shot(project, s) for s in shots]
     if not results:
         raise ValueError(f"Unknown shot: {shot_id}")
     return {
@@ -164,5 +166,6 @@ def prompts(project: Project, shot_id: str | None) -> dict[str, Any]:
         "title": project.title,
         "shots": results,
         "sha256": fingerprint(results),
+        "scene_skills": scene_skills({s.id: s.direction for s in shots}),
         "agent_context": agent_context(),
     }

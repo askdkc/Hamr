@@ -330,6 +330,7 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     recipe = read_json(EXAMPLES / "tidegate.movie.json")["shots"][0]["recipe"]
     recipe["evidence"] = [evidence]
     data["shots"][1]["recipe"] = recipe
+    data["shots"][1]["direction"] = "夜の会話で視線を返す"
     write_json(project, data)
     prompt = cli("prompt", project, "--shot", "reply")
     compiled = prompt["shots"][0]
@@ -354,6 +355,8 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     bundle = Path(cli("handoff", project, "reply")["path"])
     brief = read_json(bundle / "brief.json")
     assert brief["prompt"] == compiled["prompt"]
+    assert brief["scene_skills"] == prompt["scene_skills"]
+    assert brief["scene_skills"]["shots"] == {"reply": ["dialogue", "night"]}
     assert "astrally-cinematic-review" in brief["agent_context"]["skills"]
     assert brief["agent_context"]["camera_request"] == prompt["agent_context"]["camera_request"]
     assert brief["compiled"]["observations"] == [evidence]

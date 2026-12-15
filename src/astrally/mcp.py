@@ -252,9 +252,9 @@ def create_server(root: Path):
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_shot(lock: str, shot: str) -> str:
         """Recheck a board lock and return its shot handoff without repeated agent context."""
-        from astrally.production.board import _target
+        from astrally.production.board import shot_brief
 
-        return compact(_target(local(root, lock), shot))
+        return compact(shot_brief(local(root, lock), shot))
 
     @server.tool(annotations=readonly, structured_output=False)
     def astrally_fit(lock: str, source: str) -> str:

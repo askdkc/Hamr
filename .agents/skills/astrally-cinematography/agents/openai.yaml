@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally 撮影設計"
+  short_description: "シーンごとにカメラワーク、光源の配置、角度に応じた陰影を設計して比較する"
+  default_prompt: "$astrally-cinematography を使い、夜の会話シーンで視線と表情を読ませるカメラ、照明、シェーダーの比較案を作ってください。"

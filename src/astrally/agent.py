@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from astrally.docs.production import agent_context
+from astrally.docs.scene import scene_skills
 
 
 def dispatch(args: argparse.Namespace) -> int:
@@ -21,7 +22,11 @@ def dispatch(args: argparse.Namespace) -> int:
             command = command[1:]
         if not command:
             raise ValueError("Supply an agent command after --")
-        payload = {"agent_context": context, "task": args.task}
+        payload = {
+            "agent_context": context,
+            "task": args.task,
+            "scene_skills": scene_skills({"task": args.task}, args.genre),
+        }
         # Only the user-supplied argv is executable. Task and skill text are UTF-8 data.
         data = (json.dumps(payload, ensure_ascii=False) + "\n").encode()
         return subprocess.run(command, input=data, check=False).returncode
@@ -39,5 +44,6 @@ def register(commands: argparse._SubParsersAction) -> None:
     context.set_defaults(func=dispatch)
     run = actions.add_parser("run", help="Start an explicit agent with the complete brief on stdin")
     run.add_argument("--task", required=True, help="Production request for the agent")
+    run.add_argument("--genre", action="append", help="Override scene selection, repeatable")
     run.add_argument("program", nargs=argparse.REMAINDER, help="-- PROGRAM [ARG ...]")
     run.set_defaults(func=dispatch)

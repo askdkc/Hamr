@@ -7,6 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from astrally.docs.production import agent_context
+from astrally.docs.scene import scene_skills
 from astrally.movie.project import read_json
 from astrally.production.board import checked
 
@@ -74,6 +75,8 @@ def main(args):
                 write(args.out, data)
         if args.op in ("services", "plan", "run"):
             data = {**data, "agent_context": agent_context()}
+        if args.op in ("plan", "run") and "intent" in data:
+            data["scene_skills"] = scene_skills(data["intent"])
         print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except (

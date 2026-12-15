@@ -68,6 +68,8 @@ MakeHuman を使った場合は元のモデル設定、ターゲット、プロ�
 
 ## 5. 服や付属物にウェイトを移す
 
+キャラクターは[芝居からのリグ設計](../astrally-rigging/SKILL.md)で操作系と変形骨を分け、支持足や握りを保つ検査姿勢を決める。
+
 [Robust Weight Transfer](https://github.com/sentfromspacevr/robust-weight-transfer/blob/74b7d8dd8122194fb1530440edf2ce1aa4d7370c/weighttransfer.py)
 では同じバインド姿勢と座標系から始める。近い三角形のウェイトと法線を重心座標で補間し、距離と法線角の両方で信頼できる対応を選ぶ。
 裏地の反転法線は対象を限定する。左右の脚や脇の誤対応を可視化し、対応のない領域は確定点を固定して面に沿って補間する。
