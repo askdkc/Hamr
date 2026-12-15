@@ -34,9 +34,10 @@ class View:
     depth: np.ndarray
     sky: np.ndarray | None = None
 
-    def unproject(self) -> np.ndarray:
-        y, x = np.nonzero(self.depth)
-        z = self.depth[y, x]
+    def unproject(self, depth: np.ndarray | None = None) -> np.ndarray:
+        depth = self.depth if depth is None else depth
+        y, x = np.nonzero(depth)
+        z = depth[y, x]
         pixels = np.column_stack((x + 0.5, y + 0.5, z))
         if self.perspective:
             pixels[:, :2] *= z[:, None]
@@ -130,6 +131,73 @@ def select(matrix: np.ndarray, limit: int) -> list[int]:
     return selected
 
 
+def _border_visibility(views: list[View], size: list[int], step: int) -> np.ndarray:
+    """Fraction of each candidate's outer surface samples inside another camera."""
+    result = np.zeros((len(views), len(views)))
+    right, bottom = (np.asarray(size) - 1) / step + 0.5
+    for i, view in enumerate(views):
+        h, w = view.depth.shape
+        y, x = np.nonzero(view.depth)
+        border = np.minimum.reduce([x, y, w - x - 1, h - y - 1]) < 2
+        points = view.unproject()[border]
+        if not len(points):
+            result[i] = 1  # No finite rim to protect.
+            continue
+        for j, other in enumerate(views):
+            if i == j:
+                continue
+            matrix = other.projection
+            u, v, z = (points @ matrix[:, :3].T + matrix[:, 3]).T
+            valid = (z >= other.near) & (z < other.far)
+            if other.perspective:
+                np.divide(u, z, out=u, where=valid)
+                np.divide(v, z, out=v, where=valid)
+            # Allow the two-pixel reconstruction footprint at the image edge.
+            margin = np.minimum.reduce([u - 0.5, v - 0.5, right - u, bottom - v])
+            result[i, j] = (valid * np.clip(1 + margin * step / 2, 0, 1)).mean()
+    return result
+
+
+def _guard_borders(matrix: np.ndarray, border: np.ndarray, chosen: list[int]) -> list[int]:
+    """Repair severe leave-one-out exposure without adding sources or breaking connectivity."""
+    if len(chosen) < 2 or len(chosen) == len(matrix):
+        return chosen
+    connected = np.minimum(matrix, matrix.T) >= MIN_OVERLAP
+    eligible = connected[chosen].any(axis=0)
+    # Ignore disconnected components that the original selection cannot cover.
+    rim = border[eligible]
+    initial = chosen
+    worst = rim[:, initial].max(axis=1).min()
+    if worst >= 0.5:
+        return chosen
+    overlap = matrix.copy()
+    np.fill_diagonal(overlap, 0)
+    overlap = overlap[eligible]
+
+    def score(group):
+        # The mean directed overlap protects interiors while the worst
+        # independently covered rim discourages a single exposed frame.
+        return overlap[:, group].max(axis=1).mean() + 0.1 * rim[:, group].max(axis=1).min()
+
+    for _ in range(4):
+        best, value = chosen, score(chosen)
+        for new in np.flatnonzero(eligible):
+            if new in chosen:
+                continue
+            for slot in range(len(chosen)):
+                group = chosen.copy()
+                group[slot] = int(new)
+                candidate = score(group)
+                if candidate <= value:
+                    continue
+                if all(connected[g, group[:j]].any() for j, g in enumerate(group) if j):
+                    best, value = group, candidate
+        if best is chosen:
+            break
+        chosen = best
+    return chosen if rim[:, chosen].max(axis=1).min() > worst else initial
+
+
 def _edge_colors(rgb: np.ndarray, depth: np.ndarray, sky: np.ndarray) -> np.ndarray:
     """Separate antialiased silhouette colors before rotating the environment.
 
@@ -177,6 +245,7 @@ class Cloud:
     directions: np.ndarray | None = None
     sky_colors: np.ndarray | None = None
     filtered: np.ndarray | None = None
+    plate: tuple[View, np.ndarray] | None = None
 
     @classmethod
     def from_view(cls, source: View, rgb: np.ndarray) -> Cloud:
@@ -191,6 +260,7 @@ class Cloud:
                 filtered = _edge_colors(rgb, source.depth, source.sky)
                 cloud.sky_colors = filtered[source.sky]
                 cloud.filtered = filtered[source.depth > 0]
+                cloud.plate = source, np.ascontiguousarray(rgb)
         return cloud
 
 
@@ -293,6 +363,73 @@ def _consensus(layers: np.ndarray, votes: np.ndarray, weight: np.ndarray) -> np.
     return z
 
 
+def _sample_silhouettes(
+    target: View,
+    sources: list[Cloud],
+    priority: np.ndarray,
+    rgba: np.ndarray,
+    z: np.ndarray,
+    uncertain: np.ndarray,
+) -> None:
+    """Gather antialiased color at the reconstructed surface in each source camera."""
+    use = uncertain & np.isfinite(z)
+    if not use.any():
+        return
+    points = target.unproject(np.where(use, z, 0).reshape(target.depth.shape))
+    total = np.zeros_like(points)
+    weight = np.zeros(len(points))
+    for cloud, importance in zip(sources, priority, strict=True):
+        if cloud.plate is None:
+            continue
+        view, rgb = cloud.plate
+        if view.sky is None:
+            continue
+        h, w = view.depth.shape
+        u, v, d = (points @ view.projection[:, :3].T + view.projection[:, 3]).T
+        valid = (d >= view.near) & (d < view.far)
+        u = np.divide(u, d, out=u, where=valid) - 0.5
+        v = np.divide(v, d, out=v, where=valid) - 0.5
+        valid &= (u >= 0) & (u < w - 1) & (v >= 0) & (v < h - 1)
+        idx = np.flatnonzero(valid)
+        left, top = u[idx].astype(int), v[idx].astype(int)
+        fx, fy = u[idx] - left, v[idx] - top
+        support = np.zeros(len(idx))
+        sky = np.zeros(len(idx))
+        samples = np.zeros((len(idx), 3))
+        for dx, wx in ((0, 1 - fx), (1, fx)):
+            for dy, wy in ((0, 1 - fy), (1, fy)):
+                tap = top + dy, left + dx
+                match = _matches(d[idx], view.depth[tap])
+                support += wx * wy * match
+                sky += wx * wy * view.sky[tap]
+                samples += (wx * wy * (match | view.sky[tap]))[:, None] * rgb[tap]
+        # Allow partial sky coverage, never a vote from an occluded surface.
+        confidence = importance * support
+        total[idx] += confidence[:, None] * samples
+        weight[idx] += confidence * (support + sky)
+    # Retain the forward projection where the reverse footprint is poorly supported.
+    prior = weight[:, None] + 0.1
+    rgba[use, :3] = np.rint((total + rgba[use, :3] * prior) / (weight[:, None] + prior))
+
+
+def _reject_isolated(rgba: np.ndarray, uncertain: np.ndarray) -> None:
+    """Limit isolated color excursions at poorly supported silhouettes only."""
+    y, x = np.nonzero(uncertain & (rgba[:, :, 3] > 0))
+    if not len(x):
+        return
+    padded = np.pad(rgba, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    neighbors = np.stack(
+        [padded[y + j, x + i] for j in range(3) for i in range(3) if (i, j) != (1, 1)]
+    )
+    # Only constrain excursions outside the entire local range. One
+    # supporting neighbor suffices to preserve a branch or leaf tip.
+    valid = (neighbors[:, :, 3] > 0).all(axis=0)
+    colors = neighbors[:, :, :3].astype(np.int16)
+    center = rgba[y, x, :3].astype(np.int16)
+    limited = np.clip(center, colors.min(axis=0) - 8, colors.max(axis=0) + 8)
+    rgba[y[valid], x[valid], :3] = limited[valid]
+
+
 def preview(target: View, clouds: list[Cloud]) -> tuple[np.ndarray, np.ndarray]:
     """Use only camera calibration and image dimensions from the target."""
     sources = [c for c in clouds if c.frame != target.frame]
@@ -347,33 +484,59 @@ def preview(target: View, clouds: list[Cloud]) -> tuple[np.ndarray, np.ndarray]:
     rgba[seen | (sky_weight > 0), 3] = 255
     z = _consensus(layers, votes, weight)
     z[support < 0.25] = np.inf
-    return rgba.reshape(*shape, 4), z.reshape(shape)
+    image = rgba.reshape(*shape, 4)
+    if len(sources) > 1:
+        # Multiple layers or a single weak vote at a sky boundary.
+        uncertain = (weight < priority.sum() * 0.8) | (sky_weight > 0)
+        if target.perspective and any(c.plate is not None for c in sources):
+            _sample_silhouettes(target, sources, priority, rgba, z, uncertain)
+        _reject_isolated(image, uncertain.reshape(shape))
+    return image, z.reshape(shape)
 
 
-def _presentation(rgba: np.ndarray) -> np.ndarray:
-    """Extend nearby colors for display. Never change depth or raw evidence."""
-    if not rgba[:, :, 3].any():
+def _presentation(rgba: np.ndarray, depth: np.ndarray) -> np.ndarray:
+    """Interpolate only from original samples, never propagating filled colors."""
+    valid = rgba[:, :, 3] > 0
+    if not valid.any() or valid.all():
         return rgba
     filled = rgba.copy()
-    # Grow in all eight directions so border corners and diagonal edges do not
-    # turn into long horizontal/vertical streaks. Stop at 1/32 of the long edge.
-    h, w = rgba.shape[:2]
-    for _ in range(max(h, w) // 32):
-        y, x = np.nonzero(filled[:, :, 3] == 0)
+    h, w = valid.shape
+    # Integral sums let each hole sample an expanding area of real colors.
+    # A deeper gap needs a wider support area than a one-pixel pinhole.
+    sky = valid & ~np.isfinite(depth)
+    samples = np.zeros((h, w, 8), dtype=np.int32)
+    samples[:, :, :3] = rgba[:, :, :3] * valid[:, :, None]
+    samples[:, :, 3] = valid
+    samples[:, :, 4:7] = rgba[:, :, :3] * sky[:, :, None]
+    samples[:, :, 7] = sky
+    sums = np.pad(samples, ((1, 0), (1, 0), (0, 0)))
+    np.cumsum(sums, axis=0, out=sums)
+    np.cumsum(sums, axis=1, out=sums)
+
+    def area(y, x, r):
+        top, bottom = np.maximum(y - r, 0), np.minimum(y + r + 1, h)
+        left, right = np.maximum(x - r, 0), np.minimum(x + r + 1, w)
+        return sums[bottom, right] - sums[top, right] - sums[bottom, left] + sums[top, left]
+
+    y, x = np.nonzero(~valid)
+    for radius in range(1, max(h, w) // 32 + 1):
         if not len(x):
             break
-        total = np.zeros((len(x), 3))
-        count = np.zeros(len(x))
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                if dx == dy == 0:
-                    continue
-                q = filled[(y + dy).clip(0, h - 1), (x + dx).clip(0, w - 1)]
-                total += q[:, :3] * (q[:, 3:] > 0)
-                count += q[:, 3] > 0
-        ok = count > 0
-        filled[y[ok], x[ok], :3] = np.rint(total[ok] / count[ok, None])
-        filled[y[ok], x[ok], 3] = 255
+
+        found = area(y, x, radius)[:, 3] > 0
+        if found.any():
+            yy, xx = y[found], x[found]
+            donors = area(yy, xx, radius + radius // 2)
+            color = donors[:, :3] / donors[:, 3:4]
+            # Receding foreground edges reveal the background. Prefer nearby
+            # sky observations to pulling the foreground across an opening.
+            outer = area(yy, xx, 2 * radius + 2)
+            sky_color = outer[:, 4:7] / np.maximum(outer[:, 7:], 1)
+            sky_share = np.minimum(1, 4 * outer[:, 7:] / outer[:, 3:4])
+            color += sky_share * (sky_color - color)
+            filled[yy, xx, :3] = np.rint(color)
+            filled[y[found], x[found], 3] = 255
+            y, x = y[~found], x[~found]
     return filled
 
 
@@ -386,7 +549,7 @@ def _review(work: Path | None, view: View, rgb: np.ndarray, clouds: list[Cloud])
     conflict = valid & seen & ~match
     extra = seen & ~valid
     delta = np.abs(rgb.astype(np.int16) - rgba[:, :, :3]).max(axis=2)
-    display = _presentation(rgba)
+    display = _presentation(rgba, z)
     row: Data = dict(
         frame=view.frame,
         observed=int(valid.sum()),
@@ -458,8 +621,12 @@ def reconstruct(root: Path, views: int, holdout: list[int], out: Path | None = N
     # Nest the grids so every sampled candidate point survives in the review cloud.
     step = _sample(layout.size, 640)
     stride = step * _sample(layout.size, 96 * step)
-    matrix = covisibility([_read_view(root, frames[i], layout.size, stride) for i in candidates])
-    chosen = select(matrix, views)
+    coarse = [_read_view(root, frames[i], layout.size, stride) for i in candidates]
+    matrix = covisibility(coarse)
+    initial = select(matrix, views)
+    chosen = initial
+    if 1 < len(initial) < len(coarse):
+        chosen = _guard_borders(matrix, _border_visibility(coarse, layout.size, stride), initial)
     if not chosen:
         raise ValueError("No sampled surfaces in source views")
     selected = [candidates[i] for i in chosen]
@@ -494,6 +661,7 @@ def reconstruct(root: Path, views: int, holdout: list[int], out: Path | None = N
             candidates=candidates,
             covisibility=matrix.tolist(),
             selected=selected,
+            initial_selection=[candidates[i] for i in initial],
             holdout=sorted(reserved),
             review_stride=step,
             points=count,

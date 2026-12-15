@@ -176,6 +176,7 @@ async def check_atlas(call, client, root):
     assert set(root.rglob("*")) == before
     assert "report" not in summary and "cloud" not in summary
     assert summary["selected"] == [10, 12] and summary["points"] == 64
+    assert summary["initial_selection"] == summary["selected"]
     assert summary["frames"] == 3 and summary["unmeasured"] == 0
     assert summary["lowest_coverage"]["coverage"] == 0.75
     assert summary["totals"]["missing"] == 16

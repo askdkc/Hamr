@@ -272,6 +272,7 @@ def atlas_summary(root: Path, layout: str, views: int, holdout: list[int], out: 
         for key in (
             "layout_sha256",
             "scene_sha256",
+            "initial_selection",
             "selected",
             "holdout",
             "points",

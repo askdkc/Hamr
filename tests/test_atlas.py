@@ -114,6 +114,83 @@ def test_greedy_coverage_needs_a_mutual_connection():
     assert atlas.select(matrix, 2) == [0, 2]
 
 
+def test_border_guard_uses_an_independent_connected_camera():
+    matrix = np.full((4, 4), 0.8)
+    matrix[3, :3] = 0.1
+    np.fill_diagonal(matrix, 1)
+    border = np.ones_like(matrix)
+    np.fill_diagonal(border, 0)
+    border[0, 1] = 0.1
+    border[0, 2] = 0.9
+    initial = [0, 1]
+    repaired = atlas._guard_borders(matrix, border, initial)
+    assert len(repaired) == 2 and 2 in repaired and 3 not in repaired
+    assert initial == [0, 1]
+    border[0, 1] = 1
+    assert atlas._guard_borders(matrix, border, initial) == initial
+
+
+def test_border_visibility_respects_camera_bounds_and_never_uses_self():
+    views = []
+    for offset in (0, 0, 24):
+        camera = np.eye(3, 4)
+        camera[0, 3] = offset
+        views.append(atlas.View(len(views), camera, True, 0.1, 20, np.full((4, 8), 2)))
+    border = atlas._border_visibility(views, [8, 4], 1)
+    np.testing.assert_array_equal(border, [[0, 1, 0], [1, 0, 0], [0, 0, 0]])
+
+
+def test_silhouette_color_ignores_excluded_cloud_and_target_depth():
+    z = np.full((6, 8), 2.0)
+    z[:, 4:] = 0
+    rgb = np.full((6, 8, 3), 20, dtype=np.uint8)
+    rgb[:, 4:] = 200
+    sources = [
+        atlas.Cloud.from_view(atlas.View(i, np.eye(3, 4), True, 0.1, 20, z, z == 0), rgb)
+        for i in (1, 2)
+    ]
+    camera = np.eye(3, 4)
+    camera[0, 3] = 0.5
+    target = atlas.View(3, camera, True, 0.1, 20, z.copy(), z == 0)
+    first, depth = atlas.preview(target, sources)
+    assert 20 < first[2, 4, 0] < 200
+    target.depth[:] = 10
+    target.sky = None
+    replacement = atlas.Cloud.from_view(target, np.full_like(rgb, 255))
+    second, again = atlas.preview(target, [*sources, replacement])
+    np.testing.assert_array_equal(first, second)
+    np.testing.assert_array_equal(depth, again)
+
+
+def test_isolated_specks_are_limited_without_erasing_branch_tips():
+    rgba = np.full((7, 9, 4), [60, 80, 40, 255], np.uint8)
+    rgba[1, 1, :3] = 255
+    rgba[3, 1, :3] = 0
+    rgba[2:5, 4, :3] = 0
+    rgba[3, 7, :3] = 255
+    uncertain = np.ones((7, 9), bool)
+    uncertain[:, 7] = False
+    atlas._reject_isolated(rgba, uncertain)
+    assert rgba[1, 1].tolist() == [68, 88, 48, 255]
+    assert rgba[3, 1].tolist() == [52, 72, 32, 255]
+    assert not rgba[2:5, 4, :3].any()
+    assert np.all(rgba[3, 7] == 255)
+    assert np.all(rgba[:, :, 3] == 255)
+
+
+def test_border_uses_original_area_samples_without_propagating_a_stripe():
+    rgba = np.zeros((8, 128, 4), np.uint8)
+    rgba[:, 4:] = [20, 20, 20, 255]
+    rgba[:, 4, :3] = 200
+    raw = rgba.copy()
+    display = atlas._presentation(rgba, np.ones((8, 128)))
+    assert np.array_equal(raw, rgba)
+    assert np.array_equal(display[:, 4:], rgba[:, 4:])
+    assert np.all(display[:, :4, 3] == 255)
+    assert np.all(display[:, 0, :3] == 80)  # Direct mean of columns 4–6.
+    assert np.all(display[:, 3, :3] == 200)
+
+
 def test_nearer_surface_wins_and_sky_stays_transparent():
     view = atlas.View(5, np.eye(3, 4), True, 0.1, 100, np.ones((1, 2)))
     points = np.array([[1, 1, 2], [0.5, 0.5, 1], [0, 0, -1], [150, 50, 100], [0, 0, 0.01]])

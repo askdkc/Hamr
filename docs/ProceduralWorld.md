@@ -111,6 +111,15 @@ Repeat `--holdout` for additional absolute frame numbers. Reserved frames never
 participate in selection or reconstruction. On long shots the tool samples up
 to 128 evenly spaced candidates. Every frame still gets a review.
 
+Astrally then checks the outer two rows and columns of the selection grid.
+If any connected candidate has less than half of those surface samples in
+the field of view of its best independent source, Atlas tries up to four
+single-camera swaps. It balances mean directed overlap with the worst border
+coverage and keeps the connected set only if that worst coverage improves.
+The source count stays fixed. The MCP response and report list the greedy
+choice in `initial_selection` and the cameras actually used in `selected`.
+The reserved frames stay excluded throughout.
+
 Astrally uses local point projection for the preview. It runs without Atlas
 weights or network access and cannot infer unseen surfaces. Selection and review
 sample grids up to 96 and 640 pixels on the long edge respectively.
@@ -122,12 +131,18 @@ sample grids up to 96 and 640 pixels on the long edge respectively.
   points and sky rays. Subpixel footprints preserve fractional movement.
   Nearby views carry more weight and a source fades down as the camera
   approaches its own excluded frame. A weighted median selects an observed
-  depth. Color filtering at silhouettes reduces sky spill. Perspective sky
+  depth. At uncertain silhouettes, Atlas projects that depth back into the
+  source cameras to sample antialiased color. Surface support is required
+  before a neighboring sky sample can contribute. The color filter limits
+  isolated outliers while preserving connected leaf and branch edges.
+  Perspective sky
   samples at the Cycles no-hit value rotate with the camera without translating.
   They contribute no vertices or depth matches. The projection keeps
   unsupported pixels transparent. A sole source has no independent view of itself.
-- Use `preview/` for playback. It extends neighboring colors up to 1/32 of
-  the long edge into unsupported areas. This can soften an exposed edge.
+- Use `preview/` for playback. It fills small gaps within 1/32 of the long
+  edge using a widening neighborhood of original projections. A filled pixel
+  never seeds another fill. Nearby sky helps reconstruct a newly exposed
+  opening. This can still soften an edge where no camera saw the surface.
   The report counts `sky_pixels`, `extended_pixels` and remaining
   `transparent_pixels`. Neither extension nor sky supplies missing geometry.
   The raw projection drives all depth tests and RGB error measurements.
