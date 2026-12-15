@@ -44,6 +44,9 @@ class Light(Record):
 
 
 class Appearance(Record):
+    atlas_size: int | None = Field(default=None, ge=16, le=2048)
+    shadows: dict[Name, Asset] = Field(default_factory=dict)
+    reflections: dict[Name, Asset] = Field(default_factory=dict)
     profile: Profile = "matte"
     zones: list[Zone] = Field(default_factory=list)
     lights: dict[Name, Light] = Field(default_factory=dict)
@@ -154,14 +157,29 @@ def project(folder, mesh, points, indices, normals, view, size):
     packet[:, 4:7] = normals @ basis
     packet[:, 8:11] = linear(mesh["colors_srgb"])
     packet[:, 12:] = np.asarray(mesh["optics_rgba"]) / 255
-    packet[indices].tofile(folder / "triangles.bin")
+    stream = packet[indices]
+    if "corner_uv" in mesh:
+        uv = np.array(mesh["corner_uv"]).reshape(-1, 3, 2)
+        stream[:, :, 3] = uv[:, :, 0]
+        stream[:, :, 7] = 1 - uv[:, :, 1]
+        stream[:, :, 11] = 1
+        with Image.open(folder.parent / "albedo.png") as image:
+            np.asarray(image.convert("RGBA")).tofile(folder / "albedo.bin")
+    stream.tofile(folder / "triangles.bin")
 
 
 def build(out, name, part, subject, panels, root, pin, recipe):
     mesh = read_json(Path(part["mesh"]))
     points, indices, normals = geometry(mesh)
     settings = subject.appearance
-    if (settings.lights.keys() | settings.maps.keys()) - subject.views.keys():
+    if (settings.shadows or settings.reflections) and not settings.atlas_size:
+        raise ValueError("Registered shadow and reflection passes require atlas_size")
+    if (
+        settings.lights.keys()
+        | settings.maps.keys()
+        | settings.shadows.keys()
+        | settings.reflections.keys()
+    ) - subject.views.keys():
         raise ValueError("light or optical map references an unregistered view")
     mesh["colors_srgb"], count, mesh["optics_rgba"] = estimate(
         mesh, subject, panels, root, normals, part["color"], recipe
@@ -172,6 +190,16 @@ def build(out, name, part, subject, panels, root, pin, recipe):
     with TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp) / "look"
         stage.mkdir()
+        material = dict(color=[1.0, 1.0, 1.0])
+        extra = {}
+        if settings.atlas_size:
+            from .atlas import bake
+
+            atlas = stage / "albedo.png"
+            extra["unobserved_tile_pixels"] = bake(
+                atlas, mesh, subject, panels, root, recipe, indices, normals
+            )
+            material["albedo"] = dict(file=atlas.name, sha256=sha256(atlas))
         path = stage / "surface.mesh.json"
         path.write_text(json.dumps(mesh, separators=(",", ":"), allow_nan=False))
         _mesh(path)
@@ -188,7 +216,7 @@ def build(out, name, part, subject, panels, root, pin, recipe):
             single_view=int((count == 1).sum()),
             sandbox={p.name: sha256(p) for p in (stage / "sandbox").iterdir()},
             world=dict(
-                material=dict(color=[1.0, 1.0, 1.0]),
+                material=material,
                 model=dict(
                     geometry="mesh",
                     smooth=True,
@@ -198,6 +226,7 @@ def build(out, name, part, subject, panels, root, pin, recipe):
                     mesh=dict(file=path.name, sha256=sha256(path)),
                 ),
             ),
+            **extra,
             art_approved=False,
         )
         folder = out / ("appearance-" + fingerprint(report))
@@ -205,6 +234,10 @@ def build(out, name, part, subject, panels, root, pin, recipe):
         if folder.exists():
             if (
                 sha256(folder / path.name) != report["mesh"]["sha256"]
+                or (
+                    settings.atlas_size
+                    and sha256(folder / atlas.name) != material["albedo"]["sha256"]
+                )
                 or read_json(folder / "appearance.json") != report
             ):
                 raise ValueError("changed appearance evidence")
@@ -214,6 +247,7 @@ def build(out, name, part, subject, panels, root, pin, recipe):
         else:
             stage.rename(folder)
     return dict(
+        **({"albedo": str(folder / atlas.name)} if settings.atlas_size else {}),
         mesh=str(folder / path.name),
         sha256=report["mesh"]["sha256"],
         report=str(folder / "appearance.json"),

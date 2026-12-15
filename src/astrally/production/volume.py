@@ -195,7 +195,7 @@ def fuse(views, masks, center, span, resolution, corrections, *, device="auto"):
     return _surface(field, origin, step)
 
 
-def _visible(mesh, view, size):
+def _visible(mesh, view, size, *, ownership=False):
     """Return the visible triangle vertices and weights at 2x2 subpixel samples."""
     w, h = size
     xy = view.project(np.asarray(mesh["vertices"]), size) * 2
@@ -238,6 +238,8 @@ def _visible(mesh, view, size):
         visible = distance == depth[pixels]
         owner[pixels[visible]] = ids[visible]
         weights[pixels[visible]] = bary[visible]
+    if ownership:
+        return owner.reshape(2*h,2*w)
     indices = np.flatnonzero(owner >= 0)
     pixels = (indices // (4 * w)) * w + (indices % (2 * w)) // 2
     return pixels, triangles[owner[indices]], weights[indices]

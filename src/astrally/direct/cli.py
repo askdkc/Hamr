@@ -39,6 +39,15 @@ def _sequence(parser: argparse.ArgumentParser, frames: str) -> None:
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
+    cut = ops.add_parser(
+        "cut-report", help="Summarize line stability, contact, exposures and colour for one take"
+    )
+    cut.set_defaults(func=main)
+    cut.add_argument("take", type=Path)
+    cut.add_argument("--reference", type=Path, help="Matching reference take for RGB error")
+    cut.add_argument("--clip", type=Path)
+    cut.add_argument("--baseline", type=Path)
+    cut.add_argument("--roi", type=int, nargs=4)
     tween = ops.add_parser("inbetween", help="Fill Japanimation keyframe gaps with RIFE")
     _sequence(tween, "Directory of sparse frame-NNNNNN.png artwork on the input timeline")
     tween.add_argument(
@@ -136,6 +145,9 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     sakuga.add_argument("--temporal", choices=("cpu", "metal"))
     motion = ops.add_parser("motion", help="Sample a layered Japanimation rig at delivery fps")
     motion.set_defaults(func=main)
+    motion.add_argument(
+        "--dialogue", type=Path, help="Frame-aligned vowel intervals and approved mouth cels"
+    )
     motion.add_argument("recipe", type=Path, help="Character motion.json")
     motion.add_argument("out", type=Path, help="New RGBA review take directory")
     for command in (world, motion):
@@ -306,6 +318,10 @@ def main(args: argparse.Namespace) -> int:
             from . import motion
 
             result = motion.command(args)
+        elif op == "cut-report":
+            from . import cut_report
+
+            result = cut_report.command(args)
         elif op == "temporal-quality":
             from .temporal_quality import measure
 

@@ -133,6 +133,8 @@ def command(args: argparse.Namespace) -> Data:
         if args.plates:
             raise ValueError("mesh lighting previews do not take plates")
         files.extend(["raster.mm", "triangles.bin"])
+        if (args.project / "albedo.bin").exists():
+            files.append("albedo.bin")
     for name in (*files, "job.json"):
         path = args.project / name
         if path.is_symlink() or not path.is_file():

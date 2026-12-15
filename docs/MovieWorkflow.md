@@ -339,7 +339,7 @@ Copy either example into a directory with the source files. Edit that copy. For 
 | `shots` | Unique lowercase identifiers. Adjacent half-open frame ranges `[start,end)` from zero, at least two frames each. The end of the cut must land on a whole sample. |
 | `source.type = hamr` | Camera `arc`, `push` or `pullback` with action `wave` or `nod`. A recipe can set exposure in EV and the pullback midpoint. |
 | `source.type = native` | Only `native/hamr-shot/build/hamr-shot` in this checkout. Absolute start, count up to 3,600, final index up to 999,999. Unsigned 32-bit seed, camera `locked`, `drift` or `push`, wind 0–2, yaw ±20°, pitch ±10°, vertical fov 30–70°. No executable paths, shell or extra arguments from JSON. |
-| `source.type = import` | A provenance string `origin` and an approved local `clip`. Require exactly one silent H.264 yuv420p square-pixel MOV or MP4 track, zero origin, matching resolution, frame count and constant frame times. The technical profile rejects undeclared static clips. |
+| `source.type = import` | A provenance string `origin` and an approved local `clip`. Require exactly one silent H.264 yuv444p (or legacy yuv420p) square-pixel MOV or MP4 track, zero origin, matching resolution, frame count and constant frame times. The technical profile rejects undeclared static clips. |
 | `budget` | Explicit `max_attempts_per_shot`, cumulative `max_total_frames` and `external_cents` fixed at 0. Includes failed, interrupted and imported jobs. |
 
 An approval object has `path`, the complete lowercase `sha256` and `approved_by`. Compute the digest with `shasum -a 256 file.mov`. Replace the example placeholders with the input's real provenance and digest.

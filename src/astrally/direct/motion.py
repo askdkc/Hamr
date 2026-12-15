@@ -228,6 +228,11 @@ def command(args: argparse.Namespace) -> Data:
         raise FileExistsError("Use a new take directory")
     digest = sha256(args.recipe)
     rig = Rig.model_validate(read_json(args.recipe))
+    dialogue = {}
+    if getattr(args, "dialogue", None):
+        from .dialogue import compile_dialogue
+
+        dialogue = compile_dialogue(args.dialogue, rig)
     validate(rig)
     clock = args.edit, args.project, rig.start, rig.end
     edit = read_edit(*clock, include_cast=True) if args.edit else {}
@@ -255,6 +260,8 @@ def command(args: argparse.Namespace) -> Data:
         work = Path(temp)
         frames = work / "frames"
         shutil.copyfile(args.recipe, work / "motion.json")
+        if dialogue:
+            shutil.copyfile(args.dialogue, work / "dialogue.json")
         passes = Passes(work / "temporal", rig) if args.temporal else None
         if args.guides_only:
             if not rig.hair:
@@ -281,7 +288,13 @@ def command(args: argparse.Namespace) -> Data:
             raise ValueError("Edit changed during rendering")
         if binding and sha256(binding.path) != binding.pin:
             raise ValueError("World changed during rendering")
+        if dialogue and any(
+            sha256(p) != dialogue["dialogue_sha256"]
+            for p in (args.dialogue, work / "dialogue.json")
+        ):
+            raise ValueError("Dialogue changed during rendering")
         summary = dict(
+            **dialogue,
             character=rig.character,
             guide_sha256=digest,
             fps=timeline.output if timeline else rig.fps,

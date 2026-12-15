@@ -1,3 +1,4 @@
+#include <cmath>
 // Geometry pass for reconstructed surfaces. The compute finish and MPS are shared.
 #if __has_include("skin.mm")
 #include "skin.mm"
@@ -10,7 +11,7 @@ struct Raster {
     id<MTLBuffer> vertices;
     id<MTLRenderPipelineState> pipeline;
     id<MTLDepthStencilState> depth;
-    Texture z;
+    Texture z, atlas;
 
     Raster(Renderer &gpu, id<MTLLibrary> library, int w, int h) {
         auto device = gpu.device;
@@ -20,6 +21,21 @@ struct Raster {
 #if USE_SKIN
         skin.prepare(gpu,library,data.length);
 #endif
+        // Always bind a valid texture, including vertex-only previews.
+        NSData *rgba=nil;
+        int side=1;
+        if ([[NSFileManager defaultManager] fileExistsAtPath:@"albedo.bin"]) {
+            rgba=readFile("albedo.bin", 16 << 20);
+            side=int(std::sqrt(rgba.length/4));
+            require(side>=16 && 4*side*side==rgba.length,@"invalid albedo atlas");
+        }
+        auto image=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB
+                                                                      width:side height:side mipmapped:NO];
+        image.usage=MTLTextureUsageShaderRead;
+        atlas=[device newTextureWithDescriptor:image];
+        require(atlas!=nil,@"atlas allocation failed");
+        if (rgba) [atlas replaceRegion:MTLRegionMake2D(0,0,side,side) mipmapLevel:0
+                            withBytes:rgba.bytes bytesPerRow:4*side];
         auto desc = [MTLRenderPipelineDescriptor new];
         desc.vertexFunction = [library newFunctionWithName:@"projectMesh"];
         desc.fragmentFunction = [library newFunctionWithName:@"shadeMesh"];
@@ -64,6 +80,7 @@ struct Raster {
         [enc setRenderPipelineState:pipeline];
         [enc setDepthStencilState:depth];
         [enc setVertexBuffer:geometry offset:0 atIndex:0];
+        [enc setFragmentTexture:atlas atIndex:0];
         [enc setFragmentBytes:row.data() length:sizeof(row) atIndex:0];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:vertices.length/64];
         [enc endEncoding];

@@ -14,9 +14,9 @@ from astrally.movie.project import read_json, sha256
 from astrally.production import reconstruct
 
 
-def change(args, profile):
+def change(args, profile, **options):
     spec = read_json(args[1])
-    spec["subjects"]["part"]["appearance"] = dict(profile=profile)
+    spec["subjects"]["part"]["appearance"] = dict(profile=profile, **options)
     args[1].write_text(json.dumps(spec))
     return reconstruct.reconstruct(*args)["subjects"]["part"]
 
@@ -45,7 +45,11 @@ def test_mesh_lighting(tmp_path):
     args = fixture(tmp_path)
     samples = []
     for profile in ("skin", "anime", "metal"):
-        project = Path(change(args, profile)["appearance"]["sandbox"])
+        project = Path(
+            change(args, profile, atlas_size=1024 if profile == "anime" else None)["appearance"][
+                "sandbox"
+            ]
+        )
         out = tmp_path / profile
         report = sandbox.command(
             argparse.Namespace(
@@ -64,11 +68,12 @@ def test_mesh_lighting(tmp_path):
 
 
 @pytest.mark.blender
-def test_world_surface(tmp_path):
+@pytest.mark.parametrize("atlas", [False, True])
+def test_world_surface(tmp_path, atlas):
     import shutil
     import subprocess
 
-    part = change(fixture(tmp_path), "anime")["appearance"]
+    part = change(fixture(tmp_path), "anime", atlas_size=1024 if atlas else None)["appearance"]
     example = Path(__file__).resolve().parents[1] / "examples/world/terrace.json"
     data = read_json(example)
     data["models"]["orb"].update(
@@ -76,6 +81,13 @@ def test_world_surface(tmp_path):
         smooth=True,
         mesh=dict(file=str(Path(part["mesh"]).relative_to(tmp_path)), sha256=part["sha256"]),
     )
+    if atlas:
+        albedo = Path(part["albedo"])
+        data["materials"]["baked"] = dict(
+            color=[1.0, 1.0, 1.0],
+            albedo=dict(file=str(albedo.relative_to(tmp_path)), sha256=sha256(albedo)),
+        )
+        data["models"]["orb"]["material"] = "baked"
     shutil.copytree(example.parent, tmp_path, dirs_exist_ok=True)
     spec = tmp_path / "test.json"
     runner.write(spec, data)
@@ -99,6 +111,11 @@ assert ob.data.attributes["Surface Toon"].data[0].value > .8
 for key in ("Base Color","Roughness","Metallic","Subsurface Weight"):
     assert tree.nodes["Principled BSDF"].inputs[key].is_linked
 assert any(n.type == "BSDF_TOON" and n.outputs[0].is_linked for n in tree.nodes)
+"""
+    if atlas:
+        check += """
+assert ob.data.uv_layers.active
+assert any(n.type == 'TEX_IMAGE' and n.image.packed_file for n in tree.nodes)
 """
     subprocess.run(
         [
@@ -138,3 +155,18 @@ def test_registered_maps(tmp_path):
     path.write_bytes(b"changed")
     with pytest.raises(ValueError, match="stale"):
         reconstruct.reconstruct(*args)
+
+
+def test_texel_atlas_is_pinned(tmp_path):
+    args = fixture(tmp_path)
+    result = change(args, "anime", atlas_size=1024)["appearance"]
+    atlas = Path(result["albedo"])
+    report = read_json(Path(result["report"]))
+    mesh = read_json(Path(result["mesh"]))
+    assert len(mesh["corner_uv"]) == 3 * len(mesh["faces"])
+    assert report["unobserved_tile_pixels"] < 1024**2
+    assert report["world"]["material"]["albedo"]["sha256"] == sha256(atlas)
+    assert (Path(result["sandbox"]) / "albedo.bin").stat().st_size == 4 * 1024**2
+    atlas.write_bytes(b"modified")
+    with pytest.raises(ValueError, match="changed appearance"):
+        change(args, "anime", atlas_size=1024)

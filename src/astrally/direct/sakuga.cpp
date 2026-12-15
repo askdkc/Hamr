@@ -19,6 +19,13 @@ extern "C" void draw(int w, int h, int count, int offset, const int* indices,
         auto p = bind[f[0]], q = bind[f[1]], r = bind[f[2]];
         double dx = b.x-a.x, dy = b.y-a.y, ex = c.x-a.x, ey = c.y-a.y;
         double det = dx*ey - dy*ex;
+        // Derivatives of perspective-correct bind coordinates along the two
+        // screen axes. Integrate a subdivided pixel only under minification.
+        auto gradient = [&](double da, double db) {
+            double P=-(da+db)*p.z/a.z/det, Q=da*q.z/b.z/det, R=db*r.z/c.z/det;
+            return Vertex{P*p.x+Q*q.x+R*r.x, P*p.y+Q*q.y+R*r.y, P+Q+R};
+        };
+        auto gx=gradient(ey,-dy), gy=gradient(-ex,dx);
         int left = clamp(floor(min({a.x,b.x,c.x})),0.,double(w));
         int top = clamp(floor(min({a.y,b.y,c.y})),0.,double(h));
         int right = clamp(ceil(max({a.x,b.x,c.x})),0.,double(w));
@@ -34,27 +41,61 @@ extern "C" void draw(int w, int h, int count, int offset, const int* indices,
             double inv=1/(A*p.z+B*q.z+C*r.z);
             double s=(A*p.x*p.z+B*q.x*q.z+C*r.x*r.z)*inv-.5;
             double t=(A*p.y*p.z+B*q.y*q.z+C*r.y*r.z)*inv-.5;
-            if (!(s>-1 && t>-1 && s<w && t<h)) continue;
-            int sx=floor(s), sy=floor(t);
-            s-=sx; t-=sy;
+            // Axis-aligned box with the projected pixel's second moments.
+            // A one-texel box is exactly bilinear. Fractional edge weights
+            // vary continuously as the footprint crosses integer sizes.
+            auto span = [&](double dx, double dy) {
+                return clamp(sqrt(dx*dx+dy*dy)*inv,1.,64.);
+            };
+            double width=span(gx.x-(s+.5)*gx.z,gy.x-(s+.5)*gy.z);
+            double height=span(gx.y-(t+.5)*gx.z,gy.y-(t+.5)*gy.z);
+            double x0=s+.5-width*.5, x1=s+.5+width*.5;
+            double y0=t+.5-height*.5, y1=t+.5+height*.5;
+            if (!(x1>0 && y1>0 && x0<w && y0<h)) continue;
             double alpha=0, color[3]={}, peak=0;
             uint32_t label=0;
-            for (int j=0;j<4;++j) {
-                int xx=sx+(j&1), yy=sy+(j>>1);
-                if (xx<0 || yy<0 || xx>=w || yy>=h) continue;
-                int at=yy*w+xx;
-                auto pixel=texture[at];
-                double weight=(j&1?s:1-s)*(j&2?t:1-t)*pixel.c[3];
-                alpha+=weight;
-                for(int l=0;l<3;++l) color[l]+=weight*pixel.c[l];
-                if (weight>peak) { peak=weight; label=labels[at]; }
+            for (int yy=max(0,int(floor(y0)));yy<min(y1,double(h));++yy) {
+                double wy=min(y1,yy+1.)-max(y0,double(yy));
+                for (int xx=max(0,int(floor(x0)));xx<min(x1,double(w));++xx) {
+                    double wx=min(x1,xx+1.)-max(x0,double(xx));
+                    int at=yy*w+xx;
+                    auto pixel=texture[at];
+                    double weight=wx*wy*pixel.c[3];
+                    alpha+=weight;
+                    for(int ch=0;ch<3;++ch) color[ch]+=weight*pixel.c[ch];
+                    if (weight>peak) { peak=weight; label=labels[at]; }
+                }
             }
-            if (alpha<.5) continue;
+            // Alpha is in byte units. Never assign depth or IDs to rounded zero.
+            auto coverage=lround(alpha/(width*height));
+            if (!coverage) continue;
             for(int l=0;l<3;++l) rgba[i].c[l]=lround(color[l]/alpha);
-            rgba[i].c[3]=lround(alpha);
+            rgba[i].c[3]=coverage;
             ids[i]=label;
             depth[i]=z;
             hits[i]={float(A*z),float(B*z),float(C*z),float(k+offset)};
+        }
+    }
+}
+
+// Union of round-ended segments. Integrate the radial edge over a pixel,
+// subtracting the opposite edge for subpixel widths.
+extern "C" void ink_mask(int w,int h,int n,const double* xy,double width,uint8_t* mask) {
+    double radius=.5*width, pad=radius+.5;
+    for (int i=1;i<n;++i) {
+        auto a=xy+2*i-2, b=a+2;
+        double dx=b[0]-a[0], dy=b[1]-a[1], len=max(1e-20,dx*dx+dy*dy);
+        int left=clamp(floor(min(a[0],b[0])-pad),0.,double(w));
+        int top=clamp(floor(min(a[1],b[1])-pad),0.,double(h));
+        int right=clamp(ceil(max(a[0],b[0])+pad),0.,double(w));
+        int bottom=clamp(ceil(max(a[1],b[1])+pad),0.,double(h));
+        for (int y=top;y<bottom;++y) for (int x=left;x<right;++x) {
+            double u=x+.5-a[0], v=y+.5-a[1];
+            double t=clamp((u*dx+v*dy)/len,0.,1.);
+            double rx=u-t*dx, ry=v-t*dy;
+            double coverage=clamp(pad-sqrt(rx*rx+ry*ry),0.,min(1.,width));
+            auto& value=mask[y*w+x];
+            value=max(value,uint8_t(lround(255*coverage)));
         }
     }
 }
@@ -285,7 +326,7 @@ extern "C" void registered_paint(int w,int h,float t,const Pixel* a,const Pixel*
         float exposure=choose[max(p.owner,q.owner)] ? 1.f : 0.f;
         s=exposure+confidence*(s-exposure);
         float l=(1-s)*p.coverage,r=s*q.coverage;
-        if (l+r<.5f) { ids[i]=0; color[i]=Pixel{}; continue; }
+        if (!lroundf(l+r)) { ids[i]=0; color[i]=Pixel{}; continue; }
         ids[i]=l>=r?p.owner:q.owner;
         for (int k=0;k<3;++k)
             color[i].c[k]=lround((l*p.rgb[k]+r*q.rgb[k])/(l+r));

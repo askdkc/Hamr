@@ -66,6 +66,7 @@ class Bone(Record):
 
 
 class Exclusion(Record):
+    end: Point | None = None
     bone: Name
     center: Point
     radius: Positive
@@ -87,6 +88,7 @@ class Clump(Approved):
     stretch_compliance: FiniteFloat = Field(default=1e-8, ge=0)
     bend_compliance: Positive = 0.001
     min_motion_px: FiniteFloat = Field(default=0, ge=0)
+    repel: list[Name] = Field(default_factory=list)
     avoid: list[Exclusion] = Field(default_factory=list)
 
 
@@ -154,6 +156,8 @@ def validate(rig: Rig) -> None:
             raise ValueError(f"Invalid guide lengths or width profile: {lock.id}")
         if any(circle.bone not in bones for circle in lock.avoid):
             raise ValueError(f"Unknown exclusion bone: {lock.id}")
+        if set(lock.repel) - clumps.keys() or len(set(lock.repel)) != len(lock.repel):
+            raise ValueError("Repulsion requires distinct earlier clumps")
         tracks.extend([lock.wind_x, lock.wind_y])
         clumps[lock.id] = lock
     for track in tracks:

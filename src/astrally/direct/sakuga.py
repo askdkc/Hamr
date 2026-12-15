@@ -143,6 +143,9 @@ def _textures(root, master, drawing, pins, size, ids):
 
 
 def _prepare(master, faces, rows, clock, size, root, pins, renderer):
+    from .stroke_tracking import track
+
+    track(master)
     ids = {}
     body = None
     if master.body:

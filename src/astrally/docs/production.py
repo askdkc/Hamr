@@ -75,9 +75,58 @@ def show(args: argparse.Namespace) -> int:
         return 2
 
 
+def export_sakuga(args: argparse.Namespace) -> int:
+    import shutil
+    from tempfile import TemporaryDirectory
+
+    base = production_root()
+    package = Path(__file__).resolve().parents[1]
+    try:
+        dest = args.output
+        if dest.exists() or dest.is_symlink():
+            raise FileExistsError("Choose a new study directory")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=dest.parent) as temp:
+            root = Path(temp) / "study"
+            (root / "docs").mkdir(parents=True)
+            for path in (base / "docs").glob("Sakuga*.md"):
+                shutil.copyfile(path, root / "docs" / path.name)
+            tools = root / "tools"
+            scripts = tools / "japanimation"
+            scripts.mkdir(parents=True)
+            for path in (base / "tools" / "japanimation").iterdir():
+                if (
+                    path.suffix in {".py", ".cpp", ".h", ".swift", ".sh", ".html", ".json"}
+                    and not path.is_symlink()
+                ):
+                    shutil.copyfile(path, scripts / path.name)
+            # Preserve relative C++ includes and the sources fingerprinted by lock_study.
+            for folder, patterns in (
+                ("production", ("curves.cpp",)),
+                ("direct", ("*.py", "*.mm", "*.metal", "*.cpp")),
+            ):
+                target = root / "src" / "astrally" / folder
+                target.mkdir(parents=True)
+                for pattern in patterns:
+                    for path in (package / folder).glob(pattern):
+                        shutil.copyfile(path, target / path.name)
+            root.rename(dest)
+        guide = str(dest / "docs/SakugaTools.md")
+        print(json.dumps({"guide": guide}) if args.json else guide)
+        return 0
+    except OSError as exc:
+        print(f"astrally docs sakuga: {exc}", file=sys.stderr)
+        return 1
+
+
 def register(commands: argparse._SubParsersAction) -> None:
     from astrally.docs import astra, japanimation
 
+    export = commands.add_parser(
+        "sakuga", help="Copy Sakuga tools and study guides into a new directory"
+    )
+    export.add_argument("output", type=Path)
+    export.set_defaults(func=export_sakuga)
     astra.register(commands)
     japanimation.register(commands)
     skills = commands.add_parser("skills", help="List production skills or read one by name")

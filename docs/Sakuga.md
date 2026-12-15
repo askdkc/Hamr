@@ -1,5 +1,7 @@
 # JAPANIMATION の原画拘束付き変形
 
+[インストール後の準備と作品に依存しない試作](SakugaTools.md)を先に確認する。Endroll の原画、モデル、検証済みテイクは別途必要。
+
 `astrally direct sakuga` は既存の 120 Hz world から人物の透過 PNG を直接生成する試写用コマンド。
 元の 240 Hz 物理計算と編集時刻を使う。60 fps では偶数 tick を描画する。
 フレーム生成速度や作品の合否を指定するオプションではない。
@@ -10,18 +12,18 @@
 Blender 5.3、OpenCV、C++20 が必要。原画の再登録と3Dの検査は独立した工程。
 
 ```sh
-original=/Volumes/dkdata/sakuga/Endroll
-review=/Volumes/dkdata/sakuga/Endroll-Continuous-review
+original="${ENDROLL_ART:?set ENDROLL_ART}"
+review="${ENDROLL_REVIEW:?set ENDROLL_REVIEW}"
 out=build/sakuga-body-new
-.venv/bin/python tools/japanimation/endroll_body.py "$original" "$out/sources"
-.venv/bin/python tools/japanimation/endroll_sections.py "$out/sources"
+python tools/japanimation/endroll_body.py "$original" "$out/sources"
+python tools/japanimation/endroll_sections.py "$out/sources"
 for actor in akari nagi ritsu
 do
   blender -b --factory-startup --python-exit-code 1 \
     -P tools/japanimation/endroll_blender.py -- "$out/sources" "$out/models" "$actor"
 done
-.venv/bin/python tools/japanimation/review_endroll_body.py "$out/models" "$out/sources"
-.venv/bin/python tools/japanimation/endroll_sakuga.py "$review" "$out/rig" --bodies "$out/sources"
+python tools/japanimation/review_endroll_body.py "$out/models" "$out/sources"
+python tools/japanimation/endroll_sakuga.py "$review" "$out/rig" --bodies "$out/sources"
 ```
 
 続いて下の shot と rate のループを実行する。各キャラクターの sections.json は
@@ -58,16 +60,16 @@ Metal は macOS の GPU が使える環境で指定する。CPU で履歴を検�
 `--temporal cpu` に変更する。履歴不要時はオプションを省略できる。
 
 ```sh
-review=/Volumes/dkdata/sakuga/Endroll-Continuous-review
+review="${ENDROLL_REVIEW:?set ENDROLL_REVIEW}"
 out=build/sakuga-new
-.venv/bin/python tools/japanimation/endroll_sakuga.py "$review" "$out/rig"
+python tools/japanimation/endroll_sakuga.py "$review" "$out/rig"
 for shot in action line run
 do
   for rate in 60 120
   do
-    .venv/bin/astrally direct sakuga "$out/rig/$shot.json" "$out/final$rate-$shot" \
+    astrally direct sakuga "$out/rig/$shot.json" "$out/final$rate-$shot" \
       --world "$review/bound120-$shot" --native "$rate" --temporal metal
-    .venv/bin/astrally direct temporal-quality "$out/final$rate-$shot"
+    astrally direct temporal-quality "$out/final$rate-$shot"
   done
 done
 ```
@@ -80,7 +82,7 @@ done
 各 0.5 秒の順とし、音声トラックを引き継ぐ。OpenCV と ffmpeg で照合する。
 
 ```sh
-.venv/bin/python tools/japanimation/review_sakuga.py "$review" "$out" > "$out/audit.json"
+python tools/japanimation/review_sakuga.py "$review" "$out" > "$out/audit.json"
 ```
 
 ## 原画と立体の対応
@@ -105,7 +107,8 @@ DQS 用の頂点以外は world の drawing_px とカメラ深度を使用する
   `strength` は定数または既存の Key 配列。`exposure_ticks` は強さの更新間隔。
   `delta_px` は頂点名ごとの画像座標の補正。補正込みの各原画姿勢を UV の基準にする。
 - `strokes` の ID ごとに part、weight を与える。各 drawing.contours に同じ ID で
-  同順、同数の対応点を記入する。眼や口の内外線を別々に登録できる。
+  既定では同順、同数の対応点を記入する。点数や向きが違う場合は
+  [弧長による対応付け](SakugaTools.md)の samples を指定する。眼や口の内外線は別々に登録できる。
   `width` と `rgb` は指定部品に限定した中間コマの加筆。既定では加筆しない。
   自動抽出点には顔の上下の輪郭、関節軸上の対応点、毛髪などの8方向の支持点を含む。個別審査は必要。
 - 通常の三角形では透視補正した点の対応から、輪郭誤差、隣接頂点の変位差、元の

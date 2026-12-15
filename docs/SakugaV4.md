@@ -1,5 +1,7 @@
 # JAPANIMATION interval preview
 
+[インストール後の準備と作品に依存しない試作](SakugaTools.md)を先に確認する。Endroll の原画、モデル、検証済みテイクは別途必要。
+
 Run `astrally direct continuous` without new options to reproduce V3. Keep the three
 [Endroll inputs](SakugaV3.md) and the 0.95 review criterion. Each command requires a
 fresh destination. The preview remains experimental.
@@ -11,17 +13,17 @@ fresh destination. The preview remains experimental.
 | `--coherent` | Solve intervals on the 120 Hz clock, register projected paint and guard the camera crop. Changes the in-betweens. |
 
 ```sh
-py=.venv/bin/python
+py=python
 v2=build/sakuga-multiview-review
 v3=build/sakuga-v3-review
-stage=/Volumes/dkdata/sakuga/Endroll-Continuous-review
+stage="${ENDROLL_REVIEW:?set ENDROLL_REVIEW}"
 root=build/new-interval-preview
 mkdir "$root"
 for shot in action line run
 do
   for rate in 60 120
   do
-    .venv/bin/astrally direct continuous "$v2/rigs/$shot.json" "$root/v4$rate-$shot" \
+    astrally direct continuous "$v2/rigs/$shot.json" "$root/v4$rate-$shot" \
       --geometry "$v3/geometry/$shot" --world "$stage/bound120-$shot" \
       --native "$rate" --coherent --fast-export --frames-only
   done

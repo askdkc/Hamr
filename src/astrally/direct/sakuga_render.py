@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from .host_cache import compiled_host
 from .sakuga_rig import check_pose
@@ -43,6 +43,8 @@ def _library(metal):
             f32,
         ]
         lib.draw.restype = None
+        lib.ink_mask.argtypes = [_i, _i, _i, f64, ct.c_double, byte]
+        lib.ink_mask.restype = None
         lib.history.argtypes = [_i, _i, *fields]
         lib.history.restype = None
     return lib
@@ -101,10 +103,25 @@ class Renderer:
             stroke = strokes[name]
             if not stroke.width:
                 continue
-            mask = Image.new("L", canvas.size)
-            ImageDraw.Draw(mask).line([tuple(p) for p in points], fill=255, width=stroke.width)
-            visible = np.where(self.ids == ids[stroke.part], np.asarray(mask), 0).astype(np.uint8)
-            canvas.paste(tuple(stroke.rgb) + (255,), mask=Image.fromarray(visible))
+            xy = np.ascontiguousarray(points, dtype=np.float64)
+            if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
+                raise ValueError("Invalid ink coordinates")
+            pad = stroke.width / 2 + 1
+            left, top = np.maximum(0, np.floor(xy.min(axis=0) - pad)).astype(int)
+            right, bottom = np.minimum(canvas.size, np.ceil(xy.max(axis=0) + pad)).astype(int)
+            if left >= right or top >= bottom:
+                continue
+            mask = np.zeros((bottom - top, right - left), np.uint8)
+            self.lib.ink_mask(
+                right - left, bottom - top, len(xy), xy - (left, top), stroke.width, mask
+            )
+            mask[self.ids[top:bottom, left:right] != ids[stroke.part]] = 0
+            # Recolour only the existing material, preserving silhouette alpha.
+            tile = canvas.crop((left, top, right, bottom))
+            alpha = tile.getchannel("A")
+            tile.paste(tuple(stroke.rgb) + (255,), mask=Image.fromarray(mask))
+            tile.putalpha(alpha)
+            canvas.paste(tile, (left, top))
 
     def reproject(self, pose, key):
         passes = self.passes

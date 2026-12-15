@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,7 @@ from pydantic import Field, FiniteFloat
 from astrally.movie.project import Record, Sha, Text, fingerprint, read_json, sha256
 
 from .backends import Data, save
+from .lighting import InkLight
 from .rife import _png
 from .smooth import read_edit
 
@@ -30,6 +32,10 @@ class Layer(Record):
     pixels_per_unit: Positive
     matte: Text | None = None
     light: Text | None = None
+    shadow: Text | None = None
+    normals: Text | None = None
+    max_scale: Positive | None = None
+    high_res: Text | None = None
 
 
 class Recipe(Record):
@@ -46,6 +52,7 @@ class Projection(Record):
 
 
 class Plate(Record):
+    lighting: InkLight | None = None
     frame: int
     beauty: Sha
     depth: Sha
@@ -79,16 +86,37 @@ def _draw(
     layer: Layer,
     projection: Projection,
     passes: dict[str, Path],
+    lighting: InkLight | None = None,
 ) -> None:
+    def shade(color, box):
+        if "normals" in passes:
+            if lighting is None:
+                raise ValueError("A normal pass requires plate lighting")
+            color = lighting.shade(color, _png(passes["normals"], plate.size).crop(box))
+        elif lighting and "fields" in passes:
+            with np.load(passes["fields"], allow_pickle=False) as data:
+                n = data["normal"].astype(np.float32)
+            if n.shape != (*depth.shape, 3) or not np.isfinite(n).all():
+                raise ValueError("Invalid character normals")
+            # Evaluated geometry uses +Z away from the eye. Orient both sides.
+            n[n[:, :, 2] > 0] *= -1
+            n[:, :, 2] *= -1
+            valid = np.linalg.norm(n, axis=2) > 1e-6
+            normals = Image.fromarray(np.rint((n.clip(-1, 1) + 1) * 127.5).astype(np.uint8))
+            color = Image.composite(lighting.shade(color, normals), color, Image.fromarray(valid))
+        for kind in ("light", "shadow"):
+            if kind in passes:
+                factor = _png(passes[kind], plate.size).crop(box).convert("RGB")
+                color = ImageChops.multiply(color, factor)
+        return color
+
     cel = _png(path)
     if cel.mode != "RGBA" or cel.getchannel("A").getextrema()[0] == 255:
         raise ValueError(f"Expected a transparent character cel: {path}")
     if "screen" in passes:
         if cel.size != plate.size:
             raise ValueError(f"Projected cel size mismatch: {path}")
-        color = cel.convert("RGB")
-        if "light" in passes:
-            color = ImageChops.multiply(color, _png(passes["light"], plate.size).convert("RGB"))
+        color = shade(cel.convert("RGB"), (0, 0, *plate.size))
         if "matte" in passes:
             visible = _png(passes["matte"], plate.size).convert("L")
         else:
@@ -107,8 +135,23 @@ def _draw(
         plate.paste(color, (0, 0), ImageChops.multiply(cel.getchannel("A"), visible))
         return
     scale = projection.pixels_per_unit / layer.pixels_per_unit
+    ratio = 1.0
+    if layer.max_scale and scale > layer.max_scale:
+        if "high_res" not in passes:
+            raise ValueError("Zoom exceeds max_scale, provide registered high_res cels")
+        high = _png(passes["high_res"])
+        ratio = high.width / cel.width
+        if (
+            high.mode != "RGBA"
+            or high.height * cel.width != cel.height * high.width
+            or scale / ratio > layer.max_scale
+            or high.getchannel("A").getextrema()[0] == 255
+        ):
+            raise ValueError("Invalid or insufficient high_res cel")
+        scale /= ratio
+        cel = high
     # Evaluate only the intersection with the output raster. Filter premultiplied ink.
-    ax, ay = layer.anchor
+    ax, ay = (v * ratio for v in layer.anchor)
     x, y = projection.x - ax * scale, projection.y - ay * scale
     left, top = max(0, int(x)), max(0, int(y))
     right = min(plate.width, int(x + cel.width * scale + 1))
@@ -116,16 +159,25 @@ def _draw(
     if left >= right or top >= bottom:
         return
     box = left, top, right, bottom
+    if scale < 1:
+        # Integrate premultiplied coverage before the affine resampling.
+        # Rounded mip dimensions must not shift the original anchor.
+        size = (math.ceil(cel.width * scale), math.ceil(cel.height * scale))
+        sx, sy = cel.width * scale / size[0], cel.height * scale / size[1]
+        exact = cel.width % size[0] == 0 and cel.height % size[1] == 0
+        kernel = Image.Resampling.BOX if exact else Image.Resampling.BILINEAR
+        cel = cel.convert("RGBa").resize(size, kernel)
+    else:
+        sx = sy = scale
     tile = cel.transform(
         (right - left, bottom - top),
         Image.Transform.AFFINE,
-        (1 / scale, 0, (left - x) / scale, 0, 1 / scale, (top - y) / scale),
+        (1 / sx, 0, (left - x) / sx, 0, 1 / sy, (top - y) / sy),
         Image.Resampling.BICUBIC,
     )
-    color = tile.convert("RGB")
-    if "light" in passes:
-        light = _png(passes["light"], plate.size).crop(box).convert("RGB")
-        color = ImageChops.multiply(color, light)
+    if tile.mode == "RGBa":
+        tile = tile.convert("RGBA")
+    color = shade(tile.convert("RGB"), box)
     if "matte" in passes:
         visible = _png(passes["matte"], plate.size).crop(box).convert("L")
     else:
@@ -140,7 +192,7 @@ def _render(
     name: str,
     output: Path,
     size: tuple[int, int],
-    layers: list[tuple[Path, Layer, Projection, dict[str, Path]]],
+    layers: list[tuple[Path, Layer, Projection, dict[str, Path], InkLight | None]],
 ) -> None:
     plate = _png(folder / name, size)
     if plate.mode != "RGB":
@@ -190,16 +242,40 @@ def _world_pin(
     path = folder / "report.json"
     digest = sha256(path)
     world = read_json(path)
+    # Sakuga and continuous evaluate on a covering 120 Hz world. Select exact
+    # ticks only, keeping every original frame hash and exposure check intact.
+    native = (
+        world["fps"] == 120
+        and world.get("clock")
+        and layout.fps in (60, 120)
+        and all(
+            r.get("world_sha256") == digest
+            and r.get("version", "").startswith(("astrally.sakuga/", "astrally.continuous/"))
+            for r in reports.values()
+        )
+    )
     if (
         world.get("version") != "astrally.world/1"
         or world["edit"] != edit
-        or (world["fps"], world["start"], world["endExclusive"], world["size"])
-        != (layout.fps, layout.start, layout.end, layout.size)
+        or world["size"] != layout.size
+        or (
+            not native
+            and (world["fps"], world["start"], world["endExclusive"])
+            != (layout.fps, layout.start, layout.end)
+        )
         or world["characters"].keys() != recipe.characters.keys()
         or fingerprint(world["characters"]) != world["characters_sha256"]
         or fingerprint(world["frames"]) != world["frames_sha256"]
     ):
         raise ValueError("World clock, cast, edit or frame data mismatch")
+    frames = world["frames"]
+    if native:
+        stride = 120 // layout.fps
+        start = layout.start * stride - world["start"]
+        stop = layout.end * stride - world["start"]
+        if start < 0 or stop > len(frames):
+            raise ValueError("World does not cover the layout")
+        frames = frames[start:stop:stride]
     for key, actor in world["characters"].items():
         if reports[key].get("world_sha256", digest) != digest:
             raise ValueError(f"Changed world binding for {key}")
@@ -212,8 +288,14 @@ def _world_pin(
             _check(folder / f"{key}-timing.json", actor["timing_sha256"])
             if reports[key].get("timing_sha256") != actor["timing_sha256"]:
                 raise ValueError(f"World timing sheet mismatch for {key}")
-    for i, (frame, plate) in enumerate(zip(world["frames"], layout.frames, strict=True)):
+    for i, (frame, plate) in enumerate(zip(frames, layout.frames, strict=True)):
         number = i + layout.start
+        if native:
+            number *= stride
+            if frame["tick_120"] != number or any(
+                r["frames"][i]["tick_120"] != number for r in reports.values()
+            ):
+                raise ValueError("World and drawing ticks differ")
         if frame["frame"] != number or frame["camera"]["name"] != plate.camera:
             raise ValueError(f"World camera or frame mismatch at {number}")
         for key, report in reports.items():
@@ -230,6 +312,8 @@ def _world_pin(
                     raise ValueError(f"Check camera/proxy {key}.{field} at {number}")
             row = report["frames"][i]
             expected = ref["exposure"]
+            if native and expected != number:
+                raise ValueError("Native world requires per-tick exposures")
             if expected == number:
                 if row["kind"] == "hold":
                     raise ValueError(f"Unexpected held drawing for {key} at {number}")
@@ -240,7 +324,7 @@ def _world_pin(
             ):
                 raise ValueError(f"World exposure mismatch for {key} at {number}")
     _check(path, digest)
-    return digest, world["frames"]
+    return digest, frames
 
 
 def _reuse(previous: Path | None, old: Data, target: Path, signature: str) -> bool:
@@ -306,15 +390,30 @@ def command(args: argparse.Namespace) -> Data:
                 inputs[path] = row["sha256"]
                 passes = {
                     k: root / v / name
-                    for k, v in (("matte", layer.matte), ("light", layer.light))
+                    for k, v in (
+                        ("matte", layer.matte),
+                        ("light", layer.light),
+                        ("shadow", layer.shadow),
+                        ("normals", layer.normals),
+                    )
                     if v
                 }
+                if layer.high_res and not layer.max_scale:
+                    raise ValueError("high_res requires max_scale")
+                if layer.max_scale and reports[key].get("world_sha256"):
+                    raise ValueError("Screen-space takes require native plate resolution")
+                if (
+                    layer.high_res
+                    and plate.proxies[key].pixels_per_unit / layer.pixels_per_unit > layer.max_scale
+                ):
+                    passes["high_res"] = root / layer.high_res / name
                 hashes = {k: sha256(p) for k, p in passes.items()}
                 inputs.update({p: hashes[k] for k, p in passes.items()})
                 sources[key] = {
                     "cel": row["sha256"],
                     "kind": row["kind"],
                     "passes": hashes,
+                    "max_scale": layer.max_scale,
                     "anchor": layer.anchor,
                     "pixels_per_unit": layer.pixels_per_unit,
                 }
@@ -327,12 +426,16 @@ def command(args: argparse.Namespace) -> Data:
                 if reports[key].get("world_sha256"):
                     sources[key]["screen_space"] = True
                     passes["screen"] = path
+                    if "passes_sha256" in row and plate.lighting and not layer.normals:
+                        buffer = root / layer.take / "passes" / Path(name).with_suffix(".npz")
+                        sources[key]["fields"] = inputs[buffer] = row["passes_sha256"]
+                        passes["fields"] = buffer
                     if "temporal" in row:
                         buffer = root / layer.take / "temporal" / Path(name).with_suffix(".npz")
                         sources[key]["temporal"] = inputs[buffer] = row["temporal"]["sha256"]
                         passes["temporal"] = buffer
-                draws.append((path, layer, proxy, passes))
-            signature = fingerprint(["hybrid/1", layout.size, plate.model_dump(), sources])
+                draws.append((path, layer, proxy, passes, plate.lighting))
+            signature = fingerprint(["hybrid/2", layout.size, plate.model_dump(), sources])
             reused = _reuse(args.reuse, previous.get(number, {}), target, signature)
             if not reused:
                 _render(folder, name, target, (layout.size[0], layout.size[1]), draws)

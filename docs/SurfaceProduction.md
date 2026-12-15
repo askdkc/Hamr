@@ -251,8 +251,13 @@ for declared diffuse illumination with a gain limit and takes the median
 across observing cameras. Cast shadows and reflections may remain, especially
 with fewer than three observations. Review single-view and unseen vertex counts
 in `appearance.json`. Unseen vertices start at the subject median. The surface
-texture resolution follows the mesh density. Retain the original UVs for
-detail passes and inspect close-ups separately.
+color defaults to vertex resolution. For higher frequency detail, set
+`appearance.atlas_size` (16 to 2048). Each triangle gets a separate UV tile
+with a one-pixel gutter and at least five pixels per side. Register per-view
+`shadows` (linear grayscale transmission) and `reflections` (sRGB additive
+light) as pinned PNG assets alongside `maps`. The atlas subtracts reflections
+in linear light before correcting for light and shadow. Unobserved texels
+fall back to interpolated vertex color. Inspect the atlas and close-ups.
 
 The generated C++20 sandbox rasterizes the fitted triangles from the first
 full camera with a depth buffer. Three fixed-camera frames test left, right
@@ -265,7 +270,7 @@ Use the report's `world.material` and `world.model` under the subject name
 in the world's materials and models dictionaries. Make the mesh path relative
 to the world file, preserving its hash. Blender binds the surface mesh's
 sRGB color and four numeric vertex channels to Principled and Toon nodes.
-Keep the plain base material free of conflicting albedo, atlas or mineral
-inputs. Inspect in the shot's light, including actual Cycles skin transport.
+For a baked surface also rebase the provided albedo path and preserve its
+digest. Keep catalog and mineral inputs separate. Inspect in the shot's light, including actual Cycles skin transport.
 The diagnostic lights do not replace the registered cameras, source comparison,
 fresh fit evidence or independent artistic review.

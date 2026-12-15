@@ -21,23 +21,31 @@ def components(model, blink, sign):
     # Keep the same topology through closure for editable relative shape keys.
     for order, (name, a, b) in enumerate(strips(model, blink, keep=True)):
         is_globe = name in ("white", "shadow", "rim", "iris", "pool", "light", "pupil", "glint")
-        u, v = np.concatenate((a, b)).T
-        x = sign * (0.31 + u)
-        y = v - 0.5 * model["slope"] - 0.5 * (model["upper"][3] + model["lower"][3]) + 0.035
-        z = 0.095 - 0.28 * (u - 0.5) ** 2 + 0.003 * order
-        if blink == 1 and is_globe:
-            z = z - 0.4
-        yield name, np.column_stack((x, y, z))
+        # Subdivide the curved visible globe vertically, preserving the measured
+        # lid boundaries at every blink and preventing flat chords through the iris.
+        steps = 12 if is_globe else 1
+        for j in range(steps):
+            u, v = np.concatenate((a + (b - a) * (j / steps), a + (b - a) * ((j + 1) / steps))).T
+            x = sign * (0.31 + u)
+            y = v - 0.5 * model["slope"] - 0.5 * (model["upper"][3] + model["lower"][3]) + 0.035
+            z = 0.095 - 0.28 * ((u - 0.5) ** 2 + y**2) + 0.003 * order
+            if blink == 1 and is_globe:
+                z = z - 0.4
+            yield name, np.column_stack((x, y, z))
 
 
-def packet(pair, blink):
+def packet(pair, blink, gaze=(0.0, 0.0)):
     positions = [np.array([[-3, -2, -0.15], [3, -2, -0.15], [-3, 2, -0.15], [3, 2, -0.15]])]
     faces = [[0, 2, 1, 18], [1, 2, 3, 18]]
     colors = ["base"] * 2
     groups = []
     start = 4
     for side, sign in (("left", 1), ("right", -1)):
-        for name, points in components(pair[side], blink, sign):
+        model = pair[side]
+        cx, cy, rx, ry = model["iris"]
+        # The two templates are mirrored. Positive gaze always travels screen-right.
+        aimed = dict(model, iris=[cx + sign * gaze[0], cy + gaze[1], rx, ry])
+        for name, points in components(aimed, blink, sign):
             positions.append(points)
             n = len(points) // 2
             groups.append((side + "." + name, start, start + 2 * n))
@@ -48,10 +56,17 @@ def packet(pair, blink):
     return np.vstack(positions), np.array(faces), colors, groups
 
 
-def save(out, left, right, blinks, blend=False):
+def save(out, left, right, blinks, blend=False, gaze=None):
     out = out.resolve()
     if not 1 <= len(blinks) <= 48 or not all(0 <= n <= 1 for n in blinks):
         raise ValueError("expected 1 to 48 finite blink weights in [0,1]")
+    gaze = gaze or [[0.0, 0.0]]
+    if len(gaze) == 1:
+        gaze = gaze * len(blinks)
+    if len(gaze) != len(blinks) or any(
+        len(v) != 2 or not all(-0.2 <= x <= 0.2 for x in v) for v in gaze
+    ):
+        raise ValueError("Expected one gaze or one per blink in [-0.2,0.2]")
     ids = dict(left=left, right=right or left)
     pair = {side: template(code) for side, code in ids.items()}
     out.mkdir(parents=True, exist_ok=False)
@@ -68,13 +83,14 @@ def save(out, left, right, blinks, blend=False):
         mode="independent selection" if right else "mirror baseline",
         models=pair,
         blink=blinks,
+        gaze=gaze,
         palette=COLORS,
     )
     write("intent.json", intent)
     palette = {k: np.frombuffer(bytes.fromhex(v), dtype=np.uint8) / 255 for k, v in COLORS.items()}
     poses = []
     for i, blink in enumerate(blinks):
-        p, f, labels, groups = packet(pair, blink)
+        p, f, labels, groups = packet(pair, blink, gaze[i])
         rgb = np.array([palette[k] for k in labels])
         norm = np.broadcast_to([0.0, 0.0, 1.0], (len(f), 3, 3))
         pose = f"pose{i:02}.astrmesh"
@@ -109,8 +125,13 @@ def save(out, left, right, blinks, blend=False):
     )
     if blend:
         # Include the two extremes even for a single-frame request.
-        samples = sorted(set(blinks + [0.0, 1.0]))
-        points = np.stack([packet(pair, b)[0] for b in samples])
+        samples = sorted(
+            {(b, *g) for b, g in zip(blinks, gaze, strict=True)}
+            | {(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)}
+        )
+        samples.remove((0.0, 0.0, 0.0))
+        samples.insert(0, (0.0, 0.0, 0.0))
+        points = np.stack([packet(pair, b, (x, y))[0] for b, x, y in samples])
         np.savez(
             out / "keys.npz",
             points=points,

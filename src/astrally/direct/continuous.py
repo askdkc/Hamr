@@ -427,6 +427,7 @@ class Drawing:
             name for name in events if not hidden[self.ids[name]] and not counts[self.ids[name]]
         ]
         row = dict(
+            kind="continuous",
             tick_120=tick,
             minimum_area2=area,
             missing=missing,
@@ -560,6 +561,15 @@ def command(args):
             version="astrally.continuous/4-preview"
             if drawing.solutions
             else "astrally.continuous/3",
+            character=drawing.master.character,
+            guide_sha256=sha256(args.recipe),
+            world_sha256=drawing.master.world_sha256,
+            start=clock.frames.start,
+            endExclusive=clock.frames.stop,
+            fps=clock.output,
+            edit=drawing.world["edit"],
+            cuts=[],
+            size=drawing.world["size"],
             geometry=mesh.meta,
             device=args.device if full else "cpu",
             diagnostics=full,

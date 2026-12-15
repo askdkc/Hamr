@@ -30,6 +30,41 @@ def _attachment(pose: dict[str, Segment], bone: str, offset: list[float]) -> com
     return anchor.base + unit(anchor.angle) * complex(*offset)
 
 
+def _nearest(p, a, b):
+    axis = b - a
+    t = ((p - a) * axis.conjugate()).real / max(1.0e-20, abs(axis) ** 2)
+    return a + axis * max(0.0, min(1.0, t))
+
+
+def _penetrates(a, b, r, dr, start, end):
+    # The nearest point on a capsule is piecewise linear in the guide parameter.
+    d = b - a
+    axis = end - start
+    speed = (d * axis.conjugate()).real
+    cuts = [0.0, 1.0]
+    if abs(speed) > 1e-12:
+        for point in (start, end):
+            t = ((point - a) * axis.conjugate()).real / speed
+            if 0 < t < 1:
+                cuts.append(t)
+    for lo, hi in pairwise(sorted(set(cuts))):
+        p = a + lo * d
+        q = a + hi * d
+        offset = p - _nearest(p, start, end)
+        delta = q - _nearest(q, start, end) - offset
+        radius = r + lo * dr - 1e-6
+        change = dr * (hi - lo)
+        denom = abs(delta) ** 2 - change**2
+        candidates = [0.0, 1.0]
+        if denom > 0:
+            t = (radius * change - (offset * delta.conjugate()).real) / denom
+            if 0 < t < 1:
+                candidates.append(t)
+        if any(abs(offset + t * delta) < radius + t * change for t in candidates):
+            return True
+    return False
+
+
 class Guide:
     def __init__(self, lock: Clump, dt: float):
         self.lock = lock
@@ -51,7 +86,9 @@ class Guide:
         self.root_errors: list[float] = []
         self.tips: list[complex] = []
 
-    def advance(self, pose: dict[str, Segment], t: float, fps: int, parent: Guide | None) -> None:
+    def advance(
+        self, pose: dict[str, Segment], t: float, fps: int, parent: Guide | None, neighbours=()
+    ) -> None:
         lock = self.lock
         self.rot = unit(pose[lock.bone].angle)
         self.root = _attachment(pose, lock.bone, lock.offset)
@@ -75,7 +112,19 @@ class Guide:
         curvature = [c * self.rot for c in self.curvature]
         bends = [0j] * len(curvature)
         stretches = [0.0] * len(self.lengths)
-        obstacles = [(_attachment(pose, c.bone, c.center), c.radius) for c in lock.avoid]
+        self.obstacles = [
+            (
+                _attachment(pose, c.bone, c.center),
+                _attachment(pose, c.bone, c.end or c.center),
+                c.radius,
+                c.bone,
+            )
+            for c in lock.avoid
+        ]
+        for guide in neighbours:
+            for i, (a, b) in enumerate(pairwise(guide.pos)):
+                radius = max(guide.lock.half_widths[i : i + 2])
+                self.obstacles.append((a, b, radius, guide.lock.id))
         for _ in range(8):
             for i, rest in enumerate(curvature):
                 error = p[i] - 2 * p[i + 1] + p[i + 2] - rest
@@ -96,8 +145,9 @@ class Guide:
                 if i:
                     p[i] -= shift
                 p[i + 1] += shift
-            for center, radius in obstacles:
+            for start, end, radius, _name in self.obstacles:
                 for i in range(1, len(p)):
+                    center = _nearest(p[i], start, end)
                     d = p[i] - center
                     limit = radius + lock.half_widths[i]
                     if abs(d) < limit:
@@ -110,22 +160,13 @@ class Guide:
         root_error = abs(self.pos[0] - _attachment(pose, lock.bone, lock.offset))
         if root_error > 1e-6:
             raise ValueError("Sliding root, inspect the attachment transform")
-        for circle in lock.avoid:
-            center = _attachment(pose, circle.bone, circle.center)
+        for start, end, radius, name in self.obstacles:
             for i, (a, b) in enumerate(pairwise(self.pos)):
-                d = b - a
-                # Minimize squared clearance along a tapered segment, including its ends.
-                r = circle.radius + lock.half_widths[i]
+                r = radius + lock.half_widths[i]
                 dr = lock.half_widths[i + 1] - lock.half_widths[i]
-                quadratic = abs(d) ** 2 - dr**2
-                samples = [0.0, 1.0]
-                if quadratic > 0:
-                    u = (((center - a) * d.conjugate()).real + r * dr) / quadratic
-                    if 0 < u < 1:
-                        samples.append(u)
-                if any(abs(a + u * d - center) < r + u * dr - 1e-6 for u in samples):
+                if _penetrates(a, b, r, dr, start, end):
                     raise ValueError(
-                        f"Penetration at {circle.bone}, refine collision stations or placement"
+                        f"Penetration at {name}, refine collision stations or placement"
                     )
         arc = sum(abs(a - b) for a, b in pairwise(self.pos))
         error = abs(arc / self.arc - 1)
@@ -161,7 +202,7 @@ class Guide:
             arc_error_max=peak,
             worst_frame=frame,
             tip_excursion_px=motion,
-            collision_proxies=len(self.lock.avoid),
+            collision_proxies=len(self.obstacles),
         )
 
 
@@ -187,7 +228,9 @@ class Dynamics:
                 for _ in range(1 if tick else round(0.25 * self.steps * rig.fps)):
                     for guide in self.guides.values():
                         parent = self.guides.get(guide.lock.parent or "")
-                        guide.advance(pose, t, rig.fps, parent)
+                        guide.advance(
+                            pose, t, rig.fps, parent, [self.guides[n] for n in guide.lock.repel]
+                        )
                 if tick % self.steps == 0:
                     for guide in self.guides.values():
                         data[guide.lock.id] = guide.measure(pose)

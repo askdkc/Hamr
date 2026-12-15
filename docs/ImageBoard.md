@@ -234,6 +234,8 @@ Each silhouette and layer mask must achieve IoU ≥0.95 at the inclusive 128
 cutoff. Each point must score ≥0.98 using one minus its Euclidean error
 divided by the locked baseline length, floored at zero. RGB SSIM must reach
 0.95 separately within the reference alpha bounds and in every named crop.
+The separate line score must also reach 0.95 on the full panel and in each
+crop. Register named face and hand crops for local checks.
 The report identifies failing panels, lost and extra mask pixels, point
 distances, the weakest named crop and unmeasured inputs. Never pool scores
 across views, points or crops.
@@ -535,7 +537,11 @@ Use a common color space and a reproducible render seed.
 Each required panel of each character must reach 90% on the same revision.
 Read `panels.<id>.similarity` in the fit report. It uses the lower of soft alpha
 intersection over union and RGB SSIM on black within the shared visible bounds.
-Opaque panels retain the full frame. Review silhouettes and depth in the actual
+The initial gate also takes the minimum with `line_detail.score` and each
+locked crop score. Check estimated line widths, ink mass, and the symmetric
+mean contour distances in pixels. At 90% the distance limits are 0.5 px
+for dark lines and 1 px for silhouettes. The width and mass ratios must
+each reach 0.90. Opaque panels retain the full frame. Review silhouettes and depth in the actual
 scene as well. `initial_fit.below_target` lists failing panels weakest first.
 Fix shared proportions and depth using the weakest angle and its neighbors,
 then recapture the entire set. Discard a change that breaks a passing view.

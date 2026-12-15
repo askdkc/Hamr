@@ -33,6 +33,12 @@ GUIDES = [
     "ProceduralWorld",
     "PropSync",
     "ReferenceVideo",
+    "Sakuga",
+    "SakugaFields",
+    "SakugaQuality",
+    "SakugaV3",
+    "SakugaV4",
+    "SakugaTools",
     "Sculta",
     "SurfaceHairBSDF",
     "SurfaceProduction",
@@ -73,6 +79,8 @@ def production_files():
         skills / "astrally-environment-production/scripts/smoke_test.sh",
         skills / "astrally-threejs/scripts/capture-subject.mjs",
     ]
+    for ext in ("py", "cpp", "h", "swift", "sh", "json", "html"):
+        files.extend(sorted(Path("tools/japanimation").glob(f"*.{ext}")))
     for name in SKILLS:
         folder = skills / name
         files.append(folder / "SKILL.md")

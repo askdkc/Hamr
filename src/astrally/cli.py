@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -314,11 +315,18 @@ def cmd_verify_rig(args: argparse.Namespace) -> int:
 
 def cmd_check_env(args: argparse.Namespace) -> int:
     """Check the build environment for readiness."""
+    from astrally import sculta
     from astrally.core.pipeline import BuildPipeline
 
     opts = _a11y_from_args(args)
     pipeline = BuildPipeline(blender_path=getattr(args, "blender_path", None))
     env = pipeline.check_environment()
+    try:
+        env["sculta"] = sculta.executable()
+    except ValueError as exc:
+        env["sculta"] = None
+        env["sculta_error"] = str(exc)
+    env["rife_metal"] = shutil.which("rife-metal")
 
     blender_ok = env.get("blender_available", False)
     ready = blender_ok
@@ -342,6 +350,8 @@ def cmd_check_env(args: argparse.Namespace) -> int:
 
     print(f"  Blender:     {'✓ ' + str(env.get('blender_version', '')) if blender_ok else '✗ Not found'}")
     print(f"  Build script: {'✓ Found' if env.get('build_script') else '✗ Not found'}")
+    print(f"  Sculta:      {env.get('sculta_error') or env['sculta'] or 'Not found (model)'}")
+    print(f"  RIFE Metal:  {env['rife_metal'] or 'Not found (direct inbetween --backend metal)'}")
     if "metal_compute" in env:
         print("  Metal compute: " + (env["metal_compute"] or "unavailable"))
         print("  OpenCV Metal: " + (env["opencv_metal"] or "optional bridge unavailable"))

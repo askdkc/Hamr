@@ -63,10 +63,12 @@ class Limb(Record):
 
 
 class Stroke(Record):
+    samples: int | None = Field(default=None, ge=3, le=512)
+    closed: bool = False
     part: Name
     weight: Positive = 1
     # A positive line width requests fresh ink on this curve.
-    width: int = Field(default=0, ge=0, le=64)
+    width: FiniteFloat = Field(default=0, ge=0, le=64, multiple_of=0.5)
     rgb: list[Annotated[int, Field(ge=0, le=255)]] = Field(
         default=[0, 0, 0], min_length=3, max_length=3
     )

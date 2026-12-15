@@ -14,7 +14,7 @@ static double now() {
 static void need(bool ok, NSString *msg, NSError *err = nil) {
     if (!ok) throw std::runtime_error((err ? [msg stringByAppendingString:err.localizedDescription] : msg).UTF8String);
 }
-struct Camera { float rows[16]; uint32_t mask; uint32_t pad[3]; };
+struct Camera { float rows[16]; uint32_t mask; uint32_t pad[3]; float light[12]; };
 static id<MTLTexture> texture(id<MTLDevice> gpu, int w,int h,int count,bool depth) {
     auto format=depth ? MTLPixelFormatDepth32Float : MTLPixelFormatRGBA8Unorm_sRGB;
     auto t=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:w height:h mipmapped:NO];
@@ -70,6 +70,11 @@ int main(int argc,char **argv) {
             need(w>=64 && w<=2048 && h>=64 && h<=2048 && n>0 && n<=2500000 && t>0 && t<=1500000,@"frame limits");
             const auto ptr=(const uint8_t*)d.bytes;
             Camera cam={};memcpy(cam.rows,ptr+16,64);
+            NSArray *lighting=frames[i][@"lighting"];
+            if (lighting) {
+                need(lighting.count==12,@"invalid shot light");
+                for (int j=0;j<12;++j) cam.light[j]=[lighting[j] floatValue];
+            }
             if ([frames[i][@"reuse_geometry"] boolValue]) {
                 need(d.length==80 && stream && n==vertices && t==triangles,@"invalid reused geometry");
             } else {

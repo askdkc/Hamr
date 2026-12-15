@@ -690,7 +690,7 @@ class AnimeMaterialGenerator:
         self._require_blender()
 
         summary = compute_material_summary(spec)
-        mat_name = f"hamr_skin_{mesh_name}"
+        mat_name = f"astrally_skin_{mesh_name}"
 
         # Create material
         mat = bpy.data.materials.new(name=mat_name)
@@ -781,7 +781,7 @@ class AnimeMaterialGenerator:
         self._require_blender()
 
         summary = compute_material_summary(spec)
-        mat_name = f"hamr_eyes_{mesh_name}"
+        mat_name = f"astrally_eyes_{mesh_name}"
 
         # Create material
         mat = bpy.data.materials.new(name=mat_name)
@@ -880,7 +880,7 @@ class AnimeMaterialGenerator:
         self._require_blender()
 
         summary = compute_material_summary(spec)
-        mat_name = f"hamr_hair_{mesh_name}"
+        mat_name = f"astrally_hair_{mesh_name}"
 
         # Create material
         mat = bpy.data.materials.new(name=mat_name)
@@ -973,7 +973,7 @@ class AnimeMaterialGenerator:
         self._require_blender()
 
         summary = compute_material_summary(spec)
-        mat_name = f"hamr_clothing_{mesh_name}"
+        mat_name = f"astrally_clothing_{mesh_name}"
 
         # Create material
         mat = bpy.data.materials.new(name=mat_name)

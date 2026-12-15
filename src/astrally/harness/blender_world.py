@@ -255,10 +255,14 @@ def object_for(obj, label, materials, scene, world):
         mesh.update()
         if mesh.validate():
             raise ValueError("Blender had to repair source mesh: " + label)
-        if "uv" in data:
+        if "uv" in data or "corner_uv" in data:
             uv = mesh.uv_layers.new(name="UVMap")
             for loop in mesh.loops:
-                uv.data[loop.index].uv = data["uv"][loop.vertex_index]
+                uv.data[loop.index].uv = (
+                    data["corner_uv"][loop.index]
+                    if "corner_uv" in data
+                    else data["uv"][loop.vertex_index]
+                )
         ob = bpy.data.objects.new(label, mesh)
         scene.collection.objects.link(ob)
     else:
@@ -289,9 +293,10 @@ def object_for(obj, label, materials, scene, world):
                 vertex = tree.nodes.new("ShaderNodeVertexColor")
                 vertex.layer_name = attribute.name
                 tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
-                if "optics_rgba" in data:
-                    vertex.location = (-540, 300)
-                    bind_optics(mesh, tree, shader, vertex.outputs["Color"], data["optics_rgba"])
+                vertex.location = (-540, 300)
+            if shader and "optics_rgba" in data:
+                pigment = shader.inputs["Base Color"].links[0].from_socket
+                bind_optics(mesh, tree, shader, pigment, data["optics_rgba"])
         ob.data.materials.append(material)
         if flutter:
             animate_flutter(ob, obj, world)

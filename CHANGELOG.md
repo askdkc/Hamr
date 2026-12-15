@@ -1,6 +1,19 @@
 # Changelog
 
-All notable changes to Hamr will be documented in this file.
+## Astrally — Unreleased
+
+The current Astrally source still uses package version 0.8.0. It includes
+character reconstruction, authored shots, world and cel workflows, and
+movie verification. See the production guides under `docs/`.
+
+- Improved subpixel ink, minification, line diagnostics and 4:4:4 comparison masters.
+- Added optional atlas baking, shot lighting, dialogue cues and cut reports.
+- Bundled the Sakuga study scripts and a standalone technical exercise.
+
+## Archived Hamr history
+
+The entries below describe the predecessor project. Historical package paths,
+version numbers and release claims are preserved as originally recorded.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

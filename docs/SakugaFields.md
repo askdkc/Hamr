@@ -1,5 +1,7 @@
 # Registered character previews on Apple silicon
 
+[インストール後の準備と作品に依存しない試作](SakugaTools.md)を先に確認する。Endroll の原画、モデル、検証済みテイクは別途必要。
+
 The optional Metal route uses the existing V4 keys, 120 Hz stage and Blender
 projection. V3 and the original coherent solver remain available by omitting
 the three registration arguments. See [the V4 preview](SakugaV4.md) for setup.
@@ -19,20 +21,20 @@ ISA-L encoder for full exports.
 
 ```sh
 set -eu
-py=.venv/bin/python
+py=python
 tools=tools/japanimation
 root="$PWD/build/new-fields"
 v2=build/sakuga-multiview-review
 v3=build/sakuga-v3-review
-stage=/Volumes/dkdata/sakuga/Endroll-Continuous-review
-model=/opt/homebrew/libexec/rife-metal-local/5b57f56/share/rife-metal/rife-v4.25.rmw
+stage="${ENDROLL_REVIEW:?set ENDROLL_REVIEW}"
+model="${RIFE_MODEL:?set RIFE_MODEL}"
 mkdir "$root"
 "$py" "$tools/build_fields.py" build/rife-metal "$root/fields.dylib"
 for shot in action line run
 do
   for fps in 120 60
   do
-    .venv/bin/astrally direct continuous "$v2/rigs/$shot.json" "$root/v4$fps-$shot" \
+    astrally direct continuous "$v2/rigs/$shot.json" "$root/v4$fps-$shot" \
       --geometry "$v3/geometry/$shot" --world "$stage/bound120-$shot" --native "$fps" \
       --coherent --fast-export --frames-only --trusted-flow-library "$root/fields.dylib" \
       --flow-model "$model" --paint-profile "$tools/$shot-paint.json"

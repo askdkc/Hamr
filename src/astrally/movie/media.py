@@ -31,7 +31,7 @@ LOSSLESS_VIDEO = [
     "-threads:v",
     "8",
     "-pix_fmt",
-    "yuv420p",
+    "yuv444p",
 ]
 
 
@@ -111,7 +111,7 @@ def _uhd_frames(path: Path) -> list[dict[str, Any]] | None:
         rows = _run([str(binary), str(path.resolve())])
     frames = []
     for row in rows.splitlines():
-        pts, duration, digest = row.split()
+        pts, duration, fmt, digest = row.split()
         if len(bytes.fromhex(digest)) != 32:
             raise ValueError("Incomplete UHD frame hash")
         frames.append(
@@ -121,7 +121,7 @@ def _uhd_frames(path: Path) -> list[dict[str, Any]] | None:
                 duration=int(duration),
                 width=3840,
                 height=2160,
-                pix_fmt="yuv420p",
+                pix_fmt=fmt,
                 sha256=digest,
             )
         )
@@ -193,12 +193,16 @@ def _video(
         or stream.get("sample_aspect_ratio", "1:1") != "1:1"
         or stream.get("disposition", {}).get("attached_pic")
         or any(s.get("rotation") for s in stream.get("side_data_list", []))
+        or len({f.get("pix_fmt") for f in decoded}) > 1
         or any(
-            (f.get("width"), f.get("height"), f.get("pix_fmt")) != (width, height, "yuv420p")
+            (f.get("width"), f.get("height")) != (width, height)
+            or f.get("pix_fmt") not in ("yuv444p", "yuv420p")
             for f in decoded
         )
     ):
-        raise ValueError(f"{path}: expected {width}x{height} unrotated square-pixel yuv420p")
+        raise ValueError(
+            f"{path}: expected {width}x{height} unrotated square-pixel yuv444p or legacy yuv420p"
+        )
     _check_clock(stream, decoded, frames, fps, "video")
     if decoded and "sha256" in decoded[0]:
         return [bytes.fromhex(f["sha256"]) for f in decoded]
@@ -260,7 +264,7 @@ def _master(master: Path, frames: int, fps: int) -> dict[str, Any]:
     }
 
 
-def _encode(clips: list[Path], master: Path, destination: Path, fps: int) -> None:
+def _encode(clips: list[Path], master: Path, destination: Path, fps: int, fmt: str) -> None:
     if len(clips) == 1:
         # The input is already frame-accurate H.264. Remux, then verify every decoded
         # frame, timestamp and PCM sample through the same checks as a multi-shot edit.
@@ -294,7 +298,7 @@ def _encode(clips: list[Path], master: Path, destination: Path, fps: int) -> Non
     cmd = [*_FFMPEG, *inputs, *_input(master, "wav"), "-filter_complex", graph]
     cmd += ["-map", "[v]", "-map", f"{len(clips)}:a:0"]
     cmd += ["-map_metadata", "-1", "-map_chapters", "-1"]
-    cmd += LOSSLESS_VIDEO
+    cmd += [*LOSSLESS_VIDEO[:-1], fmt]
     cmd += ["-enc_time_base:v", f"1:{fps}", "-fps_mode", "passthrough"]
     _run([*cmd, "-c:a", "copy", "-f", "mov", str(destination.absolute())])
 
@@ -314,19 +318,24 @@ def _movie(
         raise ValueError("Expected one positive frame count per clip and a valid time base")
     audio = _master(master, sum(counts), fps)
     expected = []
+    formats = set()
     for path, count in zip(clips, counts, strict=True):
+        probe = _probe(path, audio=False, uhd=count >= 48 and (width, height) == (3840, 2160))
         expected.extend(
             _video(
                 path,
-                _probe(path, audio=False, uhd=count >= 48 and (width, height) == (3840, 2160)),
+                probe,
                 count,
                 fps,
                 width,
                 height,
             )
         )
+        formats.add(probe["frames"][0]["pix_fmt"])
+    if len(formats) != 1:
+        raise ValueError("Mixed chroma formats require re-rendering the original shots")
     if encode:
-        _encode(clips, master, destination, fps)
+        _encode(clips, master, destination, fps, formats.pop())
 
     data = _probe(
         destination, audio=True, uhd=sum(counts) >= 48 and (width, height) == (3840, 2160)

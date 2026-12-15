@@ -1,5 +1,7 @@
 # JAPANIMATION V3
 
+[インストール後の準備と作品に依存しない試作](SakugaTools.md)を先に確認する。Endroll の原画、モデル、検証済みテイクは別途必要。
+
 ## 実装前の設計判定
 
 第2版の sakuga._pose は1枚の key を返し、_render はその key のメッシュと色面を一緒に替える。
@@ -25,9 +27,9 @@ V2 の作り方は [Sakuga.md](Sakuga.md) を参照する。すべて新規デ�
 ```sh
 v2=build/sakuga-multiview-review
 root=build/v3-study
-review=/Volumes/dkdata/sakuga/Endroll-Continuous-review
-original=/Volumes/dkdata/sakuga/Endroll
-py=.venv/bin/python
+review="${ENDROLL_REVIEW:?set ENDROLL_REVIEW}"
+original="${ENDROLL_ART:?set ENDROLL_ART}"
+py=python
 for shot in action line run
 do
   actor=nagi
@@ -40,7 +42,7 @@ do
     -P tools/japanimation/v3_look.py -- "$geom" "$original" batch
   for rate in 60 120
   do
-    .venv/bin/astrally direct continuous "$v2/rigs/$shot.json" "$root/v3$rate-$shot" \
+    astrally direct continuous "$v2/rigs/$shot.json" "$root/v3$rate-$shot" \
       --geometry "$geom" --world "$world" --native "$rate" --device metal
   done
 done

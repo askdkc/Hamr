@@ -268,7 +268,7 @@ master is a technical check with audio and carries no approval decision.
 ```sh
 ffmpeg -nostdin -v error -xerror -n -threads 1 -framerate 24 -start_number 24 \
   -i "$take/frames/frame-%06d.ppm" -frames:v 48 -an -c:v libx264 -qp 0 -g 1 \
-  -pix_fmt yuv420p -threads 1 "$take/shot.mov"
+  -pix_fmt yuv444p -threads 1 "$take/shot.mov"
 .venv/bin/python -B - "$take" <<'PY'
 from pathlib import Path
 import sys

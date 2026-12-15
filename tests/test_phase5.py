@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # ── Blender Environment ────────────────────────────────────────────────────────
 
 
+@pytest.mark.blender
 class TestBlenderEnvironment:
     """Verify Blender installation and addons on the Pi 5."""
 
@@ -91,6 +92,7 @@ assert "init_character" in dir(bpy.ops.mbast)
 # ── Build Script Imports (inside Blender) ──────────────────────────────────────
 
 
+@pytest.mark.blender
 class TestBuildScriptInBlender:
     """Verify the build script and its constants can be imported inside Blender."""
 
@@ -263,6 +265,7 @@ body:
 class TestEnvironmentCheck:
     """Test the environment checking functionality."""
 
+    @pytest.mark.blender
     def test_check_environment_returns_blender(self):
         """check_environment should find Blender on the Pi."""
         from astrally.core.pipeline import BuildPipeline

@@ -596,9 +596,11 @@ astrally direct motion keys/lead/motion.json takes/lead60
   余振りは `damping` で調整。伸びと曲げの柔らかさは `stretch_compliance`（初期値1e-8）と
   `bend_compliance`（0.001）で決める。60fpsでは毎秒240回、各8反復でXPBD制約を解く。
   先頭の姿勢で約0.25秒慣らす。風や頭の動きが変わる箇所では毛先の遅れも確認する。
-- `avoid` は骨の始点を基準にした顔や耳などの円形の侵入禁止領域。
-  各点を円の外へ戻し、出力時に点の間も調べる。指定のない領域や束同士の接触、
-  奥行き、ねじれは検査できない。前後が入れ替わる芝居は原画を追加するか3DCGで扱う。
+- `avoid` は骨の始点を基準にした円のリスト。`end` を足すとカプセルになる。
+  `repel` に先に定義した束の ID を指定すると、その束から離す方向に補正する。
+  出力時に点の間も調べる。奥行きとねじれ、指定のない接触は検査しない。
+  前後が入れ替わる芝居は原画を追加するか3DCGで扱う。
+  [作画ツール](SakugaTools.md)に口パクとカット単位の検査手順も記載した。
 
 ```sh
 astrally direct motion keys/lead/motion.json takes/guides --guides-only

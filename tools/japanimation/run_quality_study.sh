@@ -5,10 +5,10 @@ if [[ $# != 5 ]]; then
   echo 'Usage: bash tools/japanimation/run_quality_study.sh NEW_DIR ENDROLL STAGE WEIGHTS TRUSTED_FIELD_LIBRARY' >&2
   exit 2
 fi
-py="$PWD/.venv/bin/python"
-client="$PWD/.venv/bin/astrally"
+py="${PYTHON:-python}"
+client="${ASTRALLY_CLI:-astrally}"
 tools="$PWD/tools/japanimation"
-blender="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
+blender="${BLENDER:-blender}"
 mkdir "$1"
 root="$(cd "$1" && pwd)"
 art="$(cd "$2" && pwd)"

@@ -1,4 +1,4 @@
-// One-pass timestamp and YUV420p frame verification for Apple silicon.
+// One-pass timestamp and YUV frame verification for Apple silicon.
 // Compile against the local Homebrew FFmpeg headers. No hardware pixel conversion.
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -19,15 +19,16 @@ void check(bool ok, const char *why) {
 }
 
 void write_frame(const AVFrame &frame) {
-    check(frame.format == AV_PIX_FMT_YUV420P && frame.width == 3840 && frame.height == 2160,
-          "expected 3840x2160 yuv420p");
+    bool subsampled = frame.format == AV_PIX_FMT_YUV420P;
+    check((subsampled || frame.format == AV_PIX_FMT_YUV444P) && frame.width == 3840 && frame.height == 2160,
+          "expected 3840x2160 yuv444p or yuv420p");
     check(frame.pts != AV_NOPTS_VALUE && frame.duration > 0, "missing timestamps");
     check(!frame.decode_error_flags && !(frame.flags & AV_FRAME_FLAG_CORRUPT), "damaged frame");
     CC_SHA256_CTX ctx;
     CC_SHA256_Init(&ctx);
     for (int plane = 0; plane < 3; ++plane) {
-        const int width = frame.width >> (plane != 0);
-        const int height = frame.height >> (plane != 0);
+        const int width = frame.width >> (subsampled && plane != 0);
+        const int height = frame.height >> (subsampled && plane != 0);
         // Hash the visible bytes in display order, excluding alignment padding.
         const auto *src = frame.data[plane];
         const int stride = frame.linesize[plane];
@@ -41,7 +42,8 @@ void write_frame(const AVFrame &frame) {
     }
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256_Final(digest, &ctx);
-    std::printf("%" PRId64 " %" PRId64 " ", frame.pts, frame.duration);
+    std::printf("%" PRId64 " %" PRId64 " %s ", frame.pts, frame.duration,
+                subsampled ? "yuv420p" : "yuv444p");
     for (auto byte : digest) std::printf("%02x", unsigned(byte));
     std::putchar('\n');
 }

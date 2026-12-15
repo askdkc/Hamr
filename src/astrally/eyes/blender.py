@@ -14,11 +14,8 @@ def create(root):
     scene = json.loads((root / "scene.json").read_text())
     data = np.load(root / "keys.npz", allow_pickle=False)
     points = data["points"] * [1, -1, 1]
-    mesh = bpy.data.meshes.new("Eye relief")
-    mesh.from_pydata(points[0].tolist(), [], data["faces"].tolist())
-    actor = bpy.data.objects.new("Astrally eyes", mesh)
     sc = bpy.context.scene
-    sc.collection.objects.link(actor)
+    materials = []
     for name, value in spec["palette"].items():
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
@@ -30,19 +27,48 @@ def create(root):
         mat.diffuse_color = rgba
         light.inputs["Color"].default_value = rgba
         nt.links.new(light.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
-        mesh.materials.append(mat)
-    mesh.polygons.foreach_set("material_index", data["materials"].astype(np.int32))
+        materials.append(mat)
+    # Each strip owns its vertices. Split at those seams without welding the
+    # independently animated iris, globe and lid into a single object.
+    groups = {"backdrop": [("base", 0, 4)]}
     for group, start, stop in scene["groups"]:
-        vg = actor.vertex_groups.get(group) or actor.vertex_groups.new(name=group)
-        vg.add(list(range(start, stop)), 1.0, "REPLACE")
-    actor.shape_key_add(name="Open")
-    for value, locations in zip(data["samples"][1:], points[1:], strict=True):
-        key = actor.shape_key_add(name=f"Blink {value:.4f}", from_mix=False)
-        key.data.foreach_set("co", locations.astype(np.float32).ravel())
-        for frame, weight in enumerate(spec["blink"], 1):
-            key.value = float(value == weight)
-            key.keyframe_insert(data_path="value", frame=frame)
-    actor["eye_templates"] = json.dumps(spec["ids"])
+        side, name = group.split(".")
+        if name in ("white", "shadow"):
+            layer = "globe"
+        elif name in ("rim", "iris", "pool", "light", "pupil", "glint"):
+            layer = "iris"
+        else:
+            layer = "lashes"
+        groups.setdefault(f"{side}.{layer}", []).append((group, start, stop))
+    faces = data["faces"]
+    for label, regions in groups.items():
+        indices = np.concatenate([np.arange(a, b) for _, a, b in regions])
+        local = np.full(points.shape[1], -1, dtype=int)
+        local[indices] = np.arange(len(indices))
+        selected = local[faces[:, 0]] >= 0
+        mesh = bpy.data.meshes.new(label)
+        mesh.from_pydata(points[0, indices].tolist(), [], local[faces[selected]].tolist())
+        actor = bpy.data.objects.new(label, mesh)
+        sc.collection.objects.link(actor)
+        for mat in materials:
+            mesh.materials.append(mat)
+        mesh.polygons.foreach_set("material_index", data["materials"][selected].astype(np.int32))
+        if label == "backdrop":
+            continue
+        for group, start, stop in regions:
+            vg = actor.vertex_groups.get(group) or actor.vertex_groups.new(name=group)
+            vg.add(local[start:stop].tolist(), 1.0, "REPLACE")
+        actor.shape_key_add(name="Open")
+        for value, locations in zip(data["samples"][1:], points[1:], strict=True):
+            blink, x, y = value
+            key = actor.shape_key_add(
+                name=f"Blink {blink:.4f} gaze {x:.4f} {y:.4f}", from_mix=False
+            )
+            key.data.foreach_set("co", locations[indices].astype(np.float32).ravel())
+            for frame, weight in enumerate(spec["blink"], 1):
+                key.value = float(np.array_equal(value, [weight, *spec["gaze"][frame - 1]]))
+                key.keyframe_insert(data_path="value", frame=frame)
+        actor["eye_templates"] = json.dumps(spec["ids"])
     cam = bpy.data.cameras.new("Front")
     cam.type = "ORTHO"
     cam.ortho_scale = scene["height"] * scene["size"][0] / scene["size"][1]

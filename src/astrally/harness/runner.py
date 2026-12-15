@@ -87,7 +87,7 @@ def _mesh(path):
         raise ValueError("mesh packet exceeds size limit")
     data = read_json(path)
     if (
-        set(data) - {"uv", "colors_srgb", "optics_rgba"} != {"version", "vertices", "faces"}
+        set(data) - {"uv", "corner_uv", "colors_srgb", "optics_rgba"} != {"version", "vertices", "faces"}
         or data["version"] != "astrally.world-mesh/1"
     ):
         raise ValueError("expected a data-only Astrally world mesh")
@@ -133,6 +133,13 @@ def _mesh(path):
         )
     ):
         raise ValueError("expected four optical bytes per colored vertex")
+    if "corner_uv" in data and (
+        "uv" in data
+        or not isinstance(data["corner_uv"], list)
+        or len(data["corner_uv"]) != sum(map(len, faces))
+        or not all(vec(v, 2) for v in data["corner_uv"])
+    ):
+        raise ValueError("expected one UV per mesh corner")
     if "uv" in data and (
         not isinstance(data["uv"], list)
         or len(data["uv"]) != len(vs)
@@ -259,9 +266,11 @@ def plan(spec, technical, approval, resolve_runtime=runtime):
             data["mesh"] = m.mesh.sha256
             packet = read_json(src)
             mat = world.materials[m.material]
-            if "optics_rgba" in packet and (mat.albedo or mat.catalog or mat.mineral):
+            if "optics_rgba" in packet and (
+                mat.catalog or mat.mineral or (mat.albedo and "corner_uv" not in packet)
+            ):
                 raise ValueError(f"{n}: reconstructed surface requires a plain material")
-            if mat.albedo and "uv" not in packet:
+            if mat.albedo and "uv" not in packet and "corner_uv" not in packet:
                 raise ValueError(f"{n}: image-textured custom mesh needs explicit UVs")
         model_keys[n] = fingerprint(["model/1", data, mat_keys.get(m.material)])
         models[n] = data

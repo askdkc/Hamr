@@ -34,7 +34,7 @@ def command(args):
         else:
             from .build import save
 
-            result = save(args.output, args.left, args.right, args.blink, args.blender)
+            result = save(args.output, args.left, args.right, args.blink, args.blender, args.gaze)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
@@ -53,6 +53,14 @@ def register(parsers):
     atlas.add_argument("--blink", type=float, default=0.0)
     build = sub.add_parser("build", help="Write native poses and optional editable Blender study")
     build.add_argument("output", type=Path, help="Fresh output directory")
+    build.add_argument(
+        "--gaze",
+        nargs=2,
+        action="append",
+        type=float,
+        metavar=("X", "Y"),
+        help="Iris offset in eye widths, once or per frame",
+    )
     build.add_argument("--left", required=True, help="Anatomical left (viewer right)")
     build.add_argument("--right", help="Anatomical right. Omit for a mirrored starting point")
     build.add_argument(

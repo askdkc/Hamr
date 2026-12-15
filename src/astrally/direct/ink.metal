@@ -1,7 +1,7 @@
 // Authored vertex colours are display sRGB. Local patterns live in the mesh.
 #include <metal_stdlib>
 using namespace metal;
-struct Uniforms { float4 row[4]; uint idMode; };
+struct Uniforms { float4 row[4]; uint idMode; float4 key, shadow, rim; };
 struct Fragment {
     float4 pos [[position]];
     float3 normal, color;
@@ -20,11 +20,15 @@ fragment float4 surface(Fragment f [[stage_in]],constant Uniforms &u [[buffer(4)
     float3 n=normalize(f.normal+float3(0,0,1.e-7));
     float3 view=-normalize(u.row[2].xyz);
     if(dot(n,view)<0)n=-n;
-    float key=dot(n,normalize(float3(-.63,-.89,.52)));
-    float facing=saturate(dot(n,view)),sun=smoothstep(-.09,.02,key);
+    bool custom=u.key.w>0;
+    float key=dot(n,normalize(custom ? u.key.xyz : float3(-.63,-.89,.52)));
+    float facing=saturate(dot(n,view)),sun=custom ? smoothstep(u.shadow.w,u.rim.w,key) : smoothstep(-.09,.02,key);
     float3 c=f.color;
     uint id=f.role;
-    if(id==1||id==2){  // skin / soft skin
+    if(custom && id!=18){
+        c*=mix(u.shadow.rgb,float3(1),sun);
+        c=mix(c,u.rim.rgb,pow(1-facing,3.f));
+    } else if(id==1||id==2){  // skin / soft skin
         c*=mix(float3(.96,.73,.78),float3(1.02,1.02,1.01),mix(1.f,sun,id==2?.18:.65));
         c=mix(float3(.35,.14,.23),c,smoothstep(.075,.29,facing));
     } else if(id==8||id==9){  // strand volume

@@ -1,5 +1,7 @@
 # JAPANIMATION キャラクター検証
 
+[インストール後の準備と作品に依存しない試作](SakugaTools.md)を先に確認する。Endroll の原画、モデル、検証済みテイクは別途必要。
+
 [合格済みの工程](SakugaFields.md)を保存したまま、4方式を比較する。既存の入力と出力は上書きしない。実験用のコードは `tools/japanimation` に置いた。
 
 ## 再現方法
@@ -9,9 +11,9 @@ Apple silicon、Blender 5.3、Swift、C++20、OpenCV、NumPy、Pillow、FFmpeg�
 ```sh
 bash tools/japanimation/run_quality_study.sh \
   "$PWD/build/new-quality-study" \
-  /Volumes/dkdata/sakuga/Endroll \
-  /Volumes/dkdata/sakuga/Endroll-Continuous-review \
-  /opt/homebrew/libexec/rife-metal-local/5b57f56/share/rife-metal/rife-v4.25.rmw \
+  "${ENDROLL_ART:?set ENDROLL_ART}" \
+  "${ENDROLL_REVIEW:?set ENDROLL_REVIEW}" \
+  "${RIFE_MODEL:?set RIFE_MODEL}" \
   "$PWD/build/sakuga-fields-review/fields.dylib"
 ```
 
@@ -19,7 +21,7 @@ bash tools/japanimation/run_quality_study.sh \
 
 ```sh
 study=build/sakuga-quality-study
-.venv/bin/python tools/japanimation/lock_study.py \
+python tools/japanimation/lock_study.py \
   "$study/frozen" "$study/frozen/art" "$study/frozen/stage" "$study/baseline.json"
 ```
 

@@ -67,6 +67,29 @@ def project(scene, camera, obj, w, h):
     }
 
 
+def ink_light(scene, camera):
+    """An explicitly selected Sun, in screen right/down/toward-viewer axes."""
+    name = scene.get("astrally_key")
+    if not name:
+        return {}
+    from mathutils import Vector
+
+    sun = scene.objects.get(name)
+    if not sun or sun.type != "LIGHT" or sun.data.type != "SUN" or sun.hide_render:
+        raise ValueError("astrally_key must name a rendered Sun")
+    direction = camera.matrix_world.to_quaternion().inverted() @ (
+        sun.matrix_world.to_quaternion() @ Vector((0, 0, 1))
+    )
+    return dict(
+        lighting=dict(
+            direction=[direction.x, -direction.y, direction.z],
+            shadow=list(sun.get("astrally_shadow", [0.75, 0.70, 0.82])),
+            rim=list(sun.get("astrally_rim", sun.data.color)),
+            ramp=list(sun.get("astrally_ramp", [-0.09, 0.02])),
+        )
+    )
+
+
 def export(scene, proxies, folder, *, evaluate=None, completed=(), on_plate=None):
     render = scene.render
     if render.use_border or render.use_multiview or render.pixel_aspect_x != render.pixel_aspect_y:
@@ -120,6 +143,7 @@ def export(scene, proxies, folder, *, evaluate=None, completed=(), on_plate=None
             {
                 "frame": frame,
                 "camera": camera.name,
+                **ink_light(scene, camera),
                 "beauty": digest(plate),
                 "depth": digest(depth),
                 "exr": digest(master),

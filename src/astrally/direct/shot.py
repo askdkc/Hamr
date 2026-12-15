@@ -20,6 +20,7 @@ from astrally.movie.project import Record, Sha, Text, fingerprint, read_json, sh
 from . import character, quality, workflow
 from .backends import BASE, Data, save
 from .character import Size, check
+from .lighting import InkLight
 
 Coord = Annotated[float, Field(ge=-100000, le=100000, allow_inf_nan=False)]
 Vec = Annotated[list[Coord], Field(min_length=3, max_length=3)]
@@ -53,6 +54,7 @@ class Asset(Record):
 
 
 class Ink(Record):
+    lighting: InkLight | None = None
     kind: Literal["astrmesh/1"]
     poses: list[Asset] = Field(min_length=1, max_length=48)
     center: Vec
@@ -227,6 +229,7 @@ def pose_paths(recipe: Recipe, paths: list[Path]) -> list[Path]:
 
 
 def _packets(recipe: Recipe, paths: list[Path], work: Path) -> list[Data]:
+    assert isinstance(recipe.source, Ink)
     frames: list[Data] = []
     previous = None
     n = t = 0
@@ -248,6 +251,11 @@ def _packets(recipe: Recipe, paths: list[Path], work: Path) -> list[Data]:
                 digest=sha256(packet),
                 yaw=angle,
                 reuse_geometry=reuse,
+                **(
+                    {"lighting": recipe.source.lighting.uniforms()}
+                    if recipe.source.lighting
+                    else {}
+                ),
             )
         )
     return frames
@@ -319,6 +327,11 @@ def _device(recipe: Recipe, out: Path) -> str:
         packets = read_json(out / "geometry.json")["frames"]
         check([p["yaw"] for p in packets] == recipe.yaw, "incorrect orbit")
         assert isinstance(recipe.source, Ink)
+        lighting = recipe.source.lighting
+        check(
+            all(p.get("lighting") == (lighting.uniforms() if lighting else None) for p in packets),
+            "incorrect lighting",
+        )
         expected = (
             [recipe.source.poses[0]] * len(packets)
             if len(recipe.source.poses) == 1

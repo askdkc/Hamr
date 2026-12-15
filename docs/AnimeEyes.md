@@ -20,7 +20,10 @@ astrally direct check-render take-blender
 
 Use fresh destinations. L and R refer to the character's own sides. In a frontal, unmirrored shot, their left is on screen right. The sheet turns all crops nasal-left for comparison and uses one palette. T19 and T37 were traced independently on the left and right of 古賀朋絵. Other bilateral uses of one ID are mirrored starts. On a turned face the gaze, reflection and occlusion often need separate corrections.
 
-`eyes build` makes a pinned intent and a native pose sequence. Add `--blender` to generate an editable `eyes.blend` with vertex groups and shape keys plus a second recipe. Set `--blink 0 .5 1 .5 0` for custom weights, up to 48 frames. The default has nine frames at 12 fps with short open holds. Both routes use the same curved relief and flat pigments to inspect structure. Their playback is a frontal study. The reference pin identifies the selected intent. Use [authored shot requirements](AuthoredShots.md) before rendering. A GPU comparison here tests transport of the same design.
+`eyes build` makes a pinned intent and a native pose sequence. Add `--blender` to generate an editable `eyes.blend` with vertex groups and shape keys plus a second recipe. The globe surface, iris with glints, and lashes are separate objects per eye.
+Use `--gaze 0.05 0.02` once or repeat it for each blink sample. Positive
+offsets move right and down, in eye widths, within ±0.2. The asset models
+the visible aperture only. Set `--blink 0 .5 1 .5 0` for custom weights, up to 48 frames. The default has nine frames at 12 fps with short open holds. Both routes use the same curved relief and flat pigments to inspect structure. Their playback is a frontal study. The reference pin identifies the selected intent. Use [authored shot requirements](AuthoredShots.md) before rendering. A GPU comparison here tests transport of the same design.
 
 ## Attach to a real portrait
 

@@ -12,6 +12,7 @@ from astrally.movie.project import fingerprint, read_json, sha256
 from astrally.scripts.compute import available, dispatch
 
 from .board import TURNAROUND, Board, Lock, Panel, TurnaroundBoard, checked, write_once
+from .line_detail import measure_lines
 from .overlay import _still
 
 INITIAL_TARGET = 0.90
@@ -121,6 +122,7 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None, *, devic
         mask = ImageChops.lighter(mask, delta.getchannel(channel))
     count = sum(mask.histogram()[1:])
     score = _initial_score(art, cg, device=device)
+    detail = measure_lines(art, cg, device)
     if out is not None:
         out.mkdir()
         mask.point(lambda x: 255 if x else 0).save(out / "difference.png")
@@ -128,6 +130,7 @@ def _compare(root: Path, panel: Panel, capture: Path, out: Path | None, *, devic
         Image.alpha_composite(art, cg).save(out / "overlay-50.png")
     return {
         "similarity": score,
+        "line_detail": detail,
         "capture_sha256": digest,
         "different_pixels": count,
         "bounds": list(mask.getbbox()) if count else None,
@@ -155,9 +158,9 @@ def _report(
             )
     if sha256(source) != revision:
         raise ValueError("source changed during character fit")
-    scores = {key: row["similarity"] for key, row in results.items()}
-    ordered = sorted(scores, key=scores.get)
-    below = [key for key in ordered if scores[key] < INITIAL_TARGET]
+    scores = {
+        key: min(row["similarity"], row["line_detail"]["score"]) for key, row in results.items()
+    }
     extra = {}
     if isinstance(design, TurnaroundBoard):
         for actor, sheets in design.cast.items():
@@ -169,6 +172,12 @@ def _report(
             extra["quality"] = evaluate(state, root, source, results, device=device)
             if extra["quality"]["source_sha256"] != revision:
                 raise ValueError("source changed during character quality checks")
+            for key, row in extra["quality"]["panels"].items():
+                crops = row["checks"]["regions"].get("crops", {})
+                for crop in crops.values():
+                    scores[key] = min(scores[key], crop["score"])
+    ordered = sorted(scores, key=scores.get)
+    below = [key for key in ordered if scores[key] < INITIAL_TARGET]
     return {
         **extra,
         "initial_fit": dict(
@@ -211,6 +220,14 @@ def require_fit(state: Lock, root: Path, source: Path) -> dict:
     actual = _report(state, root, source)
     stored = read_json(receipt)
     # Keep existing exact-fit receipts and their review hashes valid.
+    if all("line_detail" not in p for p in stored["panels"].values()):
+        for row in actual["panels"].values():
+            row.pop("line_detail")
+        for row in actual.get("quality", {}).get("panels", {}).values():
+            row["checks"].pop("line_detail", None)
+            for crop in row["checks"]["regions"].get("crops", {}).values():
+                crop.pop("line_detail", None)
+                crop.pop("ssim", None)
     if "initial_fit" not in stored:
         actual.pop("initial_fit")
         for row in actual["panels"].values():

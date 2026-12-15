@@ -34,6 +34,7 @@ from astrally.blender_bridge.runner import (
 
 # ── Environment Checks ─────────────────────────────────────────────────────────
 
+@pytest.mark.blender
 class TestSacredFireEnvironment:
     """Verify the build environment is ready for E2E testing."""
 
@@ -72,6 +73,7 @@ _enable(None, {addon!r})
 
 # ── Forge Resolution in Blender Context ─────────────────────────────────────────
 
+@pytest.mark.blender
 class TestForgesInBlender:
     """Test forge resolution runs inside Blender."""
 
@@ -147,6 +149,7 @@ print(f"CLOTH_COUNT={len(config.get('clothing', []))}")
 
 # ── Build Script Smoke Tests ───────────────────────────────────────────────────
 
+@pytest.mark.blender
 class TestBuildScriptSmoke:
     """Test build_avatar.py script functions inside Blender without export."""
 
@@ -243,6 +246,7 @@ export:
         spec_path.write_text(yaml_content)
         return spec_path
 
+    @pytest.mark.blender
     def test_e2e_build_pipeline(self, spec_file, tmp_path):
         """Full pipeline: YAML spec → Blender → VRM file on disk.
 
@@ -275,6 +279,7 @@ export:
             assert magic == 0x46546C67, \
                 f"Not a valid glTF/GLB file: magic=0x{magic:08X}"
 
+    @pytest.mark.blender
     def test_e2e_build_result_structure(self, spec_file, tmp_path):
         """PipelineResult has correct structure regardless of outcome."""
         pipeline = BuildPipeline()

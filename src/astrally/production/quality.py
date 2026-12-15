@@ -18,6 +18,7 @@ from astrally.scripts.compute import available, dispatch
 
 from .board import TURNAROUND, TurnaroundBoard, checked, write_once
 from .fit import _metal_score, visible_similarity
+from .line_detail import measure_lines
 from .overlay import _still
 
 SHAPE_TARGET = 0.95
@@ -297,8 +298,20 @@ def _measure_view(art, cg, ref, obs, reference_root, folder, pixels):
     checks["appearance"] = (
         pixels.appearance(art, cg, list(bounds)) if bounds else _missing("empty_reference")
     )
+    detail = measure_lines(art, cg, pixels.device)
+    checks["line_detail"] = _score(
+        detail["score"], IMAGE_TARGET, **{k: v for k, v in detail.items() if k != "score"}
+    )
+
+    def region(box):
+        ssim = pixels.appearance(art, cg, box)["score"]
+        lines = measure_lines(art.crop(box), cg.crop(box), pixels.device)
+        return _score(
+            min(ssim, lines["score"]), IMAGE_TARGET, box=box, ssim=ssim, line_detail=lines
+        )
+
     checks["regions"] = (
-        _group({k: pixels.appearance(art, cg, b) for k, b in ref.crops.items()}, "crops")
+        _group({k: region(b) for k, b in ref.crops.items()}, "crops")
         if ref.crops
         else _missing("missing_reference_crops")
     )
