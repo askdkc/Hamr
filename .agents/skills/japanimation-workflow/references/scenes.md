@@ -11,6 +11,16 @@
 
 ## 顔と会話
 
+### character-modeling
+
+**アニメキャラクターの3Dモデリング基礎**
+
+- 検索　設定指示書 キャラクター設定 全身8方向 8方向 斜め後ろ 3Dキャラクター 3Dモデリング 人物モデリング ターンアラウンド キャラモデリング modeling modelling turnaround
+- 作画　人物ごとに正面・斜め前のマスターを審査し、全身8方向と素体・髪・目・鼻・口の計13枚以上を載せた設定指示書を本制作前にそろえる。映像の抜粋は観察用に分ける。
+- 撮影　設定画の独立審査後に、全身の比率、頭の断面、瞳と横顔、髪、衣装と質感の順で立体を確認する。全方向の照合を経て骨と表情を作り、リグ承認後に振り向きを試す。
+- 再検査　共通の保存版を開き直し、全方向で顔の同一性、毛束の裏、衣装の左右差、足裏と床を再確認する。初期照合は各画像90%以上、最終照合は全画像でRGBA差分0画素。目視と承認を別に記録する。
+- 技法　[model-sheet](techniques.md#model-sheet) [head-sections](techniques.md#head-sections) [eye-profile](techniques.md#eye-profile) [hair-sections](techniques.md#hair-sections) [costume-light](techniques.md#costume-light) [character-rig](techniques.md#character-rig) [turn-test](techniques.md#turn-test)
+
 ### face-library
 
 **顔と髪の編集用テンプレート**

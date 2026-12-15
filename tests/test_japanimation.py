@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +61,43 @@ def test_character_plan_hands_off_ideals_and_cg_separately() -> None:
     assert "character.json" in sheet["scenes"]["rife"]["作画"]
     assert "--character ID" in sheet["scenes"]["rife"]["撮影"]
     assert "3DCG" in sheet["scenes"]["wide"]["作画"]
+
+
+def test_character_modeling_starts_with_the_complete_sheet_and_follows_the_video():
+    from astrally.production.board import TURNAROUND, TurnaroundSheets
+
+    result = cli("--plan", "character-modeling")
+    assert result.returncode == 0, result.stderr
+    sheet = json.loads(result.stdout)
+    form = sheet["template"]
+    assert "設定指示書" in form and "カット作業票" not in form
+    assert re.findall(r"!\[.*?\]\(views/(\w+)\.png\)", form) == list(TURNAROUND)
+    assert re.findall(r"!\[.*?\]\(studies/(\w+)\.png\)", form) == [
+        key for key in TurnaroundSheets.model_fields if key not in TURNAROUND
+    ]
+    assert list(sheet["techniques"]) == [
+        "model-sheet",
+        "head-sections",
+        "eye-profile",
+        "hair-sections",
+        "costume-light",
+        "character-rig",
+        "turn-test",
+    ]
+    assert sheet["sources"]["s70"]["url"] == "https://x.com/manaimovie/status/2132791365281120381"
+    source = cli("--source", "manaimovie")
+    assert source.returncode == 0, source.stderr
+    assert json.loads(source.stdout)["techniques"] == sheet["techniques"]
+    for cue in ("設定指示書", "全身８方向", "3D modeling"):
+        assert "character-modeling" in search(FOLDER, cue)["scenes"]
+
+
+def test_character_sheet_precedes_cut_form_in_a_combined_plan():
+    result = cli("--plan", "world-first", "character-modeling", "model-sheet")
+    assert result.returncode == 0, result.stderr
+    form = json.loads(result.stdout)["template"]
+    assert form.count("キャラクター設定指示書") == 1
+    assert form.index("キャラクター設定指示書") < form.index("カット作業票")
 
 
 def test_new_cut_separates_direction_evidence_and_pending_acceptance() -> None:
@@ -193,12 +231,16 @@ def test_lens_mv_links_the_edit_and_reference_accounts():
         "s68": "https://x.com/Eris_Create_Lab/status/2130982686332498194",
     }
     assert set(evidence["scenes"]["lens-mv"]["match"].split()) == {
-        "reference-sheet", "foreground-pass", "beat-insert", "audio-swap",
+        "reference-sheet",
+        "foreground-pass",
+        "beat-insert",
+        "audio-swap",
     }
     assert "最大遮蔽" in sheet["template"]
     assert "foreground-pass" in sheet["techniques"]
     assert set(sheet["techniques"]["foreground-pass"]["出典"].split()) == {
-        "s67", "s68",
+        "s67",
+        "s68",
     }
 
 

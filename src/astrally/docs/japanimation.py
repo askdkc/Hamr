@@ -173,6 +173,23 @@ def render(result: dict[str, Catalog]) -> str:
     return "\n".join(output).strip() or "該当なし。別の検索語か一覧から選んでください。"
 
 
+def plan_template(folder: Path, ids: list[str]) -> str:
+    """Put the character worksheet before any accompanying cut sheet."""
+    character_ids = {"character-modeling", "model-sheet"}
+    forms = []
+    if character_ids.intersection(ids):
+        guide = (folder / "character-modeling.md").read_text(encoding="utf-8")
+        _, _, body = guide.partition("```markdown\n")
+        sheet, closing, _ = body.partition("\n```")
+        if not closing or not sheet.strip():
+            raise ValueError("キャラクター設定指示書のひな形がありません")
+        forms.append(sheet.strip())
+    if set(ids) - character_ids:
+        cut = (folder / "cut.md").read_text(encoding="utf-8")
+        forms.append(cut.partition("\n## ")[0].strip())
+    return "\n\n".join(forms)
+
+
 def show(args: argparse.Namespace) -> int:
     from astrally.docs.production import production_root
 
@@ -183,7 +200,7 @@ def show(args: argparse.Namespace) -> int:
             cards = from_source(folder, args.source)
         elif args.plan:
             cards = plan(folder, args.plan)
-            form = (folder / "cut.md").read_text(encoding="utf-8").partition("\n## ")[0].strip()
+            form = plan_template(folder, args.plan)
         else:
             cards = search(folder, args.search)
         if args.json:

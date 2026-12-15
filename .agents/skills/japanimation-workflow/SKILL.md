@@ -1,6 +1,6 @@
 ---
 name: japanimation-workflow
-description: Use world-first JAPANIMATION WORKFLOW for Japanese frame-by-frame anime. Simulate 物理世界, contacts and hair/cloth before shot drawings. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
+description: Use world-first JAPANIMATION WORKFLOW for Japanese frame-by-frame anime and anime character 3D modeling. Prepare a 全身8方向のキャラクター設定指示書 before production modeling. Simulate 物理世界, contacts and hair/cloth before shot drawings. Pin 理想形 for AI in-betweens and hand backgrounds to 3DCG. Use hybrid 2D/3DCG, 不可視プロキシ and 1/4速の中割り. Trace production sources, 動検, カラースクリプト and 混合打ち. Select techniques for 手描き作画・原画・動画・撮影・CG合成, preview RIFE-Metal 中割り・高FPS化 between artwork keys, apply motion blur during frame assembly and diagnose コマ間の滑らかさ, spacing, flicker, contact, acting and camera defects. Includes JAPANIMATION-WORKFLOW. Excludes unrelated animation and general video encoding.
 ---
 
 # JAPANIMATION WORKFLOW
@@ -32,6 +32,19 @@ character roles, one blind still reviewer per round and a separate playback
 review. Give reviewers the actual media. Keep working notes out of blind review.
 Test engine fixes on copies before adopting them in a cut. Save validated
 methods with reusable assets, guides, regression cases or benchmarks.
+
+## Anime character modeling basics
+
+For an anime character or 設定指示書, start with
+`astrally docs japanimation --plan character-modeling` and the
+[seven steps and video observations](references/character-modeling.md).
+Inventory the cast and prepare a separate illustrated sheet for each character
+before production modeling. Apply the [master and sheet reviews](../astrally-image-board/SKILL.md#character-art-quality-gate).
+Use one approved design assembly to project eight head-to-toe views in 45°
+steps, plus the body study and four detail images. Keep reference video
+frames separate. Check opposing pairs before reconstruction. Follow the
+recorded order for head sections, eyes and profile, hair, clothing and
+shading, rig and acting tests. Derive dimensions and timing from the brief.
 
 ## Editable head templates
 
