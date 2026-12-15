@@ -504,11 +504,16 @@ def _presentation(rgba: np.ndarray, depth: np.ndarray) -> np.ndarray:
     # Integral sums let each hole sample an expanding area of real colors.
     # A deeper gap needs a wider support area than a one-pixel pinhole.
     sky = valid & ~np.isfinite(depth)
+    # Mixed silhouette pixels carry some foreground color. Do not copy
+    # those colors into the middle of a newly revealed sky opening.
+    interior = np.lib.stride_tricks.sliding_window_view(np.pad(sky, 1, mode="edge"), (3, 3)).all(
+        axis=(-2, -1)
+    )
     samples = np.zeros((h, w, 8), dtype=np.int32)
     samples[:, :, :3] = rgba[:, :, :3] * valid[:, :, None]
     samples[:, :, 3] = valid
-    samples[:, :, 4:7] = rgba[:, :, :3] * sky[:, :, None]
-    samples[:, :, 7] = sky
+    samples[:, :, 4:7] = rgba[:, :, :3] * interior[:, :, None]
+    samples[:, :, 7] = interior
     sums = np.pad(samples, ((1, 0), (1, 0), (0, 0)))
     np.cumsum(sums, axis=0, out=sums)
     np.cumsum(sums, axis=1, out=sums)
@@ -530,9 +535,9 @@ def _presentation(rgba: np.ndarray, depth: np.ndarray) -> np.ndarray:
             color = donors[:, :3] / donors[:, 3:4]
             # Receding foreground edges reveal the background. Prefer nearby
             # sky observations to pulling the foreground across an opening.
-            outer = area(yy, xx, 2 * radius + 2)
+            outer = area(yy, xx, max(2 * radius + 2, min(15, max(h, w) // 32)))
             sky_color = outer[:, 4:7] / np.maximum(outer[:, 7:], 1)
-            sky_share = np.minimum(1, 4 * outer[:, 7:] / outer[:, 3:4])
+            sky_share = np.minimum(1, 12 * outer[:, 7:] / outer[:, 3:4])
             color += sky_share * (sky_color - color)
             filled[yy, xx, :3] = np.rint(color)
             filled[y[found], x[found], 3] = 255

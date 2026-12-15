@@ -191,6 +191,18 @@ def test_border_uses_original_area_samples_without_propagating_a_stripe():
     assert np.all(display[:, 3, :3] == 200)
 
 
+def test_sky_opening_uses_interior_sky_instead_of_repeating_the_foreground():
+    rgba = np.full((16, 256, 4), [180, 205, 240, 255], np.uint8)
+    depth = np.full((16, 256), np.inf)
+    rgba[:, 52:54, :3] = 25
+    depth[:, 52:54] = 3
+    rgba[:, 54:60] = 0
+    display = atlas._presentation(rgba, depth)
+    assert np.all(display[:, 52:54, :3] == 25)
+    assert np.array_equal(display[:, 54:60], rgba[:, 60:66])
+    assert np.isinf(depth[:, 54:60]).all()
+
+
 def test_nearer_surface_wins_and_sky_stays_transparent():
     view = atlas.View(5, np.eye(3, 4), True, 0.1, 100, np.ones((1, 2)))
     points = np.array([[1, 1, 2], [0.5, 0.5, 1], [0, 0, -1], [150, 50, 100], [0, 0, 0.01]])
