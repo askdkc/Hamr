@@ -62,6 +62,59 @@ after the world ends. Use `--frames` for a shorter prefix. Stereo cues use
 distance attenuation and camera-relative pan at 48 kHz. Only the original station recipe
 includes sound cues. All four cinema studies have a spatial mix.
 
+## Atlas background reconstruction
+
+Use a static copy of the set to check what a camera move reveals. Freeze the
+actors, particles, moving lights and reflections or isolate them in other passes.
+Choose a difficult frame in advance, such as the first view past a pillar.
+For a compiled set with at least nine frames, run
+
+```sh
+astrally world render build/set --plates --camera main --fps 24 --out build/plates
+astrally world check-take build/set build/plates
+astrally direct atlas build/plates build/review --views 4 --holdout 4
+```
+
+`--plates` works without a character proxy. Existing `--hybrid` jobs and the
+[Blender exporter](JAPANIMATION-WORKFLOW.md#1カットを試写する) also write the
+calibration. Re-export legacy plates for this check. Each projection maps a
+world point to top-down pixel coordinates and camera-axis depth in scene units.
+Divide the first two components by depth only for perspective cameras.
+The command checks the recorded PNG and NPY hashes. Use `check-take` to verify
+the procedural scene, camera, EXR and movie independently.
+
+The selector implements [Atlas, Appendix E.1, equations E1–E3](https://arxiv.org/pdf/2612.12474).
+It substitutes rendered depth for predicted depth and confidence. A surface
+sample must project inside the other camera and agree in inverse depth within
+5%. The first source maximizes average two-way overlap. Later sources improve
+coverage while sharing at least 20% in both directions with a selected view.
+Selection stops at the requested count or when no connected view remains.
+Repeat `--holdout` for additional absolute frame numbers. Reserved frames never
+participate in selection or reconstruction. On long shots the tool samples up
+to 128 evenly spaced candidates. Every frame still gets a review.
+
+Astrally uses local point projection for the preview. It runs without Atlas
+weights or network access and cannot infer unseen surfaces. Selection and review
+sample grids up to 96 and 640 pixels on the long edge respectively.
+
+- Import `world.ply` as a colored point cloud in the source coordinate system.
+  Each vertex retains its source frame. Use it to inspect surfaces alongside
+  the editable scene. Sky and clipped depths contribute no points.
+- Compare `preview/` to the rendered plates. Each camera excludes its own points.
+  A depth buffer keeps the front surface and averages colors within 0.5% of
+  its depth. Unsupported pixels stay transparent. A sole source has no
+  independent preview of itself.
+- In `difference/`, magenta marks missing samples, orange marks depth conflicts,
+  and cyan marks points where the target has no surface. Gray shows the largest
+  absolute RGB channel error on matching surfaces. Check edges, sampling,
+  glass and view-dependent highlights before changing geometry.
+- Inspect `report.json` for source IDs, directional overlap, per-frame counts,
+  hashes and coverage. Coverage divides depth matches by observed surface
+  samples. It excludes sky and is null without a comparison. Review extra
+  points separately. Add a connecting camera or repair the shared scene,
+  then recapture and compare the same reserved views. Keep the original
+  full-rate CG plates for compositing and review the complete camera move.
+
 ## Build your own objects
 
 [sections.json](../examples/procedural/sections.json) uses one hollow profile at

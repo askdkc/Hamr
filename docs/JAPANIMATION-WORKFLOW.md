@@ -367,6 +367,14 @@ CPUで比較する場合は `--cycles-device CPU` に変更し、別の出力先
 各コマにマルチパスOpenEXR（Combined、Depth、Normal、Vector）、試写用RGB PNG、深度のfloat32 NPYを保存する。
 Vectorは作画ガイド用に別途確認する。不可視モデルの動きは原点の投影差でも追える。
 
+背景の視差や遮蔽を調べるときは `astrally docs japanimation --plan pan atlas` を開く。
+動く物体や影を分けた静止背景の書き出しでは、人物のプロキシ指定を省ける。
+例えば柱の裏が見える24コマ目を検査用に残す場合は、
+`astrally direct atlas takes/world01 takes/bg-check01 --views 4 --holdout 24` を実行する。
+[点群・再投影・差分の見方](ProceduralWorld.md#atlas-background-reconstruction)に沿って、
+新しく見える壁面と窓枠の前後関係を調べる。差分の原因を共有CGで確認し、必要な修正を全カットに反映する。
+再投影は検査専用。合成には元の毎コマのCGと深度を使い、中割りには人物セルだけを渡す。
+
 人物単体を検査した後、次の内容を `hybrid.json` に保存する。パスはこのファイルを起点とする。
 `anchor` はセル左上から右と下に測った画素座標。例では原点が足元で、身長1.7単位を1700画素で描いた。
 複数人は `--proxy` を人数分指定し、同じIDを `characters` に追加する。配役が変わる所で区切る。

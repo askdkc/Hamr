@@ -82,6 +82,7 @@ def render(
     override: dict | None = None,
     resume: bool = False,
     denoise: str = "auto",
+    plates: bool = False,
 ) -> dict:
     start = time.perf_counter()
     if out.is_symlink():
@@ -105,13 +106,15 @@ def render(
     world = load(root)
     if override:
         world["cameras"]["__view"] = override
-    if hybrid:
-        if not any(p["hidden"] for p in world["prototypes"].values()):
-            raise ValueError("hybrid capture requires a hidden physics.body")
-        if subsamples != 1 or any(
-            j["time"] != i / fps or j["name"] != f"frame-{i:06d}" for i, j in enumerate(jobs)
-        ):
-            raise ValueError("hybrid depth requires one sample per frame on the edit clock")
+    if hybrid and not any(p["hidden"] for p in world["prototypes"].values()):
+        raise ValueError("hybrid capture requires a hidden physics.body")
+    # Both modes use the same plate format, checkpoint receipts and verifier.
+    hybrid = hybrid or plates
+    if hybrid and (
+        subsamples != 1
+        or any(j["time"] != i / fps or j["name"] != f"frame-{i:06d}" for i, j in enumerate(jobs))
+    ):
+        raise ValueError("hybrid depth requires one sample per frame on the edit clock")
     names = set()
     for job in jobs:
         name = job["name"]

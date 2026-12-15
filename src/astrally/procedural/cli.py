@@ -104,10 +104,16 @@ def register(ops, main):
                 p.add_argument("--times", nargs="+", type=float)
             else:
                 p.add_argument("--frames", type=int)
-                p.add_argument(
+                plates = p.add_mutually_exclusive_group()
+                plates.add_argument(
                     "--hybrid",
                     action="store_true",
                     help="Export depth and hidden body projections for direct hybrid",
+                )
+                plates.add_argument(
+                    "--plates",
+                    action="store_true",
+                    help="Export calibrated Cycles color and depth for direct atlas",
                 )
 
 
@@ -159,6 +165,7 @@ def _captures(args, world, camera):
         subsamples=args.subsamples,
         fps=args.fps,
         hybrid=getattr(args, "hybrid", False),
+        plates=getattr(args, "plates", False),
         override=override,
         resume=args.resume,
         denoise=args.denoise,

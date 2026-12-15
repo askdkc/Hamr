@@ -185,6 +185,18 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     quality.add_argument("--baseline", type=Path, help="Same shot and clock before the change")
     quality.add_argument("--fps", type=int, required=True)
     quality.add_argument("--frames", type=int, required=True)
+    atlas = ops.add_parser("atlas", help="Reconstruct static backgrounds from Cycles views")
+    atlas.set_defaults(func=main)
+    atlas.add_argument("layout", type=Path, help="Calibrated plate folder containing layout.json")
+    atlas.add_argument("out", type=Path, help="New point cloud and view review directory")
+    atlas.add_argument("--views", type=int, default=4, help="Maximum source views (1–128)")
+    atlas.add_argument(
+        "--holdout",
+        type=int,
+        action="append",
+        default=[],
+        help="Reserve an absolute frame for validation only (repeatable)",
+    )
     hybrid = ops.add_parser("hybrid", help="Composite registered RGBA takes with Cycles plates")
     hybrid.set_defaults(func=main)
     hybrid.add_argument("recipe", type=Path, help="Japanimation hybrid.json")
@@ -330,6 +342,10 @@ def main(args: argparse.Namespace) -> int:
             from . import hair_quality
 
             result = hair_quality.command(args)
+        elif op == "atlas":
+            from . import atlas
+
+            result = atlas.command(args)
         elif op == "hybrid":
             from . import hybrid
 

@@ -52,6 +52,31 @@ def save_depth(master, path, layer):
         image.close()
 
 
+def calibration(scene, camera, w, h):
+    """World to top-down pixel coordinates and Cycles axial Z, in scene units."""
+    corners = np.asarray(camera.data.view_frame(scene=scene))
+    perspective = camera.data.type == "PERSP"
+    bounds = corners[:, :2]
+    if perspective:
+        bounds = bounds / -corners[:, 2:]
+    left, bottom = bounds.min(axis=0)
+    right, top = bounds.max(axis=0)
+    sx, sy = w / (right - left), h / (top - bottom)
+    mapping = np.diag([sx, -sy, -1.0, 1.0])
+    offset = np.array([-left * sx, top * sy])
+    if perspective:
+        mapping[:2, 2] = -offset
+    else:
+        mapping[:2, 3] = offset
+    view = np.asarray(camera.matrix_world.normalized().inverted())
+    return dict(
+        perspective=perspective,
+        projection=(mapping @ view)[:3].tolist(),
+        clip_start=camera.data.clip_start,
+        clip_end=camera.data.clip_end,
+    )
+
+
 def project(scene, camera, obj, w, h):
     point = obj.matrix_world.translation
     uv = world_to_camera_view(scene, camera, point)
@@ -143,6 +168,7 @@ def export(scene, proxies, folder, *, evaluate=None, completed=(), on_plate=None
             {
                 "frame": frame,
                 "camera": camera.name,
+                "calibration": calibration(scene, camera, w, h),
                 **ink_light(scene, camera),
                 "beauty": digest(plate),
                 "depth": digest(depth),

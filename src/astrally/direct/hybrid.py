@@ -51,7 +51,17 @@ class Projection(Record):
     pixels_per_unit: Positive
 
 
+class Calibration(Record):
+    perspective: bool
+    projection: list[Annotated[list[FiniteFloat], Field(min_length=4, max_length=4)]] = Field(
+        min_length=3, max_length=3
+    )
+    clip_start: Positive
+    clip_end: Positive
+
+
 class Plate(Record):
+    calibration: Calibration | None = None
     lighting: InkLight | None = None
     frame: int
     beauty: Sha
@@ -435,7 +445,9 @@ def command(args: argparse.Namespace) -> Data:
                         sources[key]["temporal"] = inputs[buffer] = row["temporal"]["sha256"]
                         passes["temporal"] = buffer
                 draws.append((path, layer, proxy, passes, plate.lighting))
-            signature = fingerprint(["hybrid/2", layout.size, plate.model_dump(), sources])
+            # Calibration is for view reconstruction. Preserve legacy composite cache keys.
+            registration = plate.model_dump(exclude={"calibration"})
+            signature = fingerprint(["hybrid/2", layout.size, registration, sources])
             reused = _reuse(args.reuse, previous.get(number, {}), target, signature)
             if not reused:
                 _render(folder, name, target, (layout.size[0], layout.size[1]), draws)

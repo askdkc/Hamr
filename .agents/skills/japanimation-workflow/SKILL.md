@@ -101,6 +101,9 @@ cards as CG handoff instructions. For `astrally docs japanimation --plan cel-cg`
 each character to a camera-invisible Cycles mesh. Export the uncomposited world,
 depth and per-frame projections using the [hybrid steps](../../../docs/JAPANIMATION-WORKFLOW.md).
 Keep shadows, reflections and contacts in the CG pass. For a background-only cut go straight to CG.
+For a moving camera on a static set, plan `pan atlas` and use the
+[held-out background check](../../../docs/ProceduralWorld.md#atlas-background-reconstruction).
+Inspect newly visible geometry in CG. Keep review projections out of interpolation and compositing.
 
 Use the OpenAI SVG & 3D Design skill (`svg-3d-design:svg-3d-design`) for title art,
 emblems, prop designs and 3D asset handoff. Follow the CG production skill's

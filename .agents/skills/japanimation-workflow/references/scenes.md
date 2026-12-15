@@ -405,7 +405,7 @@
 - 作画　人物の通り道、視線先、足元の基準点を3DCG工程に渡す。背景だけのカットはCGで制作する。
 - 撮影　遠景の明暗を整理し、人物が通る場所の輪郭と空を分ける。
 - 再検査　縮小で次の場所が読めない時は目印の配置と背景の筆密度を再調整。
-- 技法　[design](techniques.md#design) [layout](techniques.md#layout) [air](techniques.md#air)
+- 技法　[design](techniques.md#design) [layout](techniques.md#layout) [air](techniques.md#air) [atlas](techniques.md#atlas)
 
 ### pan
 
@@ -415,7 +415,7 @@
 - 作画　開始・最速・停止で人物の位置を置き、柱による遮蔽と新たに見える範囲を3DCG側と確認する。
 - 撮影　首振りと平行移動を区別し、手前の柱と遠景を共通カメラから送る。
 - 再検査　前中後の三点で速度と端を追う。着地の跳ねは最後の間隔と隣のカットを直す。
-- 技法　[multi](techniques.md#multi) [book](techniques.md#book) [cut](techniques.md#cut)
+- 技法　[multi](techniques.md#multi) [book](techniques.md#book) [cut](techniques.md#cut) [atlas](techniques.md#atlas)
 
 ### zoom
 

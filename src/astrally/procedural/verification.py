@@ -45,6 +45,14 @@ def _hybrid(take, request, world, frames):
             raise ValueError(f"plate registration changed at frame {i}")
         camera = frames[i]
         matrix = np.array(camera["world_to_clip"])
+        if frame.calibration:
+            expected_projection = np.stack(
+                [(matrix[0] + matrix[3]) * w / 2, (matrix[3] - matrix[1]) * h / 2, matrix[3]]
+            )
+            if not frame.calibration.perspective or not np.allclose(
+                frame.calibration.projection, expected_projection, rtol=1e-5, atol=0.002
+            ):
+                raise ValueError(f"changed plate calibration at frame {i}")
         for name, body in proxies.items():
             xyz = node_at(body, camera["time"])
             x, y, _, z = matrix @ np.array([*xyz, 1])
@@ -63,7 +71,7 @@ def _hybrid(take, request, world, frames):
             max_error = max(max_error, float(np.linalg.norm(np.subtract(expected[:2], actual[:2]))))
         for ext, pin in (("png", frame.beauty), ("npy", frame.depth), ("exr", frame.exr)):
             _verify_file(take / f"frame-{i:06d}.{ext}", pin)
-    return len(layout.frames), max_error
+    return len(layout.frames), max_error if proxies else None
 
 
 def _check_pose(world, frame, request):
