@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import math
 import os
+from bisect import bisect_right
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -17,18 +18,50 @@ from pydantic import Field, FiniteFloat
 from astrally.movie.project import Name, Record, Text, fingerprint, read_json, sha256
 
 from .backends import Data, save
-from .pose import Frame, Positive, Track, sample
+from .pose import Frame, Positive, Track, sample, validate_curve
 from .smooth import read_edit
+from .timeline import MOTION_HZ, Timeline
 from .world_surface import Surface, solve
 
 Vector = Annotated[list[Track], Field(min_length=3, max_length=3)]
 Size = Annotated[int, Field(gt=0, le=16384)]
 
 
+class Rotation(Record):
+    frame: Frame
+    xyzw: list[FiniteFloat] = Field(min_length=4, max_length=4)
+
+
+def _rotation(keys: list[Rotation], t: float) -> np.ndarray:
+    i = bisect_right(keys, t, key=lambda k: k.frame)
+    left, right = keys[max(0, i - 1)], keys[min(i, len(keys) - 1)]
+    a, b = np.array(left.xyzw), np.array(right.xyzw)
+    a /= np.linalg.norm(a)
+    b /= np.linalg.norm(b)
+    u = (t - left.frame) / (right.frame - left.frame) if left != right else 0.0
+    dot = float(a @ b)
+    if dot < 0:
+        b, dot = -b, -dot
+    if dot > 0.9995:
+        q = (1 - u) * a + u * b
+    else:
+        theta = math.acos(dot)
+        q = math.sin((1 - u) * theta) * a + math.sin(u * theta) * b
+    x, y, z, w = q / np.linalg.norm(q)
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+        ]
+    )
+
+
 class Node(Record):
     position: Vector
     parent: Name | None = None
     yaw: Track = 0.0
+    rotation: list[Rotation] = Field(default_factory=list)
 
 
 class Camera(Record):
@@ -55,10 +88,16 @@ class Accent(Record):
     reason: Text
 
 
+class Attachment(Record):
+    guide_id: int | None = Field(None, ge=0)
+    index: int = Field(ge=0)
+
+
 class Actor(Record):
     anchor: Name
     joints: list[Name] = Field(min_length=1)
     surface: Surface | None = None
+    attachments: dict[Name, Attachment] = Field(default_factory=dict)
     # Absolute original drawing frames -> exposure length until the next key.
     cadence: dict[str, Annotated[int, Field(ge=1, le=3)]] = Field(default_factory=dict)
     accents: list[Accent] = Field(default_factory=list)
@@ -93,8 +132,19 @@ def _validate(scene: World) -> None:
             seen.add(parent)
             parent = scene.nodes[parent].parent
         tracks.extend([*node.position, node.yaw])
+        if node.rotation:
+            frames = [k.frame for k in node.rotation]
+            if (
+                node.yaw != 0
+                or frames != sorted(set(frames))
+                or frames[0] < scene.start
+                or frames[-1] >= scene.end
+                or any(not 1e-9 < math.hypot(*k.xyzw) < 1e9 for k in node.rotation)
+            ):
+                raise ValueError(f"Invalid quaternion keys or competing yaw on {name}")
     for track in tracks:
         if isinstance(track, list):
+            validate_curve(track)
             keys = [k.frame for k in track]
             if keys != sorted(set(keys)) or keys[0] < scene.start or keys[-1] >= scene.end:
                 raise ValueError("World keys must increase strictly inside the shot")
@@ -118,6 +168,8 @@ def _validate(scene: World) -> None:
             raise ValueError(f"Check skeleton and anchor for {name}")
         if actor.surface and {actor.surface.head, actor.surface.body} - joints:
             raise ValueError(f"Check hair and cloth attachments for {name}")
+        if actor.attachments and (not actor.surface or joints.intersection(actor.attachments)):
+            raise ValueError(f"Check distinct attachment names and surface for {name}")
         for accent in actor.accents:
             if (
                 accent.joint not in joints
@@ -168,12 +220,14 @@ def transforms(scene: World, t: float) -> dict[str, np.ndarray]:
             c, s = math.cos(yaw), math.sin(yaw)
             m = np.eye(4)
             m[:3, :3] = [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+            if node.rotation:
+                m[:3, :3] = _rotation(node.rotation, t)
             m[:3, 3] = _point(node.position, t, scene.fps)
             poses[key] = poses[node.parent] @ m if node.parent else m
     return poses
 
 
-def _view(scene: World, frame: int) -> tuple[Data, np.ndarray]:
+def _view(scene: World, frame: float) -> tuple[Data, np.ndarray]:
     camera = scene.camera
     eye = _point(camera.position, frame, scene.fps)
     target = _point(camera.target, frame, scene.fps)
@@ -311,12 +365,28 @@ def _compose(
             meta["screen_sha256"] = sha256(path)
             surfaces[key] = screen, meta
             info["surface"] = meta
+            indices = {}
+            count = len(meta["guide_ids"]) * meta["stations"]
+            for name, link in actor.attachments.items():
+                if link.guide_id is None:
+                    index = count + link.index
+                    if index >= data.shape[1]:
+                        raise ValueError(f"Invalid cloth vertex: {name}")
+                else:
+                    if link.index >= meta["stations"] or link.guide_id not in meta["guide_ids"]:
+                        raise ValueError(f"Invalid guide station: {name}")
+                    index = meta["guide_ids"].index(link.guide_id) * meta["stations"] + link.index
+                indices[name] = index
+            info["attachment_indices"] = indices
         actors[key] = info
         for i, row in enumerate(rows):
             f = row["frame"]
             points = np.array([row["nodes"][j] for j in actor.joints])[:, :, 3]
             projected = project(points, matrices[i], f)
             joints = dict(zip(actor.joints, projected.tolist(), strict=True))
+            if actor.attachments:
+                for name, index in info["attachment_indices"].items():
+                    joints[name] = screen[i, index].tolist()
             drawing = {j: xyz[:2] for j, xyz in joints.items()}
             for accent in actor.accents:
                 if accent.start <= f < accent.end:
@@ -333,10 +403,60 @@ def _compose(
     if args.guides:
         folder = work / "guides"
         folder.mkdir()
-        for row in rows:
+        stride = MOTION_HZ // args.output_fps if args.output_fps else 1
+        for row in rows[::stride]:
             _draw(folder, scene, row, surfaces)
-            row["guide_sha256"] = sha256(folder / f"frame-{row['frame']:06d}.png")
+            src = folder / f"frame-{row['frame']:06d}.png"
+            dest = folder / f"frame-{row['frame'] // stride:06d}.png"
+            if src != dest:
+                src.rename(dest)
+            row["guide_sha256"] = sha256(dest)
     return actors
+
+
+def compile_scene(scene: World, clock: Timeline) -> None:
+    camera = scene.camera
+    clock.tracks([*camera.position, *camera.target, camera.lens_mm])
+    for node in scene.nodes.values():
+        clock.tracks([*node.position, node.yaw, node.rotation])
+    scene.events = {str(clock.tick(int(n))): event for n, event in scene.events.items()}
+    spans = list(scene.contacts)
+    for actor in scene.characters.values():
+        if actor.cadence:
+            raise ValueError(
+                "Native motion needs continuous acting. Use the drawing clock for cadence"
+            )
+        spans.extend(actor.accents)
+        if actor.surface:
+            actor.surface.substeps = 2
+    for span in spans:
+        span.start, span.end = clock.tick(span.start), clock.tick(span.end)
+    scene.start, scene.end, scene.fps = clock.tick(scene.start), clock.tick(scene.end), MOTION_HZ
+
+
+def _deliver(rows, actors, work, timeline):
+    result = []
+    for i in range(0, len(rows), timeline.stride):
+        row = rows[i]
+        tick = row["frame"]
+        row["tick_120"] = tick
+        row["frame"] = timeline.display(tick)
+        events = [r["event"] for r in rows[max(0, i - timeline.stride + 1) : i + 1] if r["event"]]
+        if events:
+            row["event"] = " / ".join(events)
+        for ref in row["characters"].values():
+            ref["exposure"] = row["frame"]
+        result.append(row)
+    for name, actor in actors.items():
+        if surface := actor.get("surface"):
+            # Keep the complete state for the next delivery rate, and publish
+            # delivery-indexed screen points for drawing and registration.
+            screen = work / f"{name}-screen.npy"
+            data = np.load(screen, allow_pickle=False)[:: timeline.stride]
+            np.save(screen, data, allow_pickle=False)
+            surface["screen_sha256"] = sha256(screen)
+            surface["state_fps"] = MOTION_HZ
+    return result
 
 
 def command(args: argparse.Namespace) -> Data:
@@ -354,20 +474,32 @@ def command(args: argparse.Namespace) -> Data:
         or any(set(cast) != scene.characters.keys() for cast in edit.get("castByShot", {}).values())
     ):
         raise ValueError("World needs a single shot with matching cast and fps")
+    recipe = scene.model_dump(by_alias=True)
+    timeline = None
+    if args.output_fps:
+        timeline = Timeline(scene.fps, args.output_fps, scene.start, scene.end)
+        compile_scene(scene, timeline)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp)
         rows = _stage(scene)
         actors = _compose(scene, rows, work, args, inputs)
+        if timeline:
+            rows = _deliver(rows, actors, work, timeline)
         if any(p.is_symlink() or sha256(p) != digest for p, digest in inputs.items()):
             raise ValueError("World inputs changed during simulation or linked input")
         if edit and read_edit(*clock, include_cast=True) != edit:
             raise ValueError("Edit changed during simulation")
         summary = dict(
             version="astrally.world/1",
-            fps=scene.fps,
-            start=scene.start,
-            endExclusive=scene.end,
+            fps=timeline.output if timeline else scene.fps,
+            start=timeline.frames.start if timeline else scene.start,
+            endExclusive=timeline.frames.stop if timeline else scene.end,
+            **(
+                {"clock": timeline.info(), "native_frames": len(rows), "interpolated_frames": 0}
+                if timeline
+                else {}
+            ),
             size=scene.size,
             review="pending",
             reused=[k for k, v in actors.items() if v.get("surface", {}).get("reused")],
@@ -380,7 +512,8 @@ def command(args: argparse.Namespace) -> Data:
                 frames=rows,
                 characters=actors,
                 edit=edit,
-                recipe=scene.model_dump(by_alias=True),
+                recipe=recipe,
+                recipe_fingerprint=fingerprint(recipe),
                 recipe_sha256=inputs[args.recipe],
                 frames_sha256=fingerprint(rows),
                 characters_sha256=fingerprint(actors),

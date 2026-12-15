@@ -23,6 +23,8 @@ from .hair import Dynamics
 from .pose import Cel, Clump, Rig, Segment, breakdowns, poses, unit, validate
 from .rife import _png
 from .smooth import read_edit
+from .temporal import Binding, Passes
+from .timeline import Timeline
 
 
 def _paint(canvas: Image.Image, image: Image.Image, cel: Cel, bone: Segment) -> None:
@@ -63,7 +65,13 @@ def _write(canvas: Image.Image, target: Path) -> str:
 
 
 def _render(
-    root: Path, rig: Rig, folder: Path, pool: ThreadPoolExecutor
+    root: Path,
+    rig: Rig,
+    folder: Path,
+    pool: ThreadPoolExecutor,
+    timeline=None,
+    binding=None,
+    passes=None,
 ) -> tuple[list[Data], Data]:
     @lru_cache(maxsize=12)
     def artwork(path: Path, digest: str) -> Image.Image:
@@ -80,11 +88,12 @@ def _render(
 
     rows: list[Data] = []
     positions: list[list[complex]] = []
-    anchors = {0, rig.end - rig.start - 1}
+    output = timeline.frames if timeline else range(rig.start, rig.end)
+    anchors = {0, len(output) - 1}
     peak_step = peak_length_error = peak_contact_error = 0.0
-    peak_frame = rig.start
+    peak_frame = output.start
     same: list[int] = []
-    dynamics = Dynamics(rig) if rig.hair else None
+    dynamics = Dynamics(rig, binding) if rig.hair else None
     if dynamics:
         for name, guide in dynamics.guides.items():
             lock = guide.lock
@@ -95,7 +104,7 @@ def _render(
                 raise ValueError(
                     f"{name}: guide does not cover the full artwork, check half_widths"
                 )
-    sequence = dynamics.frames() if dynamics else ((f, p, e, {}) for f, p, e in poses(rig))
+    sequence = dynamics.frames() if dynamics else ((f, p, e, {}) for f, p, e in poses(rig, binding))
     # Bound outstanding full-size images. Collect digests strictly in edit order.
     pending: deque[tuple[Data, Future[str]]] = deque()
     limit = max(1, min(4, (128 << 20) // (4 * rig.size[0] * rig.size[1])))
@@ -107,7 +116,12 @@ def _render(
             same.append(row["frame"])
         rows.append(row)
 
-    for frame, pose, errors, hair in sequence:
+    for tick, pose, errors, hair in sequence:
+        if timeline and tick % timeline.stride:
+            continue
+        frame = timeline.display(tick) if timeline else tick
+        if passes:
+            passes.begin()
         canvas = Image.new("RGBA", (rig.size[0], rig.size[1]))
         layers: list[tuple[str, Cel | Clump]] = []
         joints: Data = {}
@@ -121,11 +135,12 @@ def _render(
                 base=_xy(segment.base), tip=_xy(segment.tip), degrees=math.degrees(segment.angle)
             )
             if bone.cels:
-                index = bisect_right(bone.cels, frame, key=lambda cel: cel.frame) - 1
+                index = bisect_right(bone.cels, tick, key=lambda cel: cel.frame) - 1
                 key = bone.cels[index]
                 layers.append((bone.name, key))
-                if frame == key.frame and frame > rig.start:
-                    anchors.update((frame - rig.start - 1, frame - rig.start))
+                shown = timeline.display(key.frame) if timeline else key.frame
+                if frame == shown and frame > output.start:
+                    anchors.update((frame - output.start - 1, frame - output.start))
         if dynamics:
             for name, guide in dynamics.guides.items():
                 points.extend(guide.pos)
@@ -133,17 +148,29 @@ def _render(
         layers.sort(key=lambda layer: layer[1].z)
         for name, cel in layers:
             image = artwork(root / cel.path, cel.sha256)
+            surface = Image.new("RGBA", canvas.size) if passes else canvas
             if isinstance(cel, Clump):
                 assert dynamics
                 guide = dynamics.guides[name]
-                paint_strip(canvas, image, guide.columns, cel.path)
+                paint_strip(surface, image, guide.columns, cel.path)
             elif cel.skin:
                 try:
-                    paint_skin(canvas, image, cel, pose[name], pose[cel.skin.child])
+                    paint_skin(surface, image, cel, pose[name], pose[cel.skin.child])
                 except ValueError as exc:
                     raise ValueError(f"{name} at frame {frame}: {exc}") from exc
             else:
-                _paint(canvas, image, cel, pose[name])
+                _paint(surface, image, cel, pose[name])
+            if passes:
+                bone = cel.bone if isinstance(cel, Clump) else name
+                passes.add(
+                    name,
+                    surface,
+                    pose[bone],
+                    binding.depths[bone],
+                    cel.sha256,
+                    isinstance(cel, Cel) and not cel.skin,
+                )
+                canvas.alpha_composite(surface)
         bounds = canvas.getbbox()
         if not bounds or canvas.getchannel("A").getextrema()[0] == 255:
             raise ValueError(f"Missing or fully opaque character at frame {frame}")
@@ -161,10 +188,18 @@ def _render(
             contact_error_px=errors,
             bounds=bounds,
             layers=[
-                dict(bone=name, cel=cel.frame) if isinstance(cel, Cel) else dict(clump=name)
+                dict(
+                    bone=name, cel=cel.frame // (120 // timeline.source) if timeline else cel.frame
+                )
+                if isinstance(cel, Cel)
+                else dict(clump=name)
                 for name, cel in layers
             ],
         )
+        if timeline:
+            row["tick_120"] = tick
+        if passes:
+            row["temporal"] = passes.save(canvas, frame, tick)
         if dynamics:
             row["hair"] = hair
         pending.append((row, pool.submit(_write, canvas, target)))
@@ -179,9 +214,11 @@ def _render(
         max_step_px=peak_step,
         max_step_frame=peak_frame,
         repeated_frames=same,
-        updates_per_second=rig.fps * (len(rows) - len(same)) / len(rows),
+        updates_per_second=(timeline.output if timeline else rig.fps)
+        * (len(rows) - len(same))
+        / len(rows),
         breakdown_px=rig.breakdown_px,
-        review_frames=[rig.start + i for i in selected],
+        review_frames=[output.start + i for i in selected],
         **({"hair": dynamics.quality()} if dynamics else {}),
     )
 
@@ -203,21 +240,36 @@ def command(args: argparse.Namespace) -> Data:
         )
     ):
         raise ValueError("Expected one shot with matching character and fps")
+    timeline = None
+    binding = None
+    if args.world or args.output_fps:
+        timeline = Timeline(rig.fps, args.output_fps or 60, rig.start, rig.end)
+        if args.world:
+            binding = Binding(args.world, rig, timeline, edit)
+        timeline.compile_rig(rig)
+    if args.temporal and (not binding or args.guides_only):
+        raise ValueError("Temporal passes require --world and rendered cels")
+    output = timeline.frames if timeline else range(rig.start, rig.end)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp)
         frames = work / "frames"
         shutil.copyfile(args.recipe, work / "motion.json")
+        passes = Passes(work / "temporal", rig) if args.temporal else None
         if args.guides_only:
             if not rig.hair:
                 raise ValueError("--guides-only requires hair guides")
-            dynamics = Dynamics(rig)
-            rows = [dict(frame=f, hair=h) for f, _, _, h in dynamics.frames()]
+            dynamics = Dynamics(rig, binding)
+            rows = [
+                dict(frame=timeline.display(f) if timeline else f, hair=h)
+                for f, _, _, h in dynamics.frames()
+                if not timeline or f % timeline.stride == 0
+            ]
             qc = dict(hair=dynamics.quality())
         else:
             frames.mkdir()
             with ThreadPoolExecutor(max_workers=3) as pool:
-                rows, qc = _render(args.recipe.parent, rig, frames, pool)
+                rows, qc = _render(args.recipe.parent, rig, frames, pool, timeline, binding, passes)
         if digest != sha256(args.recipe) or digest != sha256(work / "motion.json"):
             raise ValueError("Motion guide changed during rendering")
         sources = [c for bone in rig.bones for c in bone.cels]
@@ -227,12 +279,25 @@ def command(args: argparse.Namespace) -> Data:
                 raise ValueError(f"Artwork changed during rendering: {path}")
         if edit and read_edit(*clock, include_cast=True) != edit:
             raise ValueError("Edit changed during rendering")
+        if binding and sha256(binding.path) != binding.pin:
+            raise ValueError("World changed during rendering")
         summary = dict(
             character=rig.character,
             guide_sha256=digest,
-            fps=rig.fps,
-            start=rig.start,
-            endExclusive=rig.end,
+            fps=timeline.output if timeline else rig.fps,
+            start=output.start,
+            endExclusive=output.stop,
+            **(
+                {
+                    "clock": timeline.info(),
+                    "native_frames": 0 if args.guides_only else len(rows),
+                    "interpolated_frames": 0,
+                }
+                if timeline
+                else {}
+            ),
+            **({"world_sha256": binding.pin} if binding else {}),
+            **({"part_ids": passes.ids} if passes else {}),
             size=rig.size,
             cuts=[],
             review="pending",

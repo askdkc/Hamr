@@ -1,9 +1,10 @@
-"""Cache only bundled, self-contained Metal hosts. Shaders load on every invocation."""
+"""Cache only bundled, self-contained native builds. Shaders load on every invocation."""
 
 from __future__ import annotations
 
 import os
 import platform
+import shutil
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -31,8 +32,10 @@ def _private_cache() -> Path | None:
 
 
 @contextmanager
-def compiled_host(name: Literal["character", "host"], log: Path | None = None) -> Iterator[Path]:
-    if name not in ("character", "host"):
+def compiled_host(
+    name: Literal["character", "host", "contact"], log: Path | None = None
+) -> Iterator[Path]:
+    if name not in ("character", "host", "contact"):
         raise ValueError("unknown packaged host")
     source = Path(__file__).with_name(name + ".mm")
     flags = ["/usr/bin/clang++", "-std=c++20", "-O2", "-fobjc-arc"]
@@ -40,6 +43,12 @@ def compiled_host(name: Literal["character", "host"], log: Path | None = None) -
         flags.extend(["-framework", framework])
     if name == "host":
         flags.extend(["-framework", "MetalPerformanceShaders"])
+    if name == "contact":
+        source = source.with_suffix(".cpp")
+        compiler = shutil.which("c++")
+        if compiler is None:
+            raise RuntimeError("Native world solver requires a C++17 compiler")
+        flags = [compiler, "-std=c++17", "-O3", "-ffp-contract=off", "-shared", "-fPIC"]
     key = fingerprint(
         [
             name,
@@ -82,7 +91,7 @@ def compiled_host(name: Literal["character", "host"], log: Path | None = None) -
             with log.open("x") as stream:
                 stream.write(result.stdout + result.stderr)
         if result.returncode:
-            raise RuntimeError(result.stderr[-2000:] or "Metal host build failed")
+            raise RuntimeError(result.stderr[-2000:] or "Native build failed")
         if entry and not entry.exists():
             (stage / "sha256").write_text(sha256(binary))
             try:

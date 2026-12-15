@@ -49,12 +49,15 @@ editable artwork checks. Plan with `astrally docs japanimation --plan svg-3d-des
 Keep vector and 3D sources editable. Composite their renders separately from the
 character in-betweens.
 
-Aim for **1/4 speed** relative to the original acting plan. At the same fps, allow about
-four times as long for each move (12 frame intervals become 48). Apply this once.
-Draw through the extra time along the intended arcs, easing into and out of the move.
-Keep contacts and deliberate accents clear. Do not use held frames to fill a moving interval.
-For locked edits, audio cues or source matches, keep the fixed times and simplify optional
-gestures. Check the clean acting at normal playback speed before adding blur.
+For native performance, keep original acting, music, dialogue and subtitle timing.
+Use 1/4 speed only for a directed slow-motion beat. Prefer 60 fps, or 120 fps for
+a high-rate take. Use the [native workflow](../../../docs/JAPANIMATION-WORKFLOW.md#native-performance)
+to extract editable parts with `direct parts`, approve hidden surfaces separately,
+then bind to `direct world --native` and `direct motion --native --world STAGE --temporal`.
+Compare the same duration at 24 fps, RIFE 60, native 60 and native 120. Check
+`direct temporal-quality TAKE` and the decoded cut. Keep RIFE for comparisons
+or explicitly localized gaps. Preserve silhouettes, eyes, expressions and fingers.
+Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
 
 1. With the cast, design artwork and world pass checked, pin the intended shot drawings
    and edit frames. Carry the approved composition into the edit.

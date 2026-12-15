@@ -333,6 +333,7 @@ def simulate(
     backstop=None,
     attachments=None,
     guides_only=False,
+    step_factory=None,
 ):
     """Optional moving pins are sampled in world space at each solver tick.
 
@@ -341,7 +342,10 @@ def simulate(
     """
     check(mode in MODES, "unknown contact transfer mode")
     check(
-        2 <= frames <= 60 and 12 <= fps <= 120 and 1 <= substeps <= 8 and 2 <= iterations <= 16,
+        2 <= frames <= (3600 if guides_only and attachments else 60)
+        and 12 <= fps <= 120
+        and 1 <= substeps <= 8
+        and 2 <= iterations <= 16,
         "motion budget out of range",
     )
     check(0.004 <= cell <= 0.18 and 0 < hair_inverse_mass <= 50, "invalid contact scales")
@@ -404,11 +408,22 @@ def simulate(
                 if best is not None:
                     yield idx, a, best
 
-    for idx, a, _ in contacts(h, c):
-        check(np.any(wh[idx] * a), "cloth starts on a pinned hair attachment")
     h_group, c_group = distances(rest, None), distances(panel.vertices, panel, True)
     dt = 1 / (fps * substeps)
+    native = None
+    if step_factory:
+        check(
+            mode == "two-way" and not projector and not backstop and cell == 0.035,
+            "Native step requires standard two-way contact",
+        )
+        native = step_factory(
+            h, c, wh, wc, p, anchors, panel.triangles, (h_group, c_group), dt, iterations
+        )
 
+        native(h, c, losses, 0)
+    else:
+        for idx, a, _ in contacts(h, c):
+            check(np.any(wh[idx] * a), "cloth starts on a pinned hair attachment")
     yield (
         rest.copy() if guides_only else packet,
         c.copy(),
@@ -442,7 +457,9 @@ def simulate(
                 )
                 h[wh == 0] = hair_pins
                 c[panel.pinned] = cloth_pins
-            for _iteration in range(iterations):
+            if native:
+                native(ph, pc, losses)
+            for _iteration in range(0 if native else iterations):
                 pbd(h, wh, h_group, dt)
                 pbd(c, wc, c_group, dt)
                 if mode == "off":

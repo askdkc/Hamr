@@ -78,6 +78,12 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     tween.add_argument("--tier", choices=("hq", "balanced", "fast"), default="hq")
     tween.add_argument("--model", type=Path, help="Override the installed .rmw model")
     tween.add_argument("--rife-metal", type=Path, help="Override the rife-metal executable")
+    parts = ops.add_parser(
+        "parts", help="Separate a pinned drawing into editable parts and rig bindings"
+    )
+    parts.set_defaults(func=main)
+    parts.add_argument("recipe", type=Path)
+    parts.add_argument("out", type=Path)
     world = ops.add_parser("world", help="Simulate a JAPANIMATION shot before drawing")
     world.set_defaults(func=main)
     world.add_argument("recipe", type=Path, help="World, staging and camera tracks in world.json")
@@ -86,16 +92,39 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     world.add_argument("--project", type=Path, default=Path.cwd())
     world.add_argument("--reuse", type=Path, help="Reuse matching hair and cloth from a world take")
     world.add_argument("--guides", action="store_true", help="Write transparent drawing guides")
-    world.add_argument("--device", choices=("cpu", "metal"), default="cpu", help="Contact solver")
+    world.add_argument(
+        "--device", choices=("cpu", "native", "metal"), default="cpu", help="Contact solver"
+    )
     motion = ops.add_parser("motion", help="Sample a layered Japanimation rig at delivery fps")
     motion.set_defaults(func=main)
     motion.add_argument("recipe", type=Path, help="Character motion.json")
     motion.add_argument("out", type=Path, help="New RGBA review take directory")
+    for command in (world, motion):
+        command.add_argument(
+            "--native",
+            dest="output_fps",
+            nargs="?",
+            type=int,
+            const=60,
+            choices=(24, 30, 60, 120),
+            help="Sample on a 120 Hz clock (default 60 fps)",
+        )
+    motion.add_argument(
+        "--world", type=Path, help="Bind independent roots to projected world joints"
+    )
+    motion.add_argument(
+        "--temporal", action="store_true", help="Write part IDs, motion, depth and ink masks"
+    )
     motion.add_argument("--edit", type=Path, help="Pinned single-shot Japanimation cut.json")
     motion.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
     motion.add_argument(
         "--guides-only", action="store_true", help="Preflight hair geometry without painting frames"
     )
+    temporal = ops.add_parser(
+        "temporal-quality", help="Check part motion, ink and visible reprojection residuals"
+    )
+    temporal.set_defaults(func=main)
+    temporal.add_argument("take", type=Path)
     quality = ops.add_parser(
         "hair-quality", help="Measure motion-compensated hair detail across one shot"
     )
@@ -218,6 +247,10 @@ def main(args: argparse.Namespace) -> int:
             from . import rife
 
             result = rife.command(args)
+        elif op == "parts":
+            from . import parts
+
+            result = parts.command(args)
         elif op == "world":
             from . import world
 
@@ -226,6 +259,10 @@ def main(args: argparse.Namespace) -> int:
             from . import motion
 
             result = motion.command(args)
+        elif op == "temporal-quality":
+            from .temporal_quality import measure
+
+            result = measure(args.take)
         elif op == "hair-quality":
             from . import hair_quality
 

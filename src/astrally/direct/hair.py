@@ -166,7 +166,8 @@ class Guide:
 
 
 class Dynamics:
-    def __init__(self, rig: Rig):
+    def __init__(self, rig: Rig, project=None):
+        self.project = project
         self.rig = rig
         self.steps = math.ceil(240 / rig.fps)
         self.guides: dict[str, Guide] = {}
@@ -178,7 +179,7 @@ class Dynamics:
 
     def frames(self) -> Iterator[tuple[int, dict[str, Segment], dict[str, float], Data]]:
         rig = self.rig
-        for tick, pose, errors in ticks(rig, self.steps):
+        for tick, pose, errors in ticks(rig, self.steps, self.project):
             t = rig.start + tick / self.steps
             data: Data = {}
             # Settle parent and child together at the first pose, without advancing the edit.

@@ -22,6 +22,8 @@ class Key(Record):
     frame: Frame
     value: FiniteFloat
     velocity: FiniteFloat | None = None  # units per second
+    acceleration: FiniteFloat | None = None  # units per second squared
+    curve: Literal["hermite", "c2"] = "hermite"
 
 
 Track = FiniteFloat | Annotated[list[Key], Field(min_length=1)]
@@ -54,6 +56,7 @@ class Cel(Approved):
 class Bone(Record):
     name: Name
     parent: Name | None = None
+    world_joint: Name | None = None
     offset: Point = Field(default_factory=lambda: [0.0, 0.0])
     length: Positive
     angle: Track = 0.0
@@ -114,6 +117,8 @@ def validate(rig: Rig) -> None:
     for bone in rig.bones:
         if bone.name in bones or (bone.parent and bone.parent not in bones):
             raise ValueError(f"Expected unique bones in parent-first order: {bone.name}")
+        if bone.world_joint and bone.parent:
+            raise ValueError("Only independent bone roots accept world joints")
         bones[bone.name] = bone
         if bone.cels:
             _validate_keys(rig, bone.cels)
@@ -154,6 +159,14 @@ def validate(rig: Rig) -> None:
     for track in tracks:
         if isinstance(track, list):
             _validate_keys(rig, track)
+            validate_curve(track)
+
+
+def validate_curve(keys: list[Key]) -> None:
+    if len({k.curve for k in keys}) != 1:
+        raise ValueError("Choose one curve per track")
+    if keys[0].curve == "hermite" and any(k.acceleration is not None for k in keys):
+        raise ValueError("Acceleration requires a c2 track")
 
 
 def _tangent(keys: list[Key], i: int, fps: int) -> float:
@@ -177,6 +190,18 @@ def sample(track: Track, t: float, fps: int) -> float:
     a, b = track[i - 1 : i + 1]
     span = b.frame - a.frame
     u = (t - a.frame) / span
+    if a.curve == "c2":
+        # Quintic Hermite basis. Each knot shares velocity and acceleration
+        # with both neighbours. A running stride can cross it at full speed.
+        v0 = span * _tangent(track, i - 1, fps)
+        v1 = span * _tangent(track, i, fps)
+        a0 = (a.acceleration or 0) * (span / fps) ** 2
+        a1 = (b.acceleration or 0) * (span / fps) ** 2
+        delta = b.value - a.value
+        c3 = 10 * delta - 6 * v0 - 4 * v1 - 1.5 * a0 + 0.5 * a1
+        c4 = -15 * delta + 8 * v0 + 7 * v1 + 1.5 * a0 - a1
+        c5 = 6 * delta - 3 * v0 - 3 * v1 - 0.5 * a0 + 0.5 * a1
+        return a.value + u * (v0 + u * (0.5 * a0 + u * (c3 + u * (c4 + u * c5))))
     return (
         a.value
         + (b.value - a.value) * u * u * (3 - 2 * u)
@@ -218,7 +243,9 @@ class _Follower:
         return self.angle
 
 
-def ticks(rig: Rig, steps: int) -> Iterator[tuple[int, dict[str, Segment], dict[str, float]]]:
+def ticks(
+    rig: Rig, steps: int, project=None
+) -> Iterator[tuple[int, dict[str, Segment], dict[str, float]]]:
     """Integrate from the shot start, with no history shared between takes."""
     validate(rig)
     lengths = {b.name: b.length for b in rig.bones}
@@ -230,8 +257,13 @@ def ticks(rig: Rig, steps: int) -> Iterator[tuple[int, dict[str, Segment], dict[
         pose: dict[str, Segment] = {}
         angles: dict[str, float] = {}
         goals: dict[str, complex] = {}
+        projected = project(t) if project else {}
         for bone in rig.bones:
             parent = pose[bone.parent] if bone.parent else Segment(root, 0.0, root)
+            if bone.world_joint:
+                if bone.world_joint not in projected:
+                    raise ValueError(f"Missing world joint {bone.world_joint}")
+                parent = Segment(root, 0.0, projected[bone.world_joint])
             base = parent.tip + complex(*bone.offset) * unit(parent.angle)
             if target := bone.ik:
                 goal = complex(sample(target.x, t, rig.fps), sample(target.y, t, rig.fps))
@@ -254,9 +286,9 @@ def ticks(rig: Rig, steps: int) -> Iterator[tuple[int, dict[str, Segment], dict[
         yield tick, pose, {k: abs(pose[k].tip - v) for k, v in goals.items()}
 
 
-def poses(rig: Rig) -> Iterator[tuple[int, dict[str, Segment], dict[str, float]]]:
+def poses(rig: Rig, project=None) -> Iterator[tuple[int, dict[str, Segment], dict[str, float]]]:
     steps = math.ceil(240 / rig.fps) if any(b.spring for b in rig.bones) else 1
-    for tick, pose, errors in ticks(rig, steps):
+    for tick, pose, errors in ticks(rig, steps, project):
         if tick % steps == 0:
             yield rig.start + tick // steps, pose, errors
 

@@ -83,6 +83,29 @@ def _draw(
     cel = _png(path)
     if cel.mode != "RGBA" or cel.getchannel("A").getextrema()[0] == 255:
         raise ValueError(f"Expected a transparent character cel: {path}")
+    if "screen" in passes:
+        if cel.size != plate.size:
+            raise ValueError(f"Projected cel size mismatch: {path}")
+        color = cel.convert("RGB")
+        if "light" in passes:
+            color = ImageChops.multiply(color, _png(passes["light"], plate.size).convert("RGB"))
+        if "matte" in passes:
+            visible = _png(passes["matte"], plate.size).convert("L")
+        else:
+            z = projection.z
+            if "temporal" in passes:
+                with np.load(passes["temporal"], allow_pickle=False) as data:
+                    depths = data["depth_m"]
+                    if (
+                        depths.shape != depth.shape
+                        or not np.isfinite(depths).all()
+                        or (depths < 0).any()
+                    ):
+                        raise ValueError("Invalid character depth")
+                    z = np.where(depths > 0, depths, projection.z)
+            visible = Image.fromarray((depth >= z).astype("uint8") * 255)
+        plate.paste(color, (0, 0), ImageChops.multiply(cel.getchannel("A"), visible))
+        return
     scale = projection.pixels_per_unit / layer.pixels_per_unit
     # Evaluate only the intersection with the output raster. Filter premultiplied ink.
     ax, ay = layer.anchor
@@ -160,6 +183,8 @@ def _world_pin(
 ) -> tuple[str | None, list[Data]]:
     """Check the world handoff before rendering, including every held exposure."""
     if not recipe.world:
+        if any(r.get("world_sha256") for r in reports.values()):
+            raise ValueError("Projected characters require the bound world")
         return None, []
     folder = root / recipe.world
     path = folder / "report.json"
@@ -176,6 +201,8 @@ def _world_pin(
     ):
         raise ValueError("World clock, cast, edit or frame data mismatch")
     for key, actor in world["characters"].items():
+        if reports[key].get("world_sha256", digest) != digest:
+            raise ValueError(f"Changed world binding for {key}")
         if surface := actor.get("surface"):
             for kind in ("state", "screen"):
                 _check(folder / f"{key}-{kind}.npy", surface[f"{kind}_sha256"])
@@ -237,8 +264,14 @@ def command(args: argparse.Namespace) -> Data:
     if args.out.exists() or args.out.is_symlink():
         raise FileExistsError("Use a new take directory")
     clock = args.edit, args.project, layout.start, layout.end
+    edit_fps = layout.fps
+    if args.edit and recipe.world:
+        native = read_json(root / recipe.world / "report.json").get("clock")
+        if native:
+            clock = args.edit, args.project, native["source_start"], native["source_end"]
+            edit_fps = native["source_fps"]
     edit = read_edit(*clock, include_cast=True) if args.edit else {}
-    if edit and edit["fps"] != layout.fps:
+    if edit and edit["fps"] != edit_fps:
         raise ValueError("Layout and edit fps differ")
     reports = _reports(root, recipe, layout, edit)
     world_pin, world_rows = _world_pin(root, recipe, layout, edit, reports)
@@ -291,6 +324,13 @@ def command(args: argparse.Namespace) -> Data:
                     dx, dy = ref["registration_px"]
                     sources[key]["registration_px"] = [dx, dy]
                     proxy = proxy.model_copy(update={"x": proxy.x + dx, "y": proxy.y + dy})
+                if reports[key].get("world_sha256"):
+                    sources[key]["screen_space"] = True
+                    passes["screen"] = path
+                    if "temporal" in row:
+                        buffer = root / layer.take / "temporal" / Path(name).with_suffix(".npz")
+                        sources[key]["temporal"] = inputs[buffer] = row["temporal"]["sha256"]
+                        passes["temporal"] = buffer
                 draws.append((path, layer, proxy, passes))
             signature = fingerprint(["hybrid/1", layout.size, plate.model_dump(), sources])
             reused = _reuse(args.reuse, previous.get(number, {}), target, signature)

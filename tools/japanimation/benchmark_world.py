@@ -72,7 +72,7 @@ def main() -> None:
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument("out", type=Path)
     options.add_argument("--runs", type=int, default=3)
-    options.add_argument("--device", choices=("cpu", "metal"), default="cpu")
+    options.add_argument("--device", choices=("cpu", "native", "metal"), default="cpu")
     options.add_argument("--refine", action="store_true", help="Use 8 substeps and 12 iterations")
     options.add_argument("--guides", action="store_true", help="Include writing the guide PNGs")
     args = options.parse_args()

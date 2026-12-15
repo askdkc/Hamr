@@ -18,6 +18,7 @@ from astrally.surface import groom_ir, hair_cloth
 from astrally.surface.hair_cloth_gpu import Projector
 
 from .backends import Data
+from .contact import native_step
 
 if TYPE_CHECKING:
     from .world import World
@@ -60,8 +61,8 @@ def solve(
     transforms: Callable,
 ) -> tuple[np.ndarray, Data]:
     count = scene.end - scene.start
-    if not 2 <= count <= 60:
-        raise ValueError("Coupled hair and cloth require 2–60 frames")
+    if not 2 <= count <= (3600 if args.output_fps else 60):
+        raise ValueError("Coupled hair and cloth exceed the shot budget")
     groom = args.recipe.parent / spec.groom
     cloth = args.recipe.parent / spec.cloth
     for path in (groom, cloth):
@@ -129,11 +130,12 @@ def solve(
             cloth_accel=acceleration,
             attachments=attachments,
             guides_only=True,
+            step_factory=native_step if args.device == "native" else None,
             projector=gpu,
         ):
             frames.append(np.vstack((hair.reshape(-1, 3), cloth_points)))
             metrics.append(stats)
-        device = gpu.device if gpu else "CPU"
+        device = gpu.device if gpu else ("C++ CPU" if args.device == "native" else "CPU")
         dispatches = gpu.dispatches if gpu else 0
     data = np.stack(frames)
     strands = data[:, : rest.shape[0] * rest.shape[1]].reshape(count, *rest.shape)

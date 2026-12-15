@@ -22,6 +22,52 @@ JEPAの世界モデルから着想を得た制作手順で、新しいモデル�
 6. **中割りと撮影**　人物別に手描きまたはRIFE（Metal／MLX）で試写する。背景はCyclesで撮り、毎コマの深度、影と反射を合わせる。
 7. **検証**　物理状態、投影とセルの対応、合成、音付き再生の順に照合する。初めて差が出た工程を直し、修正後の全区間を確認する。
 
+### Native performance
+
+元の尺を保ち、作画と動作を別々に調べる。次は単一カットの試写例。
+既存のフレーム番号と混合打ちは従来通り使える。ネイティブ試写では各時刻を直接評価するため
+`cadence` を併用しない。既存カットの指示を勝手に取り除かない。
+
+```sh
+astrally direct parts parts.json separated
+astrally direct world world.json stage60 --native --device native
+astrally direct world world.json stage120 --native 120 --device native --reuse stage60
+astrally direct motion motion.json lead60 --native --world stage60 --temporal
+astrally direct motion motion.json lead120 --native 120 --world stage120 --temporal
+astrally direct temporal-quality lead60 > quality60.json
+```
+
+`parts.json` は `{"guide":"keys/character.json","frame":0,"parts":[{"name":"face","joint":"head","pivot":[60,60]},{"name":"iris","joint":"gaze","pivot":[60,52],"polygon":[[55,45],[66,45],[66,58],[55,58]]}]}` の形式。
+座標は原画の左上原点。先頭は残りの領域を受け持ち、手前の多角形ほど後に書く。
+透過PNG、レイヤー付きの `layers.ora`、未承認の `bindings.json` を保存する。
+全画素のアルファと見える領域のRGBAを再合成して照合する。分離境界や見えない部分は別途検査する。
+背面には同じ寸法で位置合わせした承認済みRGBAの `backing`（path、sha256、approved_by）と、
+覆う前景の部品名配列 `behind` を指定できる。元の見え方が変わる場合は出力しない。
+部品を動かして髪の下の額、白目、袖の内側、肩、指の重なりを確認する。
+新しい角度にはその角度の原画か検証済みの立体が必要。隠れた形の承認を自動化しない。
+確認後に bindings の各セルに承認者 `approved_by` を記し、
+パスと開始コマを確認して motion の `bones` に組み込む。
+
+- `--native` の標準出力は60fps。24、30、60、120fpsの原案を120Hzで評価し、ばねと物理は240Hz。
+  開始・終了境界は出力コマに一致させる。イベントは以降の最初の表示コマに置く。
+  `--edit` と `--project` は各工程で同じ原版を指定。背景は納品fpsで用意する。
+- 位置、角度、レンズ等のトラックで全キーに `"curve":"c2"` を付けると5次補間。
+  速度 `velocity` は毎秒、加速度 `acceleration` は毎秒毎秒。通過点の速度は隣の傾きから求める。
+  既定は3次Hermite。world のノードで yaw の代わりに
+  `"rotation":[{"frame":0,"xyzw":[0,0,0,1]},{"frame":12,"xyzw":[0,0.707,0,0.707]}]` を使うと最短弧の球面補間。
+- `--device native` はC++17コンパイラを使うCPU版。初回にコンパイルし、順番に髪と布の相互拘束を解く。
+  `candidates` は掃引範囲で絞った後の件数。従来の格子の候補数と分けて扱う。
+  `state.npy` と表面の計測は120Hz、`screen.npy` は出力fps。
+  人物の `attachments` に `{"tip":{"guide_id":1,"index":7},"hem":{"index":4}}` と書くと、
+  毛束の測点や布の頂点（0始まり）を投影できる。モーション側の独立した親骨に
+  `world_joint` でその名前か関節名を指定する。子骨はFK・IKを使う。投影済み人物には hybrid で同じ world を指定する。
+- `--temporal` はRGBAに加え、`temporal/frame-NNNNNN.npz` に tick_120、depth_m、object_id、
+  backward_px（現在から前コマへの変位）、occlusion（履歴利用不可）、line_art（輪郭候補）を出力。
+  部位ごとの奥行きは親の見当点を使う。描き替え、初回、遮蔽解除、変形ストリップは履歴を使わない。
+  時間残差と有効範囲、部位の更新、速度、加速度を照合する。輪郭検出は原画の線マスクの代用にはならない。
+- 24fps原版、RIFE 60、ネイティブ60と120を同じ時刻、構図、色、音で確認する。最初は露光0°。
+  画像補間は比較か限定した補修に使う。検査値や高速化だけで合格にしない。
+
 ### 走る女子大生が呼び声に振り返る
 
 呼び声で瞳が動き、支持足が路面を捉えたまま首が回る。肩が追いついた後も毛先と袖には動きが残る。
@@ -310,7 +356,7 @@ astrally docs japanimation --plan cadence rife
 | [『ONI』での明暗の対比](../.agents/skills/japanimation-workflow/references/sources.md#s65)と[照明の展開](../.agents/skills/japanimation-workflow/references/sources.md#s66) | `--plan sequence-light` | 基準カットと関連カットの影を並べ、意図した転換と不意の明滅を区別する |
 
 「記録」は作品やツール固有の事例。右二列はこのプロジェクトでの応用である。
-特に1/4速、作画寸法、人物とCGの分担、AI補間は今回の制作条件。出典の現場で同じ運用をしたとは限らない。
+特に演出上の1/4速、作画寸法、人物とCGの分担、AI補間は今回の制作条件。出典の現場で同じ運用をしたとは限らない。
 原画や音の固定時刻を守り、採らなかった手法と理由も作業票に残す。
 
 ## 1　原画と本編を結び付ける
@@ -351,11 +397,11 @@ astrally docs japanimation --plan cadence rife
 
 ## 3　タイムシート、原画、動画、仕上げ
 
-### 動作の速さは当初案の1/4を目安にする
+### 芝居の尺と描画頻度を分ける
 
-同じ動きに約4倍の時間をかける。作画と再生のfpsは保ち、元の案と変更後の原画番号を
-[作業票](../.agents/skills/japanimation-workflow/references/cut.md)に並べる。修正のたびに尺を4倍にしない。
-尺や台詞、音の打点、原動画の比較時刻が決まっている場合はそれを守り、細かな身振りを減らして主動作に時間を使う。
+標準は原案の速度を保つ。カットや台詞、音楽、字幕の時刻を固定し、同じ秒数で各部位を評価する。
+演出で1/4速を指定した区間だけ[作業票](../.agents/skills/japanimation-workflow/references/cut.md)に元の尺と変更後の尺を記録する。
+以下はスローを選んだ場合の例。
 
 例えば24 fpsで、振り向きの始まりが12コマ目、終わりが24コマ目なら、始まりを保って終わりを60コマ目に置く。
 これで0.5秒の動きが2秒になる。目線を先に送り、首、肩、髪が順に追い付くよう中間原画を置く。
