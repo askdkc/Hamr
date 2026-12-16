@@ -84,6 +84,8 @@ def production_files():
     ]
     for ext in ("py", "cpp", "h", "swift", "sh", "json", "html"):
         files.extend(sorted(Path("tools/japanimation").glob(f"*.{ext}")))
+    for ext in ("py", "hpp", "mm", "metal", "md"):
+        files.extend(sorted(Path("tools/skychime").glob(f"*.{ext}")))
     for name in SKILLS:
         folder = skills / name
         files.append(folder / "SKILL.md")
