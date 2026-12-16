@@ -303,7 +303,7 @@ class TestCLIEndToEnd:
         """astrally version prints version string."""
         import astrally
         version = astrally.__version__
-        assert version == "0.8.0"
+        assert version == "0.9.0"
 
     def test_astrally_list_presets(self):
         """astrally list-presets returns all body presets."""

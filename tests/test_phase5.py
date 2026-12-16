@@ -344,13 +344,15 @@ class TestCLIIntegration:
 
     def test_astrally_version_command(self):
         """astrally version should print version."""
+        from astrally import __version__
+
         result = subprocess.run(
             [sys.executable, "-m", "astrally.cli", "version"],
             capture_output=True, text=True, timeout=10,
             cwd=str(ROOT),
         )
         assert result.returncode == 0, result.stderr
-        assert "0.8.0" in result.stdout
+        assert f"Astrally CG Production {__version__}" in result.stdout
 
     def test_astrally_list_presets_command(self):
         """astrally list-presets should show presets."""

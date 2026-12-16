@@ -14,7 +14,7 @@ Modules:
     rigs        — Rig mapping reference
 """
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 __author__ = "Volmarr & Runa — hrabanazviking"
 
 from astrally.clothing import list_clothing_types, list_material_categories, resolve_clothing

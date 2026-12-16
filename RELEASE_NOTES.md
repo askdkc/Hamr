@@ -1,4 +1,25 @@
-# Release Notes — Hamr v0.8.0
+# Astrally 0.9.0
+
+Released on 2026-12-16.
+
+The Python package and command are now both named `astrally`. Update scripts
+that import `hamr` or invoke the old command. Run `astrally version` to
+confirm the installed version.
+
+- Use `astrally board` to check references and reconstruct characters.
+- Use the [JAPANIMATION workflow](docs/JAPANIMATION-WORKFLOW.md) to plan
+  character cels, camera motion and scene interactions.
+- Run `astrally mcp` to make production tools available to an MCP client.
+- In the [Metal shore renderer](docs/DirectRendering.md), submerged rocks
+  no longer leave dark patches far above them. Revised sample positions
+  reduce shimmer without increasing the ray count. Existing shore scenes
+  load unchanged, but their rendered pixels can differ from earlier builds.
+
+See the [changelog](CHANGELOG.md) for the full list of highlights.
+
+---
+
+# Archived release notes — Hamr v0.8.0
 
 **Release Date:** 2026-05-08  
 **Codename:** Mjölnir — *The Hammer That Never Misses*

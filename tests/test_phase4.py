@@ -134,13 +134,13 @@ class TestCLI:
     def test_cli_version(self, capsys):
         import argparse
 
+        from astrally import __version__
         from astrally.cli import cmd_version
         args = argparse.Namespace()
         result = cmd_version(args)
         assert result == 0
         captured = capsys.readouterr()
-        assert "0.8.0" in captured.out
-        assert "Astrally CG Production" in captured.out
+        assert f"Astrally CG Production {__version__}" in captured.out
 
     def test_cli_list_presets(self, capsys):
         import argparse

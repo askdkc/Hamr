@@ -1,11 +1,14 @@
 # Changelog
 
-## Astrally — Unreleased
+## [0.9.0] - 2026-12-16
 
-The current Astrally source still uses package version 0.8.0. It includes
-character reconstruction, authored shots, world and cel workflows, and
-movie verification. See the production guides under `docs/`.
-
+- Renamed the Python distribution, import package and CLI from `hamr` to `astrally`.
+- Added Astra MCP tools and bundled production guides for agent handoffs.
+- Added character reconstruction from locked image boards, editable worlds,
+  authored shots, JAPANIMATION cel workflows and movie verification.
+- Added Atlas background reconstruction and checks against held-out camera views.
+- Matched Metal waterline shading to the eroded rock surface and reduced
+  reflection shimmer at the existing four and twelve samples per pixel.
 - Improved subpixel ink, minification, line diagnostics and 4:4:4 comparison masters.
 - Added optional atlas baking, shot lighting, dialogue cues and cut reports.
 - Bundled the Sakuga study scripts and a standalone technical exercise.

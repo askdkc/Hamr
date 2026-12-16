@@ -7,6 +7,7 @@ Vápnatak: The Taking Up of Arms. Every check must ring true before we march.
 
 from __future__ import annotations
 
+from astrally import __version__
 from astrally.core.release_promotion import (
     PROJECT_ROOT,
     PromotionCheck,
@@ -90,7 +91,7 @@ class TestCheckVersionConsistency:
     def test_passes_with_consistent_version(self):
         result = check_version_consistency()
         assert result.passed is True, f"Version consistency failed: {result.message}"
-        assert "0.8.0" in result.message
+        assert __version__ in result.message
 
     def test_returns_promotion_check(self):
         result = check_version_consistency()
@@ -171,7 +172,7 @@ class TestRunPromotionChecks:
 
     def test_result_has_version(self):
         result = run_promotion_checks()
-        assert result.version == "0.8.0"
+        assert result.version == __version__
 
     def test_result_has_checks(self):
         result = run_promotion_checks()
@@ -245,7 +246,7 @@ class TestFormatPromotionReport:
         result = run_promotion_checks()
         report = format_promotion_report(result)
         assert "Release Promotion Report" in report
-        assert "0.8.0" in report
+        assert __version__ in report
 
 
 # ── Version mismatch detection ─────────────────────────────────────────────
