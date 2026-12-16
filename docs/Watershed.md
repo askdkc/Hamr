@@ -23,13 +23,13 @@ Move a rock vertically and check where its contact with the water ends.
 
 ![Two rows of Astrally renders. A dark patch remains above the deeply submerged rock in the top row and disappears in the bottom row.](assets/shore-contact.png)
 
-**Top** shows Astrally’s existing Metal shader at `2cfcd2d`. **Bottom**
+**Top** shows Astrally’s original Metal shader at `2cfcd2d`. **Bottom**
 shows an experimental shader. From left to right the rock centre is at
 water level, 0.38 m below, 20 m below, then the rock is removed. Compare the
 last two columns. These are crops of local Astrally renders.
 
-The [lake shader](../src/astrally/direct/shore.metal) darkens the surface
-using the rock’s rotated horizontal footprint. That calculation ignores
+The original lake shader darkened the surface
+using the rock’s rotated horizontal footprint. That calculation ignored
 height. The experiment evaluated the existing 3D rock shape at the water
 surface instead. Inside the `lake` loop, after computing `v`, it replaced
 the single update to `contact` with this calculation.
@@ -55,13 +55,27 @@ view and shader. Count full-frame pixels where any RGB byte differs from
 the corresponding control. Both submerged cases at −2 and −20 m gave
 identical results within each view and shader on Apple M6.
 
-This test isolates surface contact in Astrally’s opaque water model.
-Visible submerged stone in clear water would need a separate treatment
-for refraction and absorption. The experiment is outside the production
-renderer. Its falloff uses normalized rock coordinates, so check different
-rock sizes and watch for abrupt changes as the rock crosses the surface
-before adopting it. Compare a moving shot with [Cycles](DirectRendering.md)
-and inspect the wet edge and reflection separately.
+The [production shader](../src/astrally/direct/shore.metal) now evaluates
+`stoneField` at water level in each rock’s rotated local coordinates.
+`shoreContact` fades the effect near the top and bottom of the slab and
+limits the width of the dark band for large rocks. The darkest contact
+wins where rocks overlap. The lake remains opaque. Seeing submerged stone
+in clear water would require refraction and absorption.
+
+On a Mac with Metal, run the two-camera regression at both sample counts.
+The test holds time fixed and checks every RGB byte against empty water
+at −2 and −20 m. It also checks a rock above the camera’s field of view
+and keeps the partly exposed tip distinct from a rock centred at Z=0.
+
+```sh
+RUN_DIRECT_METAL=1 .venv/bin/python -m pytest -q tests/test_direct_host.py -k shore_waterline
+```
+
+For motion review, compare the wet edge and reflections with
+[Cycles](DirectRendering.md). Keep the same camera, seed and frame times.
+To isolate sampling error, compare each frame against a dense grid of
+rays before measuring frame-to-frame changes in that error. Measuring the
+raw movie alone would count genuine wave movement as flicker.
 
 ## Three decisions to make before the next flight
 

@@ -188,6 +188,27 @@ float3 world(float3 o,float3 d,Packet u) {
     color=stones(o,d,u,t,color);
     return reeds(o,d,u,t,color);
 }
+// Local occlusion at the water plane, using the same weathered surface as
+// camera and reflection rays. The field is in slab units, not metres.
+float shoreContact(float2 p,Packet u) {
+    float contact=1.;
+    for(int i=0;i<clamp(int(u[8].x),0,12);++i) {
+        float4 b=u[55+i*2],size=u[56+i*2];
+        float z=-b.z/size.z;
+        // stoneField >= abs(z) - .927 - .11 even after erosion.
+        float strength=1.-smoothstep(.8,1.04,abs(z));
+        if(strength==0.) continue;
+        float2 xy=spin(p-b.xy,-b.w)/size.xy;
+        // The widest affected point is .927 + .11 + .19*1.04 + .4 < 1.64.
+        if(any(abs(xy)>1.64)) continue;
+        // Cap the falloff on large slabs so their whole footprint won't darken.
+        float width=min(.4,.16/max(size.x,size.y));
+        float edge=stoneField(float3(xy,z),size.w);
+        float occlusion=1.-smoothstep(-.3*width,width,edge);
+        contact=min(contact,1.-strength*occlusion);
+    }
+    return contact;
+}
 float3 lake(float3 p,float3 d, Packet u,float depth) {
     float t=u[1].w;
     float2 uv=p.xy;
@@ -213,12 +234,7 @@ float3 lake(float3 p,float3 d, Packet u,float depth) {
     float3 key=u[2].w*u[3].rgb;
     float gloss=pow(saturate(dot(r,u[2].xyz)),mix(2600.,32.,u[4].w));
     float3 bottom=u[4].rgb*(.65+.77*fbm(uv*5.));
-    float contact=1.;
-    for(int j=0;j<clamp(int(u[8].x),0,12);++j) {
-        float4 b=u[55+j*2],size=u[56+j*2];
-        float2 v=spin(p.xy-b.xy,-b.w)/size.xy;
-        contact=min(contact,smoothstep(.72,1.52,length(v)));
-    }
+    float contact=shoreContact(p.xy,u);
     float3 water=mix(bottom,reflected*(1.-.25*u[4].w),F)+.31*gloss*key*F;
     float mist=(1.-exp(-u[6].w*max(0.,depth-7.)))*.55;
     float3 scatter=mix(u[6].rgb*.44,key*.21,exp(-4.5*length(d-u[2].xyz)));
@@ -239,6 +255,16 @@ float3 radiance(float3 eye,float3 d,Packet u) {
     return col.x>=0.?col:lake(eye+t*d,d,u,t);
 }
 
+// One sample per row and column with the centroid at the pixel centre.
+// Keep the pattern fixed in time so a resumed frame uses identical rays.
+float2 pixelSample(int i,int samples) {
+    constexpr int preview[4]={1,3,0,2};
+    constexpr int full[12]={3,10,5,0,8,6,2,11,4,9,1,7};
+    if(samples==4) return (float2(i,preview[i])+.5)/4.;
+    if(samples==12) return (float2(i,full[i])+.5)/12.;
+    return float2((float(i)+.5)/float(samples),fract(float(i)*.61803399+.25));
+}
+
 kernel void traceScene(texture2d<float,access::write> hdr [[texture(0)]],
                        texture2d<float,access::write> bright [[texture(1)]],
                        Packet u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]) {
@@ -251,7 +277,7 @@ kernel void traceScene(texture2d<float,access::write> hdr [[texture(0)]],
     int samples=clamp(int(u[8].w),1,12);
     float3 color=0.;
     for(int i=0;i<samples;i++) {
-        float2 subpixel=float2((float(i)+.5)/float(samples),fract(float(i)*.61803399+.25));
+        float2 subpixel=pixelSample(i,samples);
         float2 film=(2.*(float2(gid)+subpixel)-size)/size.x*tan(u[0].w*(M_PI_F/360.f));
         float3 dir=normalize(forward+film.x*right-film.y*up);
         color+=radiance(eye,dir,u);

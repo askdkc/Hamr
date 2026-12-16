@@ -350,8 +350,18 @@ twelve samples per pixel have different meanings for the two integrators.
 [shore.metal](../src/astrally/direct/shore.metal) at runtime and executes it
 directly on the local device. The first kernel computes camera rays, one
 reflected ray, directional waves with a Schlick Fresnel term, weathered
-stone intersections, layered mist and cutout vegetation. Linear RGBA16Float
-highlights go through MPSImageGaussianBlur. The final kernel composites
+stone intersections, layered mist and cutout vegetation. At both four and
+twelve rays per pixel, each row and column of the subpixel grid gets one
+sample. The pattern stays centred and fixed across frames to reduce shimmer
+in reflections. Rendering a frame in isolation uses the same rays.
+
+Waterline shading evaluates the same eroded rock field at Z=0 as the
+camera and reflection rays. Contact fades near the vertical limits of
+each slab. A deeply submerged rock leaves the opaque water unchanged.
+Rocks above the surface can still appear in reflections.
+
+Linear RGBA16Float highlights go through MPSImageGaussianBlur.
+The final kernel composites
 bloom, converts to sRGB and writes to a shared RGBA8 texture for PPM readback.
 The executable takes no scene-supplied shader through the public CLI.
 

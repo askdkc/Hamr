@@ -8,6 +8,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
+
+from astrally.direct.scene import example, packet
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "darwin" or not shutil.which("clang++"), reason="requires the macOS SDK"
@@ -89,6 +92,44 @@ def test_real_passes(host: Path, tmp_path: Path) -> None:
     retry = subprocess.run(args, text=True, capture_output=True, timeout=30)
     assert retry.returncode == 1 and "directory must be new" in retry.stderr
     assert saved == [p.read_bytes() for p in sorted(out.iterdir())]
+
+
+@hardware
+@pytest.mark.parametrize("eye", [[0, -4, 2.5], [1, -3, 0.84]])
+@pytest.mark.parametrize("mock", [True, False])
+def test_shore_waterline(host: Path, tmp_path: Path, eye: list[float], mock: bool) -> None:
+    """Repeat one exposure with only the boulder's elevation changing."""
+    scene = example()
+    scene.width, scene.height = scene.mock_width, scene.mock_height
+    scene.view.eye = eye
+    scene.view.aim = [0, 0, 0]
+    scene.grasses = []
+    rock = scene.rocks[0]
+    scene.rocks = []
+    job = packet(scene, 0, 1, mock=mock)
+    scene.rocks = [rock]
+    for z in (-20, -2, 20, -0.38, 0):
+        rock.center = [0, 0, z]
+        job["uniforms"].append(packet(scene, 0, 1, mock=mock)["uniforms"][0])
+    job["count"] = len(job["uniforms"])
+    params, out = tmp_path / "shore.json", tmp_path / "frames"
+    shader = Path(__file__).resolve().parents[1] / "src/astrally/direct/shore.metal"
+    params.write_text(json.dumps(job))
+    subprocess.run(
+        [host, "--shader", shader, "--params", params, "--out", out], check=True, timeout=60
+    )
+    frames = []
+    for path in sorted(out.glob("*.ppm")):
+        with Image.open(path) as image:
+            frames.append(image.copy())
+    empty, deep, submerged, overhead, tip, exposed = frames
+    for clear in (deep, submerged, overhead):
+        assert ImageChops.difference(clear, empty).getbbox() is None
+    # Keep real intersections and reflections, including the partially exposed tip.
+    partial = ImageChops.difference(tip, empty).getbbox()
+    whole = ImageChops.difference(exposed, empty).getbbox()
+    assert partial and whole
+    assert partial[2] - partial[0] < whole[2] - whole[0]
 
 
 @hardware
