@@ -39,6 +39,14 @@ def _sequence(parser: argparse.ArgumentParser, frames: str) -> None:
 def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
+    events = ops.add_parser("review-events", help="Locate source changes and review edit windows")
+    events.set_defaults(func=main)
+    events.add_argument("plan", type=Path)
+    events.add_argument("out", type=Path, help="New evidence directory")
+    events.add_argument("--frames", type=Path, help="Edited frame-NNNNNN.png sequence")
+    events.add_argument("--sources", type=Path, help="Source PNG directories by source ID")
+    events.add_argument("--stills", type=Path, help="Reference sheets named frame-NNNNNN.jpg")
+    events.add_argument("--compare", type=Path, help="Second PNG sequence at compare_fps")
     cut = ops.add_parser(
         "cut-report",
         help="Check a cut for line stability, contact, colour, layout and background motion",
@@ -46,7 +54,9 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     cut.set_defaults(func=main)
     cut.add_argument("take", type=Path, nargs="?", help="Take directory (optional with --checks)")
     cut.add_argument(
-        "--checks", type=Path, help="Cut clock and pan, artwork or asset checks (JSON)"
+        "--checks",
+        type=Path,
+        help="Cut clock, blocking, occlusion, pan, artwork or asset checks (JSON)",
     )
     cut.add_argument("--out", type=Path, help="New evidence directory for --checks")
     cut.add_argument("--reference", type=Path, help="Matching reference take for RGB error")
@@ -344,6 +354,13 @@ def main(args: argparse.Namespace) -> int:
             from . import motion
 
             result = motion.command(args)
+        elif op == "review-events":
+            from . import event_review
+
+            result = event_review.command(args)
+            print(json.dumps(result, indent=2))
+            comparison = result["clock_comparison"]
+            return 1 if comparison and comparison["mismatched"] else 0
         elif op == "cut-report":
             from . import cut_report
 

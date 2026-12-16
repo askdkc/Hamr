@@ -392,3 +392,52 @@ def playback(out: Path, frames: list[Data], fps: int) -> Data:
             movie, frames=len(frames), fps=fps, width=first.width, height=first.height
         )
     return dict(file=movie.name, sha256=sha256(movie), **decoded)
+
+
+class Occlusion(Record):
+    protected: Text
+    foreground: Text
+    kind: Literal["scene", "lens", "transition", "costume", "character"]
+    threshold: int = Field(default=0, ge=0, lt=255)
+
+
+def overlaps(root: Path, checks: dict[str, Occlusion], start: int, end: int) -> Data:
+    """Compare registered mattes over the entire cut, including between review windows."""
+    result = {name: dict(kind=spec.kind, hits=[], absent=[]) for name, spec in checks.items()}
+    pins = {}
+    size = None
+    for frame in range(start, end):
+        masks = {}
+
+        def mask(folder, threshold, frame=frame, masks=masks):
+            path = root / folder / f"frame-{frame:06d}.png"
+            if path not in masks:
+                if not path.is_file() or path.is_symlink():
+                    raise ValueError(f"Missing or linked matte: {path}")
+                pins[path] = sha256(path)
+                with Image.open(path, formats=["PNG"]) as im:
+                    if im.mode != "L" or im.n_frames != 1:
+                        raise ValueError(f"Expected single grayscale matte: {path}")
+                    masks[path] = im.copy()
+            return masks[path].point(lambda v: 255 if v > threshold else 0)
+
+        for name, spec in checks.items():
+            target = mask(spec.protected, spec.threshold)
+            front = mask(spec.foreground, spec.threshold)
+            size = size or target.size
+            if target.size != size or front.size != size:
+                raise ValueError(f"Unregistered occlusion masks at {frame}")
+            area = target.histogram()[255]
+            if not area:
+                result[name]["absent"].append(frame)
+                continue
+            overlap = ImageChops.darker(target, front)
+            box = overlap.getbbox()
+            if box:
+                count = overlap.histogram()[255]
+                result[name]["hits"].append(
+                    dict(frame=frame, pixels=count, fraction=count / area, bounds=list(box))
+                )
+    if any(sha256(p) != h for p, h in pins.items()):
+        raise ValueError("Changed occlusion matte")
+    return dict(regions=result, inputs={str(p.resolve()): h for p, h in pins.items()})

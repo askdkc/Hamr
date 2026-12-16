@@ -221,3 +221,30 @@ Metalは法線拘束を計算し、候補探索、連続判定、摩擦はホス
 [IPC](https://ipc-sim.github.io/) と [C-IPC](https://ipc-sim.github.io/C-IPC/) は
 厚み、摩擦、異なる次元の接触を検討する際に参照した。今回の実装は既存の位置拘束法を拡張したもので、
 IPCの障壁エネルギー最小化や全形状の非交差保証は含まない。
+
+## Estimate storage and resume shot composites
+
+```sh
+astrally finish render edit.json takes/one --checkpoint work/cache --estimate
+astrally finish render edit.json takes/one --checkpoint work/cache
+```
+
+The estimate groups raw half-float RGBA shot and master frames, optional
+cache copies and 24-bit stereo PCM by filesystem. It makes no writes.
+Compression, metadata, duplicate source exposures, existing cache entries
+and delivery formats can change the actual peak. Check free space again
+before encoding.
+
+Use a dedicated cache directory separate from the take. An interrupted
+render can repeat the second command while the output directory is absent.
+After a completed take choose a fresh output path. The cache stores decoded
+and verified shot EXRs with receipts keyed by input content, frame, node
+settings, device, proxy mode and dimensions. A missing or damaged entry is
+rebuilt. Shared shot inputs can hit the same entry. Master composition,
+grading, titles and audio run again. This cache does not resume simulations
+or delete old takes.
+
+See [event review](EventReview.md) for comparing source cels and final edit
+samples. To reproduce the scheduling benchmark, export the trusted pre-change
+`src/astrally/finish/timeline.py` to a separate file and run
+`python tools/benchmark_edit_schedule.py /path/to/baseline.py`.

@@ -39,6 +39,9 @@ class Assets:
         self.hits = 0
         self.old = read_json(reuse / "report.json")["outputs"] if reuse else {}
 
+    def resolve_input(self, name):
+        return (self.recipe.parent / name).resolve(strict=True)
+
     def path(self, pattern, frame=0):
         # No attribute lookups or arbitrary Python formatting in project files.
         name = re.sub(
@@ -46,7 +49,7 @@ class Assets:
         )
         if "{" in name or "}" in name:
             raise ValueError(f"Invalid frame pattern {pattern}")
-        path = (self.recipe.parent / name).resolve(strict=True)
+        path = self.resolve_input(name)
         if not path.is_file():
             raise ValueError(f"Expected a local file {path}")
         if str(path) not in self.inputs:
@@ -85,3 +88,43 @@ class Assets:
         summary.update(reused=self.hits, review="pending")
         write(self.work / "report.json", dict(**summary, inputs=self.inputs, outputs=self.outputs))
         return summary
+
+
+class ShotCache:
+    """Publish complete decoded composites only. A cache is never a finished take."""
+
+    def __init__(self, root, out):
+        self.root = root.resolve()
+        if self.root.is_relative_to(out.resolve()) or out.resolve().is_relative_to(self.root):
+            raise ValueError("Keep checkpoints separate from output takes")
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.hits = 0
+
+    def restore(self, key, dest):
+        path = self.root / (key + ".exr")
+        receipt = self.root / (key + ".json")
+        if any(p.is_symlink() or not p.is_file() for p in (path, receipt)):
+            return None
+        try:
+            row = read_json(receipt)
+        except ValueError:
+            return None
+        if row.get("key") != key or not row.get("decoded") or sha256(path) != row.get("sha256"):
+            return None
+        shutil.copyfile(path, dest)
+        if sha256(dest) != row["sha256"]:
+            return None
+        self.hits += 1
+        return row
+
+    def publish(self, dest, row):
+        # Commit the receipt last. A crash between renames leaves a safe miss.
+        with TemporaryDirectory(dir=self.root) as tmp:
+            file = Path(tmp) / "image.exr"
+            receipt = Path(tmp) / "receipt.json"
+            shutil.copyfile(dest, file)
+            if sha256(file) != row["sha256"]:
+                raise ValueError("Composite changed during checkpoint")
+            write(receipt, dict(**row, decoded=True))
+            os.replace(file, self.root / (row["key"] + ".exr"))
+            os.replace(receipt, self.root / (row["key"] + ".json"))

@@ -234,6 +234,176 @@ async def check_atlas(call, client, root):
     assert not (root / "failed").exists()
 
 
+async def check_event_review(call, client, root):
+    from test_event_review import command as event_args
+    from test_event_review import fixture
+
+    from astrally.direct.event_review import command
+
+    src = Path(shutil.copy(ROOT / "examples/skychime-events.json", root))
+    fixture(root)
+    tool = "astrally_review_events"
+    request = dict(plan=src.name, cut="C10")
+    before = set(root.rglob("*"))
+    assert "1673" in await call("astrally_guide", name="event-review")
+    assert "--checkpoint" in await call("astrally_guide", name="finishing")
+    checked = json.loads(await call("astrally_check", files=[src.name]))
+    assert checked["valid"] and checked["results"][0]["kind"] == "event-plan"
+    report = json.loads(await call(tool, **request))
+    assert report["events"] == 66 and report["planned"] == 1469 and report["regular"] == 672
+    assert report["inspected"] == 0 and "viewer" not in report
+    assert report["director_approval"] == "pending" and not report["art_approved"]
+    events = report["items"]
+    assert [e["frame"] for e in events if e["kind"] == "cel_change"] == [1673, 1673]
+    first = json.loads(await call(tool, **request, limit=5))
+    second = json.loads(await call(tool, **request, offset=first["next_offset"]))
+    assert first["items"] + second["items"] == events and second["next_offset"] is None
+    assert set(root.rglob("*")) == before
+    command(event_args(root, "cli-events"))
+    media = dict(plan="plan.json", frames="final", sources="source", compare="fast")
+    result = json.loads(await call(tool, **media, out="mcp-events"))
+    assert result["clock_comparison"]["matched"] and result["inspected"] == 15
+    assert result["compare_luma_peak"]["frame"] == 35
+    assert result["viewer"] == "mcp-events/index.html"
+    assert result["report"] == "mcp-events/report.json"
+    for name in ("report.json", "index.html"):
+        assert sha256(root / "mcp-events" / name) == sha256(root / "cli-events" / name)
+    Image.new("RGB", (32, 18), "red").save(root / "fast/frame-000028.png")
+    mismatch = json.loads(await call(tool, **media, out="changed-events"))["clock_comparison"]
+    assert not mismatch["matched"] and mismatch["mismatched"] == [14]
+    for invalid in (
+        dict(plan="../bad"),
+        dict(out="../bad"),
+        dict(out="mcp-events"),
+        dict(limit=33),
+        dict(cut="absent", out="empty"),
+        dict(frames="final"),
+        dict(stills="/tmp"),
+    ):
+        assert (await client.call_tool(tool, {**request, **invalid})).isError
+    assert not (root / "empty").exists()
+    sub = root / "source/a"
+    sub.rename(root / "real")
+    sub.symlink_to(root / "real", target_is_directory=True)
+    assert (await client.call_tool(tool, {**media, "out": "linked-events"})).isError
+    assert not (root / "linked-events").exists()
+    data = json.loads((root / "plan.json").read_text())
+    data["takes"] = {"a": {"report": "../outside.json", "sha256": "0" * 64}}
+    (root / "bad.json").write_text(json.dumps(data))
+    assert not json.loads(await call("astrally_check", files=["bad.json"]))["valid"]
+    assert (await client.call_tool(tool, dict(plan="bad.json"))).isError
+
+
+async def check_cut_report(call, client, root):
+    from test_japanimation_world import run, shot
+
+    run(root, shot(), "scene")
+    for name in ("eyes", "flare"):
+        (root / name).mkdir()
+        for n in range(10, 17):
+            white = name == "eyes" or n == 14
+            Image.new("L", (16, 16), 255 if white else 0).save(root / name / f"frame-{n:06}.png")
+    plan = dict(
+        cut="turn",
+        fps=60,
+        start=10,
+        endExclusive=17,
+        blocking=dict(
+            report="scene/report.json",
+            sha256=sha256(root / "scene/report.json"),
+            tracks=dict(head=dict(views=dict(front=dict(yaw=0, pitch=0, radius=15)))),
+        ),
+        occlusion=dict(face=dict(protected="eyes", foreground="flare", kind="lens")),
+    )
+    file = root / "checks.json"
+    file.write_text(json.dumps(plan))
+    tool = "astrally_cut_report"
+    before = set(root.rglob("*"))
+    summary = json.loads(await call(tool, checks=file.name))
+    assert set(root.rglob("*")) == before
+    assert summary["blocking"]["tracks"]["head"]["missing_views"]["count"] > 0
+    assert summary["occlusion"]["face"]["hits"]["first"][0]["frame"] == 14
+    saved = json.loads(await call(tool, checks=file.name, out="reviews/turn"))
+    assert saved.pop("report") == "reviews/turn/report.json" and saved == summary
+    assert (root / "reviews/turn/report.json").is_file()
+    (root / "linked-matte").symlink_to(root / "eyes", target_is_directory=True)
+    for bad in ("../escape", "linked-matte", str(root / "eyes")):
+        plan["occlusion"]["face"]["protected"] = bad
+        file.write_text(json.dumps(plan))
+        assert (await client.call_tool(tool, dict(checks=file.name, out="bad-review"))).isError
+        assert not (root / "bad-review").exists()
+
+
+def edit_fixture(root):
+    data = dict(
+        fps="24",
+        size=[32, 18],
+        clips=[
+            dict(
+                id="shot",
+                start=0,
+                end=2,
+                nodes=[dict(id="plate", op="source", source="{frame}.png")],
+            )
+        ],
+    )
+    (root / "edit.json").write_text(json.dumps(data))
+    return dict(source="edit.json", out="render", checkpoint="cache")
+
+
+async def check_estimate(call, client, root):
+    request = edit_fixture(root)
+    tool = "astrally_finish_estimate"
+    before = set(root.rglob("*"))
+    info = json.loads(await call(tool, **request))
+    (volume,) = info["uncompressed_bytes"]
+    assert volume["bytes"] == 6 * 32 * 18 * 8 + 4000 * 6
+    assert [r["path"] for r in volume["paths"]] == ["render", "cache"]
+    assert set(root.rglob("*")) == before
+    for key in ("source", "out", "checkpoint"):
+        assert (await client.call_tool(tool, {**request, key: "../escape"})).isError
+
+
+def test_opt_in_finish_stdio(tmp_path):
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    pytest.importorskip("OpenEXR")
+    pytest.importorskip("opentimelineio")
+    pytest.importorskip("cv2")
+    request = edit_fixture(tmp_path)
+    for frame, color in enumerate(("red", "blue")):
+        Image.new("RGB", (32, 18), color).save(tmp_path / f"{frame}.png")
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-B", "-m", "astrally.cli", "mcp", "--root", str(tmp_path), "--allow-finish-render"],
+    )
+
+    async def exercise():
+        async with stdio_client(params) as streams, ClientSession(*streams) as client:
+            await client.initialize()
+            tool = "astrally_finish_render"
+            tools = {t.name: t for t in (await client.list_tools()).tools}
+            assert not tools[tool].annotations.readOnlyHint
+            for out, hits in [("first", 0), ("second", 2)]:
+                result = await client.call_tool(tool, dict(request, out=out))
+                assert not result.isError, result.content
+                data = json.loads(result.content[0].text)
+                assert data["checkpoint_hits"] == hits and not data["art_approved"]
+                assert (tmp_path / data["report"]).is_file()
+            assert (await client.call_tool(tool, dict(request, out="first"))).isError
+            file = tmp_path / "edit.json"
+            data = json.loads(file.read_text())
+            (tmp_path / "linked.png").symlink_to(tmp_path / "1.png")
+            for path in ("linked.png", "../1.png", str(tmp_path / "1.png")):
+                data["clips"][0]["nodes"][0]["source"] = path
+                file.write_text(json.dumps(data))
+                assert (await client.call_tool(tool, request)).isError
+                assert not (tmp_path / "render").exists()
+
+    asyncio.run(asyncio.wait_for(exercise(), timeout=30))
+
+
 def test_stdio(tmp_path):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -257,10 +427,17 @@ def test_stdio(tmp_path):
                 "astrally_shot",
                 "astrally_fit",
                 "astrally_atlas",
+                "astrally_review_events",
+                "astrally_cut_report",
+                "astrally_finish_estimate",
                 "astrally_check",
                 "astrally_world_query",
             }
-            assert {t.name for t in tools if not t.annotations.readOnlyHint} == {"astrally_atlas"}
+            assert {t.name for t in tools if not t.annotations.readOnlyHint} == {
+                "astrally_atlas",
+                "astrally_review_events",
+                "astrally_cut_report",
+            }
             assert all(
                 not t.annotations.destructiveHint and not t.annotations.openWorldHint for t in tools
             )
@@ -278,6 +455,9 @@ def test_stdio(tmp_path):
             await check_context_pages(call, result.contents[0].text)
             await check_japanimation(call, client)
             await check_atlas(call, client, tmp_path)
+            await check_event_review(call, client, tmp_path)
+            await check_cut_report(call, client, tmp_path)
+            await check_estimate(call, client, tmp_path)
             assert (await client.call_tool("astrally_context", {"cursor": "invalid"})).isError
 
             from astrally.procedural.compiler import build

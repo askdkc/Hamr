@@ -85,16 +85,42 @@ class Edit(Record):
     def tick(self, f, rate=48000):
         return round(Fraction(f * rate) / Fraction(self.fps))
 
+    def intervals(self):
+        """Yield half-open spans in a checked edit, preserving compositing order."""
+        if all(c.track == 0 and c.transition == "cut" for c in self.clips):
+            for clip in self.clips:
+                yield clip.start, clip.end, [clip]
+            return
+        starts = {}
+        edges = set()
+        for clip in self.clips:
+            starts.setdefault(clip.start, []).append(clip)
+            edges.update((clip.start, clip.end))
+        cuts = sorted(edges)
+        active = []
+        for a, b in zip(cuts, cuts[1:], strict=False):
+            active = [clip for clip in active if clip.end > a]
+            active.extend(starts.get(a, ()))
+            active.sort(key=lambda c: c.track)  # Stable, incoming shot follows outgoing.
+            yield a, b, active
+
+    def picture_frames(self):
+        for start, end, active in self.intervals():
+            for frame in range(start, end):
+                yield frame, active
+
     def check(self):
         if not 1 <= Fraction(self.fps) <= 240:
             raise ValueError("Invalid frame rate")
         if len({c.id for c in self.clips}) != len(self.clips):
             raise ValueError("Duplicate shot identity")
+        frames = self.frames
         for s in self.clips + self.audio + self.titles + self.black + self.holds:
-            if not s.start < s.end <= self.frames:
+            if not s.start < s.end <= frames:
                 raise ValueError(f"Invalid edit span {s.start}..{s.end}")
         self.clips.sort(key=lambda c: (c.track, c.start))
         previous = {}
+        older_end = {}
         for c in self.clips:
             prev = previous.get(c.track)
             join = prev.end if prev else 0
@@ -106,10 +132,12 @@ class Edit(Record):
                 raise ValueError(f"Expected an explicit overlap for transition on {c.id}")
             if join > c.start and (join - c.start < 3 or c.start <= prev.start):
                 raise ValueError("Transition needs three frames and ordered shots")
-            if sum(x.track == c.track and x.start <= c.start < x.end for x in self.clips) > 2:
+            # Ends increase strictly on each track. Only the penultimate end matters.
+            if older_end.get(c.track, 0) > c.start:
                 raise ValueError("Triple overlap")
+            older_end[c.track] = join
             previous[c.track] = c
-        if 0 not in previous or previous[0].end != self.frames:
+        if 0 not in previous or previous[0].end != frames:
             raise ValueError("Missing primary video coverage")
         for t in self.titles:
             if any(ch in t.text for ch in ("\r", "{", "}", "\\", "\n\n")):
@@ -354,9 +382,8 @@ def exchange(edit, work):
         rate=fps,
         available_range=span(0, edit.frames, fps),
     )
-    cuts = sorted({0, edit.frames, *(c.start for c in edit.clips), *(c.end for c in edit.clips)})
-    for a, b in zip(cuts, cuts[1:], strict=False):
-        active = [c.id for c in edit.clips if c.start <= a < c.end]
+    for a, b, layers in edit.intervals():
+        active = [c.id for c in layers]
         clip = schema.Clip(name="+".join(active), source_range=span(a, b - a, fps))
         clip.media_reference = seq.clone()
         track.append(clip)

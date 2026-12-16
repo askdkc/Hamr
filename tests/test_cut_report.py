@@ -292,3 +292,66 @@ def test_last_car_layout(tmp_path):
     result = check(tmp_path, plan)["artwork"][0]["parts"]["car"]
     assert round(result["bounds"]["current"][2], 2) == 55.17
     assert result["bounds"]["artwork"] is result["bounds"]["previous"] is None
+
+
+def test_blocking_art_coverage_proportions_and_relative_motion(tmp_path):
+    from test_japanimation_world import run, shot
+
+    scene = shot()
+    scene["nodes"]["far"] = dict(position=[0, 0, -1])
+    run(tmp_path, scene)
+    path = tmp_path / "take/report.json"
+    view = dict(yaw=0, pitch=0, radius=15)
+    plan = dict(
+        cut="turn",
+        fps=60,
+        start=10,
+        endExclusive=17,
+        blocking=dict(
+            report="take/report.json",
+            sha256=sha256(path),
+            tracks=dict(
+                head=dict(views=dict(front=view), direction="right", min_scale=1),
+                far=dict(direction="still"),
+                body=dict(views=dict(front=view)),
+            ),
+            near_to_far=["head", "far"],
+            most_to_least_travel=["head", "far"],
+            pairs=dict(face=dict(root="head", tip="nose", reference_m=0.05, min_motion_m=0.001)),
+        ),
+    )
+    result = check(tmp_path, plan)["blocking"]
+    head = result["tracks"]["head"]
+    assert head["missing_views"][-1] == 16 and 10 not in head["missing_views"]
+    assert result["tracks"]["body"]["missing_views"] == []
+    assert head["samples"][-1]["yaw"] < -90
+    assert head["direction_matches"] and head["scale_matches"]
+    assert head["dx_px"] == pytest.approx(6.4)
+    assert not result["depth_order_errors"] and result["travel_order_matches"]
+    nose = result["pairs"]["face"]
+    assert nose["outside_reference"] == [] and nose["below_motion_target"]
+    assert nose["samples"][-1]["projected_px"] > nose["samples"][0]["projected_px"]
+    path.write_text("{}")
+    with pytest.raises(ValueError, match="Changed blocking"):
+        check(tmp_path, plan, out="bad")
+
+
+def test_protected_mask_crossing_between_midpoints(tmp_path):
+    for layer in ("eyes", "glare"):
+        folder = tmp_path / layer
+        folder.mkdir()
+        for i in range(40):
+            mask = Image.new("L", (64, 32))
+            if layer == "eyes" and i != 9:
+                mask.paste(255, (10, 10, 20, 20))
+            elif layer == "glare" and i == 35:
+                mask.paste(80, (15, 0, 28, 32))
+            mask.save(folder / f"frame-{i:06d}.png")
+    check_spec = dict(protected="eyes", foreground="glare", kind="lens")
+    plan = dict(cut="turn", fps=60, start=0, endExclusive=40, occlusion=dict(lead=check_spec))
+    result = check(tmp_path, plan)["occlusion"]["regions"]["lead"]
+    assert result["hits"] == [dict(frame=35, pixels=50, fraction=0.5, bounds=[15, 10, 20, 20])]
+    assert result["absent"] == [9]
+    Image.new("L", (32, 16)).save(tmp_path / "eyes/frame-000000.png")
+    with pytest.raises(ValueError, match="Unregistered"):
+        check(tmp_path, plan, out="bad")

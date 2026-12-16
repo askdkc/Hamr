@@ -463,3 +463,5 @@ The second command requires real Metal/MPS access. It exercises the
 installed CLI, actual Cycles and MSL renders, and a native-only seek with
 Blender deliberately unavailable. Automated tests leave the visual choice
 to an explicit review of rendered evidence.
+
+See [event review](EventReview.md) for retimed cel changes, coverage gaps and independent playback checks at two frame rates.

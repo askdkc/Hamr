@@ -34,6 +34,14 @@ def register(sub):
             parser.add_argument("--reuse", type=Path)
         if name == "render":
             parser.add_argument("--proxy", action="store_true")
+            parser.add_argument(
+                "--estimate", action="store_true", help="Report raw space budgets without rendering"
+            )
+            parser.add_argument(
+                "--checkpoint",
+                type=Path,
+                help="Recover and retain verified shot EXRs across interruptions",
+            )
             parser.add_argument("--device", choices=["cpu", "metal"], default="cpu")
         if name == "deliver":
             from .profiles import PROFILES
@@ -56,9 +64,14 @@ def main(args):
 
             result = run(args.source, args.out, args.reuse)
         elif args.operation == "render":
-            from .render import run
+            from .render import estimate, run
 
-            result = run(args.source, args.out, args.reuse, args.proxy, args.device)
+            if args.estimate:
+                result = estimate(args.source, args.out, args.proxy, args.checkpoint)
+            else:
+                result = run(
+                    args.source, args.out, args.reuse, args.proxy, args.device, args.checkpoint
+                )
         elif args.operation == "verify":
             from .delivery import verify
 

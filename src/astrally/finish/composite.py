@@ -2,13 +2,10 @@
 
 from typing import Literal
 
-import cv2
 import numpy as np
 from pydantic import Field, FiniteFloat
 
 from astrally.movie.project import Name, Record, Text
-
-from .paint import matte
 
 
 class Node(Record):
@@ -68,6 +65,8 @@ def read(path):
                 + [c["A"].pixels if "A" in c else np.ones_like(c["R"].pixels)],
                 -1,
             ).astype("f")
+    import cv2
+
     src = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
     if (
         src is None
@@ -104,6 +103,8 @@ def blend(a, b, weight, *, over=False):
 
 
 def blur(p, sigma, backend):
+    import cv2
+
     radius = int(np.ceil(sigma * 3))
     kernel = cv2.getGaussianKernel(radius * 2 + 1, sigma, cv2.CV_32F).ravel()
     if backend == "cpu":
@@ -137,8 +138,9 @@ def processor(node, path, assets):
         else:
             transform = ocio.FileTransform(src=str(path), interpolation=ocio.INTERP_LINEAR)
             proc = ocio.Config.CreateRaw().getProcessor(transform)
-        deps = [assets.digest(assets.path(p)) for p in proc.getProcessorMetadata().getFiles()]
-        assets.processors[key] = proc.getDefaultCPUProcessor(), deps
+        paths = [assets.path(p) for p in proc.getProcessorMetadata().getFiles()]
+        deps = [assets.digest(p) for p in paths]
+        assets.processors[key] = proc.getDefaultCPUProcessor(), deps, paths
     return assets.processors[key]
 
 
@@ -150,6 +152,10 @@ def field(path, shape, channels):
 
 
 def effect(node, p, paths, assets, frame, backend):
+    import cv2
+
+    from .paint import matte
+
     op = node.op
     rgb, alpha = p[..., :3], p[..., 3:]
     h, w = shape = p.shape[:2]

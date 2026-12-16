@@ -21,8 +21,9 @@ paths with absolute paths. Choose a trusted project directory for the root.
 
 Keep one server process per project. All file arguments are relative to its root.
 The server uses local Python checks and never launches Blender, runs a submitted
-command, writes a take or grants approval. Only `astrally_atlas` can write review
-files, and only with an explicit `out`. Its tools are for the production agent.
+command or grants approval. The atlas, event and cut tools save review files
+only with an explicit `out`. Finish rendering requires the server option
+`--allow-finish-render`. Its tools are for the production agent.
 Keep the briefing and working notes out of blind review.
 
 ## A working session
@@ -65,7 +66,7 @@ Keep the briefing and working notes out of blind review.
 4. Call `astrally_check` with
    `{"files":["examples/minimal.yaml","examples/world/terrace.json"]}`.
    Check up to 16 character YAML, character master or sheet reviews, world,
-   board, board lock or creation JSON files. A failed file has an error and sets the batch's `valid` to false.
+   board, board lock, event plan or creation JSON files. A failed file has an error and sets the batch's `valid` to false.
    World checks cover the timeline, asset pins and board shot IDs. Creation
    plans report routing and review criteria. Rendering and assembly remain
    separate steps.
@@ -106,6 +107,30 @@ Keep the briefing and working notes out of blind review.
    `surface_depth_frames` for separate fog-free depth captures and `totals`
    for sky, extended and transparent pixel counts. A successful
    reconstruction leaves visual review pending.
+
+9. Call `astrally_review_events` with
+   `{"plan":"events.json","cut":"C10"}` for an in-memory page of events.
+   Pass `next_offset` as `offset` for the next page and use `limit` from 1 to 32.
+   Check the same `plan_sha256` across pages. Add `"out":"reviews/events-01"`
+   to save a full report and HTML viewer. Optional directory arguments are
+   `frames`, `sources`, `compare` and `stills`. The cut and page filter the reply
+   only. Check the inspected count and compare clock mismatches separately
+   from luma peaks. Read `astrally_guide` with `{"name":"event-review"}` for the
+   [plan and media formats](../../../../docs/EventReview.md).
+10. Call `astrally_cut_report` with `{"checks":"checks.json"}` for world
+    blocking and occlusion checks. Summaries include counts and the first
+    eight findings per list. Add a fresh `out` directory for full details
+    or standalone artwork comparisons. Use the CLI for take, pan, playback,
+    phase and asset registry checks.
+11. Call `astrally_finish_estimate` with
+    `{"source":"edit.json","out":"takes/one","checkpoint":"work/cache"}`
+    to check storage without creating files. For rendering, launch the server
+    with `astrally mcp --root PROJECT --allow-finish-render` and install the
+    `finish` extra. Use `astrally_finish_render` with the same arguments to
+    render or resume into a fresh take. The cache must be separate. Check
+    `checkpoint_hits`, `unexpected_count` and the saved report. Set `proxy`
+    to true for a proxy and choose `device` as cpu or metal. Use the CLI for
+    OCIO and LUT files with external dependencies. See the `finishing` guide.
 
 Only the workflow lookup caches briefs, up to 64 in memory. Changes to the
 workflow catalog invalidate the ranking cache. Project evidence is read again

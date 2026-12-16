@@ -1,0 +1,256 @@
+{
+  "ticks_per_second": 240,
+  "fps": 60,
+  "compare_fps": 120,
+  "shots": [
+    {
+      "id": "C01",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "id": "Sanctuary",
+      "start": 800,
+      "end": 1200
+    },
+    {
+      "id": "C02",
+      "start": 1200,
+      "end": 1600
+    },
+    {
+      "id": "C03",
+      "start": 1600,
+      "end": 2200
+    },
+    {
+      "id": "C04",
+      "start": 2200,
+      "end": 2800
+    },
+    {
+      "id": "Promise",
+      "start": 2800,
+      "end": 3200
+    },
+    {
+      "id": "C05",
+      "start": 3200,
+      "end": 4000
+    },
+    {
+      "id": "C06",
+      "start": 4000,
+      "end": 4400
+    },
+    {
+      "id": "Silence",
+      "start": 4400,
+      "end": 4800
+    },
+    {
+      "id": "C07",
+      "start": 4800,
+      "end": 5200
+    },
+    {
+      "id": "C08",
+      "start": 5200,
+      "end": 5600
+    },
+    {
+      "id": "C09",
+      "start": 5600,
+      "end": 6000
+    },
+    {
+      "id": "C10",
+      "start": 6000,
+      "end": 6800,
+      "segments": [
+        {
+          "until": 6150,
+          "source": "orbit",
+          "camera": "orbit",
+          "first": 0,
+          "stop": 35
+        },
+        {
+          "until": 6330,
+          "source": "red",
+          "camera": "red",
+          "first": 0,
+          "stop": 180
+        },
+        {
+          "until": 6460,
+          "source": "orbit",
+          "camera": "orbit",
+          "first": 35,
+          "stop": 65
+        },
+        {
+          "until": 6640,
+          "source": "blue",
+          "camera": "blue",
+          "first": 0,
+          "stop": 180
+        },
+        {
+          "until": 6800,
+          "source": "orbit",
+          "camera": "orbit",
+          "first": 65,
+          "stop": 100
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "start": 6800,
+      "end": 7400
+    },
+    {
+      "id": "Reach",
+      "start": 7400,
+      "end": 7900
+    },
+    {
+      "id": "C12",
+      "start": 7900,
+      "end": 8300
+    },
+    {
+      "id": "Vow",
+      "start": 8300,
+      "end": 8800
+    },
+    {
+      "id": "C13",
+      "start": 8800,
+      "end": 9400
+    },
+    {
+      "id": "C14A",
+      "start": 9400,
+      "end": 10000
+    },
+    {
+      "id": "C14B",
+      "start": 10000,
+      "end": 10400
+    },
+    {
+      "id": "C15",
+      "start": 10400,
+      "end": 10700
+    },
+    {
+      "id": "C16",
+      "start": 10700,
+      "end": 11000
+    },
+    {
+      "id": "C17",
+      "start": 11000,
+      "end": 11300
+    },
+    {
+      "id": "Chorus",
+      "start": 11300,
+      "end": 11700
+    },
+    {
+      "id": "C18",
+      "start": 11700,
+      "end": 12000
+    },
+    {
+      "id": "Echo",
+      "start": 12000,
+      "end": 12300
+    },
+    {
+      "id": "C19",
+      "start": 12300,
+      "end": 12600
+    },
+    {
+      "id": "C20",
+      "start": 12600,
+      "end": 14400
+    }
+  ],
+  "exposures": [
+    {
+      "source": "orbit",
+      "frame": 0,
+      "character": "Kanon",
+      "part": "body",
+      "cel": "profile"
+    },
+    {
+      "source": "orbit",
+      "frame": 65,
+      "character": "Kanon",
+      "part": "body",
+      "cel": "rear"
+    },
+    {
+      "source": "orbit",
+      "frame": 76,
+      "character": "Kanon",
+      "part": "body",
+      "cel": "profile"
+    },
+    {
+      "source": "orbit",
+      "frame": 0,
+      "character": "Sena",
+      "part": "body",
+      "cel": "profile"
+    },
+    {
+      "source": "orbit",
+      "frame": 65,
+      "character": "Sena",
+      "part": "body",
+      "cel": "rear"
+    },
+    {
+      "source": "orbit",
+      "frame": 76,
+      "character": "Sena",
+      "part": "body",
+      "cel": "profile"
+    }
+  ],
+  "cues": [
+    {
+      "tick": 5200,
+      "kind": "takeoff",
+      "note": "Flight direction and depth"
+    },
+    {
+      "tick": 6796,
+      "kind": "flash",
+      "note": "End of central flash",
+      "effect": "scene"
+    },
+    {
+      "tick": 10000,
+      "kind": "motion",
+      "note": "Dance to finishing pose"
+    },
+    {
+      "tick": 12600,
+      "kind": "motion",
+      "note": "Pullback"
+    },
+    {
+      "tick": 13800,
+      "kind": "title",
+      "note": "Title fade begins"
+    }
+  ]
+}

@@ -365,3 +365,77 @@ def test_shadow_flicker_within_a_look(tmp_path):
     write(src, dict(recipe, max_color_delta=0))
     with pytest.raises(ValueError, match="Temporal color"):
         paint.run(src, tmp_path / "strict", tmp_path / "audit")
+
+
+def test_interval_sweep_preserves_layers_and_detects_triples():
+    def clip(name, track, a, b, transition="cut"):
+        return dict(
+            id=name,
+            track=track,
+            start=a,
+            end=b,
+            transition=transition,
+            nodes=[dict(id="x", op="source", source="x.png")],
+        )
+
+    clips = [
+        clip("fg", 1, 1, 16),
+        clip("next", 0, 6, 20, "dip"),
+        clip("base", 0, 0, 12),
+        clip("new_fg", 1, 9, 17, "wipe"),
+        clip("text", 3, 1, 5),
+    ]
+    edit = timeline.Edit.model_validate(dict(clips=clips, fps="60", size=[32, 18]))
+    edit.check()
+    assert list(edit.picture_frames()) == [
+        (i, [c for c in edit.clips if c.start <= i < c.end]) for i in range(edit.frames)
+    ]
+    edit.clips.append(timeline.Clip.model_validate(clip("third", 0, 9, 24, "wipe")))
+    with pytest.raises(ValueError, match="Triple"):
+        edit.check()
+
+
+def test_interrupted_checkpoint_repair_and_shared_source(tmp_path, monkeypatch):
+    src = fixture(tmp_path)
+    cache = tmp_path / "cache"
+    out = tmp_path / "recovered"
+    clean = tmp_path / "clean"
+    original = render.graph
+
+    def interrupt(nodes, assets, frame, *rest):
+        if frame == 5:
+            raise InterruptedError("stop")
+        return original(nodes, assets, frame, *rest)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(render, "graph", interrupt)
+        with pytest.raises(InterruptedError):
+            render.run(src, out, checkpoint=cache)
+    assert not out.exists()
+    assert len(list(cache.glob("*.exr"))) == 5
+    next(cache.glob("*.exr")).write_bytes(b"broken")
+    recovered = render.run(src, out, checkpoint=cache)
+    # Shots a and b share source frames 0..6, even within the first run.
+    assert recovered["checkpoint_hits"] == 11
+    render.run(src, clean)
+    for file in ["mix.wav", "fx.wav", "frames.json"]:
+        assert (out / file).read_bytes() == (clean / file).read_bytes()
+    for file in (out / "master").glob("*.exr"):
+        np.testing.assert_array_equal(
+            composite.read(file), composite.read(clean / "master" / file.name)
+        )
+    Image.new("RGB", (320, 180), "red").save(tmp_path / "1.png")
+    assert render.run(src, tmp_path / "changed", checkpoint=cache)["checkpoint_hits"] == 14
+    assert render.run(src, tmp_path / "next", checkpoint=cache)["checkpoint_hits"] == 15
+
+
+def test_estimate_shared_volume_no_write(tmp_path, monkeypatch):
+    src = fixture(tmp_path)
+    out = tmp_path / "new"
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(render, "disk_usage", lambda _: SimpleNamespace(free=1))
+    result = render.estimate(src, out, checkpoint=tmp_path / "cache")
+    (volume,) = result["uncompressed_bytes"]
+    assert volume["bytes"] == (15 + 15 + 12) * 320 * 180 * 8 + 24024 * 2 * 6
+    assert not volume["fits"] and not out.exists() and not (tmp_path / "cache").exists()

@@ -67,6 +67,10 @@ class Pulses:
         self.exceeded: list[int] = []
         self.repeats: list[int] = []
 
+    def reset_history(self) -> None:
+        """Start a new interval without sampling across an edit or a gap."""
+        self.last = self.previous = None
+
     def sample(self, image: Image.Image, index: int) -> None:
         y = np.asarray(
             image.convert("RGB").convert("L", (0.2126, 0.7152, 0.0722, 0)), dtype=np.float32

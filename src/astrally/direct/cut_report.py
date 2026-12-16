@@ -10,7 +10,7 @@ from pydantic import Field
 
 from astrally.movie.project import Record, Text, read_json, sha256
 
-from . import cut_art, pan_quality
+from . import blocking_checks, cut_art, pan_quality
 from .backends import Data, save
 from .rife import _png
 
@@ -25,6 +25,8 @@ class Checks(Record):
     phases: list[cut_art.Phase] = Field(default_factory=list)
     assets: Text | None = None
     playback: bool = False
+    blocking: blocking_checks.Blocking | None = None
+    occlusion: dict[Text, cut_art.Occlusion] = Field(default_factory=dict)
 
 
 def _mean(rows: list[Data], key: str) -> float | None:
@@ -137,12 +139,24 @@ def command(args: argparse.Namespace) -> Data:
         if not args.take or getattr(args, "out", None):
             raise ValueError("Provide a take or use --checks with --out")
         return _take(args)[0]
-    if not args.out or args.out.exists() or args.out.is_symlink():
+    if not args.out:
+        raise ValueError("Use --out with a new evidence directory")
+    return assess(args)
+
+
+def assess(args: argparse.Namespace, *, validate=None) -> Data:
+    if args.out and (args.out.exists() or args.out.is_symlink()):
         raise ValueError("Use --out with a new evidence directory")
     digest = sha256(args.checks)
     plan = Checks.model_validate(read_json(args.checks))
+    if validate:
+        validate(plan)
+    if not args.out and (plan.artwork or plan.phases or args.take):
+        raise ValueError("Use --out with a new evidence directory")
     start, end, fps = plan.start, plan.end, plan.fps
-    if start >= end or not (plan.pan or plan.artwork or plan.assets):
+    if start >= end or not (
+        plan.pan or plan.artwork or plan.assets or plan.blocking or plan.occlusion
+    ):
         raise ValueError("Expected a nonempty cut and at least one check")
     frames = [key.frame for key in plan.artwork]
     if len(set(frames)) != len(frames) or any(not start <= f < end for f in frames):
@@ -177,10 +191,18 @@ def command(args: argparse.Namespace) -> Data:
             for name, track in plan.pan.items()
         },
     )
+    if plan.occlusion:
+        result["occlusion"] = cut_art.overlaps(root, plan.occlusion, start, end)
+    if plan.blocking:
+        result["blocking"] = blocking_checks.measure(root, plan.blocking, start, end, fps)
     if plan.assets:
         from astrally.movie.asset_usage import audit
 
         result["assets"] = audit(root / plan.assets, plan.cut)
+    if not args.out:
+        if sha256(args.checks) != digest:
+            raise ValueError("Changed cut checks")
+        return result
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp)

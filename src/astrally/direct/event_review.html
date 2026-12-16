@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrally · Event review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101319;color:#edf1f7;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1400px;margin:auto;padding:28px 4vw}
+header{border-bottom:1px solid #323842}
+h1,h2,p{margin:0 0 .5em}h1{font-size:26px;font-weight:550}h2{font-size:21px}
+small,summary,p{color:#a8b3c5}small{letter-spacing:.08em;font-size:12px}
+main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px}
+button,select,a{color:inherit;background:#212733;border:1px solid #373f4e;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+a{float:right;text-decoration:none}
+button:hover,button[aria-current=true]{background:#314045;color:#83efd4;border-color:#68d8bf}
+nav{display:grid;gap:4px;max-height:61vh;overflow:auto;padding:4px 8px 4px 0}
+nav button{text-align:left;display:grid;grid-template-columns:4em 1fr;gap:6px}
+nav span,summary{font:13px/1.6 ui-monospace,monospace}
+select{width:100%;margin-bottom:10px}
+#bar{height:14px;position:relative;background:#303743;margin:20px 0 10px}
+#bar i,#cursor{position:absolute;height:100%;background:#58b6a6}
+#cursor{height:24px;top:-5px;width:3px;background:#ffc774;z-index:1}
+#status{color:#ffc774}
+#pair{display:flex;gap:8px;margin:16px 0}
+figure{margin:0;flex:1;min-width:0}
+img{display:block;width:100%;object-fit:contain;background:#080a0e}
+figure img{height:clamp(180px,29vw,52vh)}
+#strip{overflow:auto;display:flex;gap:5px;margin:12px 0}
+#strip button{min-width:120px;padding:4px;font-size:12px}
+#strip img{height:68px}
+#controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#controls input{flex:1;accent-color:#82e2cc}
+#detail{padding:20px 0;border-top:1px solid #393e49;margin-top:20px}
+#sheet img{height:auto;max-height:55vh;margin:8px 0}
+#sheet a{padding:2px 10px;font-size:13px}
+#list b{color:#ffc774}
+summary{cursor:pointer}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse;gap:16px}nav{max-height:235px}figure img{height:150px}#pair{flex-wrap:wrap}}
+</style>
+<header>
+<a href="report.json">Report ↗</a>
+<small>ASTRALLY &nbsp; / &nbsp; EDIT REVIEW</small>
+<h1 id="headline"></h1>
+<div id="bar"><div id="cursor"></div></div>
+<p id="coverage"></p><div id="status"></div>
+</header>
+<main>
+<aside><select id="filter" aria-label="Event type"></select><nav id="list"></nav></aside>
+<section>
+<small id="clock"></small>
+<h2 id="title"></h2><p id="note"></p>
+<div id="player">
+<div id="pair">
+<figure id="source"><figcaption id="src"></figcaption><img id="original" alt="Source"></figure>
+<figure><figcaption id="dst"></figcaption><img id="picture" alt="Edit"></figure>
+</div>
+<div id="controls">
+<button id="play">Play 1×</button><button id="slow">¼×</button>
+<button id="prev" aria-label="Previous frame">‹</button>
+<input type="range" id="slider" aria-label="Frame">
+<button id="next" aria-label="Next frame">›</button>
+</div>
+<div id="strip"></div><p id="delta"></p>
+</div>
+<div id="sheet" hidden><img id="reference" alt="Supplied reference sheet">
+<a id="open" target="_blank" rel="noopener">Full size ↗</a>
+<small>SUPPLIED REFERENCE SHEET</small></div>
+<div id="detail"></div>
+<details><summary>Uninspected ranges · end exclusive</summary><p id="gaps"></p></details>
+</section>
+</main>
+<script>
+"use strict";
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const [num,den=1]=data.fps.split('/').map(Number), fps=num/den;
+const {planned,inspected,regular,events,start}=data;
+const pct=n=>100*n/planned.total+'%';
+const samples=new Map((data.samples||[]).map(r=>[r.frame,r]));
+const labels={cel_change:'Cel change',regular:'Midpoint',edit:'Intentional edit'};
+const label=k=>labels[k]||k[0].toUpperCase()+k.slice(1);
+const time=n=>(n/fps).toFixed(3)+' s';
+const text=(id,msg)=>$(id).textContent=msg;
+const button=(msg,action)=>{
+  const b=document.createElement('button');
+  b.textContent=msg;b.onclick=action;return b;
+};
+text('headline',events.length+' events · '+data.fps+' fps');
+text('coverage',regular.frames+' midpoint frames  ·  '+planned.frames+' planned  ·  '+(inspected?.frames||0)+' of '+planned.total+' inspected');
+const check=data.clock_comparison;
+text('status',(!inspected?'Planning only · No media inspected':check?
+  check.pairs+' shared times · '+check.mismatched.length+' mismatches':'Single rate inspected')+' · Visual review pending');
+for(const [a,b] of planned.ranges){
+  const i=document.createElement('i');
+  i.style.left=pct(a-start);i.style.width=pct(b-a);i.title=a+'–'+(b-1);
+  $('bar').append(i);
+}
+text('gaps',(inspected?.gaps||[[start,data.endExclusive]]).map(r=>r.join('–')).join(', ')||'None');
+$('player').hidden=!inspected;
+let current,request=0,frame;
+function pause(){
+  cancelAnimationFrame(request);request=0;text('play','Play 1×');
+}
+function show(n){
+  const row=samples.get(n);
+  if(!row)return;
+  frame=n;
+  $('slider').value=n;
+  $('source').hidden=!row.original;
+  if(row.original){
+    $('original').src=row.original;
+    text('src',row.source+' · '+row.source_frame);
+  }
+  $('picture').src=row.picture;
+  text('dst','Edit '+n+' · '+time(n));
+  text('delta',row.previous===null?'Start of inspected interval':
+    (row.intentional_edit?'Intentional edit':'Change from '+row.previous)+' · Mean absolute RGBA difference '+row.rgba_mae.map(v=>v.toFixed(2)).join(' / '));
+  for(const b of $('strip').children)b.setAttribute('aria-current',+b.value===n);
+}
+function select(e){
+  pause();current=e;
+  const [a,b]=e.window;
+  for(const item of $('list').children)item.setAttribute('aria-current',events[item.value]===e);
+  $('cursor').style.left=pct(e.frame-start);
+  text('clock',(e.cut||'End')+'   /   FRAME '+e.frame+'   /   '+time(e.frame));
+  text('title',label(e.kind)+(e.character?' · '+e.character:'')+(e.part?' / '+e.part:''));
+  text('note',(e.displayed?'':'Skipped on this clock · ')+(e.note||
+    (e.source?e.source+' '+e.source_frame+' · '+(e.previous||'hidden')+' → '+(e.cel||'hidden'):'Review the transition in context')));
+  text('detail','Review frames '+a+'–'+(b-1)+' at '+data.fps+' fps'+
+    (e.compare_window?' · '+e.compare_window[0]+'–'+(e.compare_window[1]-1)+' at '+data.compare_fps+' fps':'')+
+    ' · Edit tick '+e.tick);
+  const ref=data.references?.[e.frame];
+  $('sheet').hidden=!ref;
+  if(ref){$('reference').src=ref.file;$('open').href=ref.file}
+  if(!inspected)return;
+  $('slider').min=a;$('slider').max=b-1;
+  $('strip').replaceChildren();
+  for(let i=a;i<b;i++){
+    const row=samples.get(i);
+    const btn=button(i,()=>{pause();show(i)});btn.value=i;
+    for(const src of [row.original,row.picture])if(src){
+      const img=new Image();img.src=src;img.alt='';btn.append(img);
+    }
+    $('strip').append(btn);
+  }
+  show(Math.min(e.frame,b-1));
+  const focus=$('strip').children[frame-a];
+  $('strip').scrollLeft=focus.offsetLeft-$('strip').firstChild.offsetLeft-$('strip').clientWidth/2+focus.offsetWidth/2;
+}
+function play(speed){
+  pause();const [a,b]=current.window,started=performance.now();
+  function step(t){
+    const n=a+Math.floor(Math.max(0,t-started)*speed*fps/1000)%(b-a);
+    if(frame!==n)show(n);
+    request=requestAnimationFrame(step);
+  }
+  text('play','Pause');request=requestAnimationFrame(step);
+}
+$('play').onclick=()=>request?pause():play(1);
+$('slow').onclick=()=>play(.25);
+$('slider').oninput=e=>{pause();show(+e.target.value)};
+$('prev').onclick=()=>{pause();show(Math.max(current.window[0],frame-1))};
+$('next').onclick=()=>{pause();show(Math.min(current.window[1]-1,frame+1))};
+for(const k of ['',...new Set(events.map(e=>e.kind))]){
+  $('filter').add(new Option(k?label(k):'All events',k));
+}
+function list(){
+  $('list').replaceChildren();
+  events.forEach((e,i)=>{
+    if($('filter').value&&e.kind!==$('filter').value)return;
+    const b=button(e.frame,()=>select(e));b.value=i;
+    const span=document.createElement('span');span.textContent=(e.cut||'')+' · '+label(e.kind)+(e.character?' · '+e.character:'');
+    if(data.references?.[e.frame]){
+      const mark=document.createElement('b');mark.textContent=' ◇';span.append(mark);
+    }
+    b.append(span);$('list').append(b);
+  });
+  select(events[$('list').firstChild.value]);
+}
+$('filter').onchange=list;list();
+const first=events.find(e=>e.kind==='cel_change');
+if(first){
+  select(first);
+  const selected=$('list').querySelector('[aria-current=true]');
+  $('list').scrollTop=selected.offsetTop-$('list').firstChild.offsetTop-$('list').clientHeight/2;
+}
+</script>
+</html>
