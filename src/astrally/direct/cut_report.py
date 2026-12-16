@@ -1,12 +1,28 @@
 """One immutable take, one cut. Keep unavailable checks explicit."""
 
 import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import ImageChops, ImageStat
+from pydantic import Field
 
-from astrally.movie.project import read_json, sha256
+from astrally.movie.project import Record, Text, read_json, sha256
 
+from . import cut_art, pan_quality
+from .backends import save
 from .rife import _png
+
+
+class Checks(Record):
+    cut: Text
+    fps: int = Field(gt=0)
+    start: int = Field(ge=0)
+    end: int = Field(le=1_000_000, alias="endExclusive")
+    pan: dict[Text, pan_quality.Pan] = Field(default_factory=dict)
+    artwork: list[cut_art.Artwork] = Field(default_factory=list)
+    assets: Text | None = None
+    playback: bool = False
 
 
 def _mean(rows, key):
@@ -21,7 +37,7 @@ def _pixels(folder, row):
     return _png(path).convert("RGBA").convert("RGBa")
 
 
-def command(args):
+def _take(args):
     path = args.take / "report.json"
     digest = sha256(path)
     take = read_json(path)
@@ -31,7 +47,9 @@ def command(args):
     if not rows or take.get("cuts") or [r["frame"] for r in rows] != clock:
         raise ValueError("Expected one complete cut")
     ref = None
+    ref_digest = None
     if args.reference:
+        ref_digest = sha256(args.reference / "report.json")
         ref = read_json(args.reference / "report.json")
         if (
             any(
@@ -107,4 +125,74 @@ def command(args):
         result.update(warp_reduction=checks.get("warp_reduction"), hair_actions=checks["repairs"])
     if sha256(path) != digest:
         raise ValueError("Changed take report")
+    if ref_digest and sha256(args.reference / "report.json") != ref_digest:
+        raise ValueError("Changed reference report")
+    return result, take, ref, ref_digest
+
+
+def command(args):
+    if not getattr(args, "checks", None):
+        if not args.take or getattr(args, "out", None):
+            raise ValueError("Provide a take or use --checks with --out")
+        return _take(args)[0]
+    if not args.out or args.out.exists() or args.out.is_symlink():
+        raise ValueError("Use --out with a new evidence directory")
+    digest = sha256(args.checks)
+    plan = Checks.model_validate(read_json(args.checks))
+    start, end, fps = plan.start, plan.end, plan.fps
+    if start >= end or not (plan.pan or plan.artwork or plan.assets):
+        raise ValueError("Expected a nonempty cut and at least one check")
+    frames = [key.frame for key in plan.artwork]
+    if len(set(frames)) != len(frames) or any(not start <= f < end for f in frames):
+        raise ValueError("Expected unique artwork frames inside the cut")
+    if plan.playback and (len(frames) != end - start or len(frames) < 2):
+        raise ValueError("Playback requires artwork for every frame of a multi-frame cut")
+    current = previous = None
+    result = dict(frames=end - start, fps=fps, review="pending")
+    if args.take:
+        for folder in (args.take, args.reference):
+            if folder and args.out.resolve().is_relative_to(folder.resolve()):
+                raise ValueError("Keep evidence outside the input takes")
+        result, take, ref, ref_digest = _take(args)
+        if (take["start"], take["endExclusive"], take["fps"]) != (start, end, fps):
+            raise ValueError("Check clock differs from take")
+        current = args.take, take
+        if ref:
+            previous = args.reference, ref
+            result["reference_sha256"] = ref_digest
+    elif args.reference or args.clip or args.baseline or args.roi:
+        raise ValueError("Reference and hair checks require a take")
+    root = args.checks.parent
+    result.update(
+        cut=plan.cut,
+        start=start,
+        endExclusive=end,
+        checks_sha256=digest,
+        checks_file=str(args.checks.resolve()),
+        director_approval="pending",
+        pan={
+            name: pan_quality.measure(root, track, start, end, fps)
+            for name, track in plan.pan.items()
+        },
+    )
+    if plan.assets:
+        from astrally.movie.asset_usage import audit
+
+        result["assets"] = audit(root / plan.assets, plan.cut)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.out.parent) as temp:
+        work = Path(temp)
+        result["artwork"] = [
+            cut_art.compare(root, work, spec, fps, current, previous)
+            for spec in sorted(plan.artwork, key=lambda key: key.frame)
+        ]
+        if plan.playback:
+            result["playback"] = cut_art.playback(work, result["artwork"], fps)
+        if sha256(args.checks) != digest:
+            raise ValueError("Changed cut checks")
+        for source, key in ((current, "report_sha256"), (previous, "reference_sha256")):
+            if source and sha256(source[0] / "report.json") != result[key]:
+                raise ValueError("Changed input take report")
+        save(work / "report.json", result)
+        work.rename(args.out)
     return result

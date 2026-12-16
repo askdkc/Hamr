@@ -40,10 +40,15 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     group = sub.add_parser("direct", help="Render authored shots or compare Metal and Cycles takes")
     ops = group.add_subparsers(dest="operation", required=True)
     cut = ops.add_parser(
-        "cut-report", help="Summarize line stability, contact, exposures and colour for one take"
+        "cut-report",
+        help="Check a cut for line stability, contact, colour, layout and background motion",
     )
     cut.set_defaults(func=main)
-    cut.add_argument("take", type=Path)
+    cut.add_argument("take", type=Path, nargs="?", help="Take directory (optional with --checks)")
+    cut.add_argument(
+        "--checks", type=Path, help="Cut clock and pan, artwork or asset checks (JSON)"
+    )
+    cut.add_argument("--out", type=Path, help="New evidence directory for --checks")
     cut.add_argument("--reference", type=Path, help="Matching reference take for RGB error")
     cut.add_argument("--clip", type=Path)
     cut.add_argument("--baseline", type=Path)

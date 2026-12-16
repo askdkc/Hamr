@@ -50,3 +50,79 @@ astrally direct cut-report line
 board fit と quality は暗い細線の幅の推定値、濃さの総量、線とシルエットの双方向平均距離を別に表示する。幅と総量は小さい方を大きい方で割る。初期90%での許容平均距離は線0.5px、外形1px。quality は95%を使う。顔と手などは品質計画の crops で矩形を指定する。写真の陰影や太い塗りを線と誤認する場合は元画像と領域を確認する。
 
 新規の比較用 H.264 は yuv444p。旧 yuv420p 素材のみの編集は元の色差形式を維持する。混在する場合は原画から同じ形式で出力し直す。配信用プレビューは yuv420p、RGBA 一致の判定は PNG で行う。
+
+## カットごとの背景・原画・共通資産の検査
+
+`astrally direct cut-report take --reference previous --checks checks.json --out review-01` で、既存のテイク検査に次の検査を追加する。使う項目だけを書く。テイクがない場合も `astrally direct cut-report --checks checks.json --out review-01` で動画や静止画を直接検査できる。相対パスの基準は各 JSON の親ディレクトリ。出力はテイクの外の新規ディレクトリに限る。
+
+`start` 以上 `endExclusive` 未満の絶対フレームを使う。先頭は 0。テイクを指定した場合は区間と fps の一致が必要。正常に測定できると標準出力と `review-01/report.json` に同じ結果を返す。終了コード 0 はレポート作成の成功を表す。方向違反などの判定は個別の結果を読む。入力の欠落、ピンの不一致やデコード失敗ではエラー終了する。映像レビューの `review` と監督承認の `director_approval` はともに `pending` のまま残る。
+
+### 背景の流向
+
+```json
+{
+  "cut": "C11", "fps": 60, "start": 1935, "endExclusive": 2040,
+  "pan": {
+    "patina": {"file": "Patina/tracks/01-Set.mov", "source_start": 1935, "expected": "right"},
+    "sprint": {"file": "Sprint/tracks/11-Run-Set.mov", "source_start": 0, "expected": "right"}
+  }
+}
+```
+
+- `astrally[motion]` が必要。背景だけの固定フレームレートの動画を使う。各トラックの `source_start`（既定 0）がカット先頭に対応する。任意の `sha256` で入力を固定できる。近景・遠景を別名で登録し、必要なら元動画のピクセルで `"roi": [x, y, 幅, 高さ]` を指定する。最小 32×32。左右反転済みなら `"mirrored": true` を記録する。測定は常に映像に見える向きで行う。
+- 前のコマから現在への変位を測る。右が正、左が負。時間パスの `backward_px` とは逆向き。各組の `frame` と `source_frame` は後のコマを指す。意図した止めや遮蔽は `"exclude": [{"start": 1950, "endExclusive": 1954, "reason": "hold"}]` とし、どちらかのコマが該当する組を除く。
+- 領域を 768×432 に変換し、49か所の 82×45 の窓を上下 12px、左右同幅の `radius`（既定 55、最大 60）で探索する。輝度の標準偏差が `min_contrast`（6）を超え、相関が `min_score`（0.86）を超える領域を使う。異なる方向が同点に近い場合は捨てる。採用数が `min_matches`（6）未満、または左右・静止のいずれも過半数を占めない組は `unknown`。作品の解像度や速度に応じて探索範囲と閾値を検証する。
+- `pan.<名前>.data` に各組の採用数、右向き比率、変位中央値（元動画の px/コマ）を保存する。`summary.status` は対象の全組が期待方向（`right` または `left`）なら `pass`。逆向きや静止があれば `fail` とし、`mismatched_frames` を示す。違反がなくても判定不能の組が残る場合や全組除外なら `unknown`。ブラーの質や自然さは再生して確認する。
+
+### 同一フレームの原画・前回・現行
+
+```json
+{
+  "cut": "C01", "fps": 60, "start": 0, "endExclusive": 180,
+  "artwork": [{
+    "frame": 167, "artwork": "key.png", "previous": "old.png", "current": "new.png",
+    "parts": {
+      "car": {
+        "roi": [390, 157, 192, 80], "layer": "tracks/01-Car.mov",
+        "masks": {"current": "body-mask.png"}, "threshold": 110, "width_range": [53, 56]
+      }
+    }
+  }]
+}
+```
+
+- テイク使用時は `current` を省き、`--reference` 使用時は `previous` も省く。該当フレームのハッシュを検証して取り出す。単独の静止画は指定時刻に対応するものを用意する。全画像は同じ画角の 8-bit RGB/RGBA PNG。原画の縦横比と一致させる。解像度換算による 1px 程度の丸めは許容する。
+- `layout` は原画の解像度に揃えた三画面。対象ごとの移動や拡縮は行わない。`parts` の矩形は原画座標で左上から x、y、幅、高さの順。各領域の三画面拡大と、原画からの乗算済み RGB 平均絶対差（0〜255）を残す。`_focus` は最大 8×8 分割で現行と原画の乗算済み RGBA 平均絶対差が最大の区画。差がなければ出さない。素材や陰影の良否は画像で確認する。
+- シルエットには各画像と同寸の 8-bit グレースケール PNG を `masks` の `artwork`、`previous`、`current` に指定する。省略時は透過がある画像のアルファを使う。閾値（既定 127）を超える部分の外接矩形を元解像度で測り、原画換算の `bounds`、中心差、幅と高さの比、固定画角の IoU を記録する。未測定値は null。`fixed` は画角固定、`aligned` は各輪郭の長辺を 256px に揃えた中央配置。白は共通、赤は原画のみ、水色は比較対象のみ。
+- 任意の `width_range` はそのコマの許容幅の下限と上限（両端を含む）。測定できない場合や左右端で切れる可能性がある場合は `width_status` が `unknown`。例の数値は他のコマには適用しない。
+- `"playback": true` をトップレベルに追加すると三画面の同期動画 `comparison.mov` を作り、デコードしたフレーム数と時刻を照合する。FFmpeg と ffprobe が必要。2コマ以上の全区間に同解像度の原画を指定する。抜けたコマは補間しない。
+
+### カットをまたぐ部品の照合
+
+検査 JSON に `"assets": "assets.json"` を加える。次は台帳の例。ハッシュの欄は実際の SHA-256（小文字16進64桁）に置き換える。
+
+```json
+{
+  "assets": {
+    "gondola": {
+      "parts": {
+        "hanger": {
+          "file": "master.bin", "sha256": "<base>",
+          "variants": {"broken": {"file": "broken.bin", "sha256": "<broken>", "parent": "<base>"}}
+        }
+      },
+      "cuts": {
+        "C01": {"parts": {"hanger": {"file": "master.bin", "sha256": "<base>"}}},
+        "C15": {
+          "parts": {"hanger": {"file": "broken.bin", "sha256": "<broken>", "state": "broken"}},
+          "caches": [{"file": "car.mov", "sha256": "<movie>", "inputs": {"hanger": "<broken>"}}]
+        }
+      }
+    }
+  }
+}
+```
+
+`assets.dependencies` で部品から参照カットと派生キャッシュを逆引きできる。`assets.findings` は全部の登録カットを対象に、部品の欠落、版違い、親が異なる状態差分、キャッシュと入力の不一致を報告する。対象は台帳で宣言した参照と実ファイル。シーンからの自動抽出や、映像がその版から生成されたことの証明は行わない。
+
+開発環境では `pytest -q tests/test_cut_report.py` で合成素材による回帰検査を実行する。環境変数 `LAST_CAR_FILM` に作品の Film ディレクトリを指定すると、C11 の全フレーム対を `Japanimation-Notes/pan_check.json` と照合し、C01 の F167 で車体幅を再測定する。
