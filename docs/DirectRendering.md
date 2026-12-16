@@ -365,6 +365,9 @@ contact and water. Neither performs a fluid or botanical simulation.
 The editable geometry and view-dependent silhouettes warrant inspection
 on each camera change.
 
+For a visual test of rock contact at different depths and guidance on
+planning reflected views, see the [Watershed study](https://github.com/askdkc/astrally/blob/master/docs/Watershed.md).
+
 ## Recheck locally
 
 ```sh

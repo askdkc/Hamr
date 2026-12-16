@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+<defs>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#7bb3c9"/><stop offset=".8" stop-color="#ffcc92"/><stop offset="1" stop-color="#fedf9d"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#fab386"/><stop offset=".8" stop-color="#2b606f"/><stop offset="1" stop-color="#093a4a"/></linearGradient>
+<path id="pine" d="M0 0l-5 36 3 -2 -10 27 6 -3 -11 24 13 -7 -16 30 17 -5v17h5v-18l17 6 -14 -27 10 3 -8 -22 6 1 -11 -30 4 2z"/>
+<g id="land">
+<path fill="#a68381" d="M0 110L112 80 164 133 220 110 380 200 470 168 500 175 650 36 710 116 747 108 870 198 984 52 1200 100V310H0"/>
+<path fill="#ffe4c1" d="M484 179L650 36 709 116 655 87 671 128 599 118 567 152 570 129Z"/>
+<path fill="#58637a" d="M643 82L650 36 710 116 747 108 870 198 1100 102 1200 70V300H300l277 -121 47 -63 -13 48 55 -42Z"/>
+<path fill="#4b5864" d="M0 100L175 176 223 209 495 270 1002 277 1200 146V309H0Z"/>
+<path fill="#254251" d="M0 177L160 240 380 289 700 302H890L1200 190V310H0Z"/>
+<path fill="#102f36" d="M650 329L703 313 861 311 1080 269 1200 242V343L920 334Z"/>
+<g fill="#132f35">
+<use href="#pine" x="695" y="200"/><use href="#pine" x="729" y="166"/><use href="#pine" x="765" y="196"/><use href="#pine" x="788" y="180"/><use href="#pine" x="955" y="205"/><use href="#pine" x="976" y="174"/><use href="#pine" x="1016" y="133"/><use href="#pine" transform="translate(1064 100)scale(1.8)"/><use href="#pine" transform="translate(1140 52)scale(2.2)"/>
+</g>
+<path d="M787 309L844 217 901 309Z" fill="#e75e37"/>
+<path d="M844 217H906L958 309H901Z" fill="#782e29"/>
+<path d="M811 302L844 244 876 302Z" fill="#ffd676"/>
+<path d="M844 238V306M821 276H866M732 316H970" stroke="#341921" stroke-width="6"/>
+</g></defs>
+<path fill="url(#a)" d="M0 0H1200V335H0Z"/>
+<circle cx="386" cy="160" r="29" fill="#fffad7"/>
+<path fill="url(#b)" d="M0 300H1200V600H0Z"/>
+<use href="#land" transform="translate(0 645)scale(1 -1)" opacity=".57"/>
+<use href="#land"/>
+<path d="M360 462h60m-80 8h68m-32 8h55m-76 17h44m-22 18h51m-68 18h23" stroke="#ffde90" stroke-width="4"/>
+</svg>
