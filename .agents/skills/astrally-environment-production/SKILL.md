@@ -5,7 +5,7 @@ description: Build or improve an editable, cinematic 3D environment, walkable sc
 
 # Astrally: environment production
 
-Astra is responsible for the scene's form, style, editing and visual judgment. Author scene geometry and motion via Blender Python, Hamr or a renderer-native scene graph. Use local rendering and ordinary deterministic tools; do not hand generation to another model. Prefer explicit, inspectable sources over a one-view approximation. A benchmark is evidence, not the deliverable.
+Astra is responsible for the scene's form, style, editing and visual judgment. Author scene geometry and motion via Blender Python, Hamr or a renderer-native scene graph. Keep scene creation and rendering local. For photoreal environments, follow the [photoreal CG creation workflow](../astrally-cg-production/SKILL.md#photoreal-cg-creation-workflow). Use ChatGPT image generation only for the comparison image derived from the first screenshot. Prefer explicit, inspectable sources over a one-view approximation. A benchmark is evidence, not the deliverable.
 
 For every walkthrough or filmed environment, use the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md). Its still budget covers the detail and stress checks below. For live-action realism choose 新規制作 or 初版の改善 from the [Japanese walkthrough prompts](../../../docs/PhotorealWalkthrough.md).
 

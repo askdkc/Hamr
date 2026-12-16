@@ -1,6 +1,6 @@
 ---
 name: astrally-cg-production
-description: Direct Astra-led 3D production in Astrally. Use to turn reference images or an art brief into editable assets and moving scenes, diagnose visual mismatches, drive local render-and-repair loops, and verify scene, character or object quality without delegating generation to another model.
+description: Direct Astra-led 3D production in Astrally. Use to turn reference images or an art brief into editable assets and moving scenes, diagnose visual mismatches, drive local render-and-repair loops, and verify scene, character or object quality. Astra owns the editable scene and production renders.
 ---
 
 # Astra CG production
@@ -109,6 +109,28 @@ Start from the requested deliverable, approved references, intended display size
 For every new or revised film, animation or walkthrough, follow the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md) from planning through playback. Reserve the full-quality sequence for a passing independent still review.
 
 For a new production brief, start with [Astra’s image-board workflow](../astrally-image-board/SKILL.md) before building shot assets. Keep any supplied source art as a separate fidelity target. This is not required for isolated diagnostics of an existing take.
+
+## Photoreal CG creation workflow
+
+Apply the [shared photoreal prompt](../../../docs/PhotorealWalkthrough.md#実写調cgの共通プロンプト)
+to new scenes and revisions, including interactive worlds. Preserve the approved
+style for stylized work.
+
+1. Render in HDR to retain detail in highlights and shadows. Use global
+   illumination (GI) for bounced light. Compare against direct light alone at
+   fixed exposure to check shadow detail and color bleeding.
+2. Before building, research real examples on the web. Record sources and use
+   observed construction, finishes, spacing and planting to guide the first
+   pass. For an existing scene, save the baseline before editing. Give ChatGPT
+   image generation a representative screenshot and ask for a photograph of
+   the same view, preserving framing, layout and time of day.
+3. Keep that image as a fixed visual target. Compare it with the screenshot,
+   trace each visible gap to geometry, materials, lighting or rendering code,
+   and edit the shared 3D source. Compare baseline, target and rerender side
+   by side at the same camera, time and exposure. Check another angle and
+   motion. Repeat within the review budget, recording remaining differences.
+   Keep the generated study out of scene assets, blind review and final frames.
+   Approved artwork and pinned originals retain priority.
 
 ## Match the artwork on every character revision
 
