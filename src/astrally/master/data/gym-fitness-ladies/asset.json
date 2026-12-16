@@ -1,0 +1,153 @@
+{
+  "version": "astrally.master/1",
+  "id": "gym-fitness-ladies",
+  "revision": "1.0.0",
+  "provenance": "Blender Studio Human Base Meshes, Body Female - Realistic by Dan Ulrich. Source human.blend SHA-256 3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137. Adapted cage, muscle shapes, training suit shader and FitnessRig by Astrally. No photo textures.",
+  "license": "Base mesh CC0 per Blender Studio collection metadata and bundle README. Astrally additions follow the project license.",
+  "source_sha256": "c0bbc0a161043ccd54fb68c58c5d6102c234b1c5b0825e2167d2f1ac650585ec",
+  "rig": "FitnessRig",
+  "body": [
+    "Anatomy",
+    "Anatomy.eye.L",
+    "Anatomy.eye.R"
+  ],
+  "fittings": [],
+  "midline": 0.0,
+  "poses": [
+    1,
+    13,
+    25
+  ],
+  "controls": [
+    {
+      "name": "shoulder_width",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -0.32,
+        -0.3,
+        1.085
+      ],
+      "upper": [
+        0.32,
+        0.3,
+        1.39
+      ],
+      "feather": [
+        0.07,
+        0.05,
+        0.145
+      ],
+      "origin": 0.0,
+      "limit": 0.06
+    },
+    {
+      "name": "core_width",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -0.185,
+        -0.3,
+        0.9
+      ],
+      "upper": [
+        0.185,
+        0.3,
+        1.19
+      ],
+      "feather": [
+        0.052,
+        0.05,
+        0.125
+      ],
+      "origin": 0.0,
+      "limit": 0.06
+    },
+    {
+      "name": "hip_width",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "x",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -0.25,
+        -0.3,
+        0.631
+      ],
+      "upper": [
+        0.25,
+        0.3,
+        0.985
+      ],
+      "feather": [
+        0.045,
+        0.05,
+        0.16
+      ],
+      "origin": 0.0,
+      "limit": 0.06
+    },
+    {
+      "name": "thigh_depth",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "y",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -0.235,
+        -0.3,
+        0.46
+      ],
+      "upper": [
+        0.235,
+        0.3,
+        0.805
+      ],
+      "feather": [
+        0.042,
+        0.05,
+        0.157
+      ],
+      "origin": 0.0,
+      "limit": 0.06
+    },
+    {
+      "name": "calf_depth",
+      "targets": [
+        "Anatomy"
+      ],
+      "axis": "y",
+      "operation": "scale",
+      "side": "both",
+      "lower": [
+        -0.24,
+        -0.3,
+        0.141
+      ],
+      "upper": [
+        0.24,
+        0.3,
+        0.457
+      ],
+      "feather": [
+        0.045,
+        0.05,
+        0.148
+      ],
+      "origin": 0.0,
+      "limit": 0.06
+    }
+  ]
+}

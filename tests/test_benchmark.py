@@ -1,5 +1,5 @@
 """
-Tests for hamr.core.benchmark — Phase 14 T3.
+Tests for astrally.core.benchmark — Phase 14 T3.
 
 Performance regression benchmarking: dataclasses, thresholds, timing,
 regression detection, memory tracking, reporting, JSON persistence, and
@@ -11,13 +11,11 @@ suite comparison.
 from __future__ import annotations
 
 import json
-import math
 import time
-from pathlib import Path
 
 import pytest
 
-from hamr.core.benchmark import (
+from astrally.core.benchmark import (
     BENCHMARK_THRESHOLD,
     BenchmarkResult,
     BenchmarkSuite,
@@ -30,7 +28,6 @@ from hamr.core.benchmark import (
     run_benchmark_suite,
     save_benchmark_results,
 )
-
 
 # ── BenchmarkResult dataclass ──────────────────────────────────────────
 

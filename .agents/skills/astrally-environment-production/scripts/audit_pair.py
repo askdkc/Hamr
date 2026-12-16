@@ -131,6 +131,7 @@ def load_capture(path):
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cycles-device", choices=("METAL", "CPU"), help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="op", required=True)
     save = sub.add_parser("capture")
     save.add_argument("--frames", required=True)

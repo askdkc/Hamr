@@ -12,6 +12,15 @@ and [production review](../../../docs/WorldHarness.md). Keep the renderer-native
 scene, assets and timing editable. Three.js runs separately from the Astrally
 world renderer. Use the existing project runtime and record its version.
 
+## Authored Metal shots
+
+For `astrally.render/1` with pinned `.astrmesh` poses, follow the
+[offline preview workflow](../../../docs/AuthoredShots.md#interactive-camera-preview).
+Use `astrally direct preview metal.json review.html` to check the timeline,
+mesh, silhouettes and pivot. Reset temporary yaw and wireframe before comparing.
+Edit the recipe to keep a change. Render the same revision in C++/Metal and
+verify the fresh take. The preview applies one matte shader to every role.
+
 ## Match the shot first
 
 - Pick a frame and a detail the audience must follow. Freeze the simulation

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from hamr.harness.contracts import World
-from hamr.harness.orrery import create
-from hamr.harness.runner import _mesh, plan
-from hamr.movie.project import read_json
+from astrally.harness.contracts import World
+from astrally.harness.orrery import create
+from astrally.harness.runner import _mesh, plan
+from astrally.movie.project import read_json
 
 
 @pytest.fixture(scope="module")

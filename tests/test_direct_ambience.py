@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from hamr.direct.ambience import write_ambience
-from hamr.movie.audio import slice_wav, validate_wav
+from astrally.direct.ambience import write_ambience
+from astrally.movie.audio import slice_wav, validate_wav
 
 
 def _render(

@@ -1,6 +1,6 @@
-# Contributing to Hamr
+# Contributing to Astrally
 
-Thank you for your interest in contributing to **Hamr — The Shape-Skin Engine**.
+Thank you for your interest in contributing to **Astrally CG Production**.
 This document covers everything you need to get started.
 
 ---
@@ -16,8 +16,8 @@ This document covers everything you need to get started.
 ### Clone & Install
 
 ```bash
-git clone https://github.com/hrabanazviking/Hamr.git
-cd Hamr
+git clone https://github.com/askdkc/astrally.git
+cd astrally
 git checkout Development
 pip install -e ".[dev]"
 ```
@@ -35,7 +35,7 @@ python3 -m pytest tests/ -q -m "not blender and not e2e"
 python3 -m pytest tests/ -m perf
 
 # With coverage
-python3 -m pytest tests/ --cov=hamr --cov-report=term-missing
+python3 -m pytest tests/ --cov=astrally --cov-report=term-missing
 ```
 
 ---
@@ -144,8 +144,8 @@ Before submitting a pull request, verify:
 
 ## Reporting Issues
 
-- Use [GitHub Issues](https://github.com/hrabanazviking/Hamr/issues)
-- Include: Hamr version (`hamr version`), Python version, OS, Blender version
+- Use [GitHub Issues](https://github.com/askdkc/astrally/issues)
+- Include: Astrally version (`astrally version`), Python version, OS, Blender version
   (if applicable), minimal reproduction steps
 
 ---

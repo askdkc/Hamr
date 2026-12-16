@@ -1,0 +1,797 @@
+{
+ "file": "Elvaerwyn-Hair.blend",
+ "sha256": "dc21d3e9ff0f24d25ea356589f8a15e57bebdac78a9f7a2e9b20749233462783",
+ "units": 1.0,
+ "images": [
+  {
+   "name": "elvs_50s_updo_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_50s_updo_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_adrienne_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_adrienne_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_ashley_may_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_ashley_may_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_braid_bun_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    2050,
+    2050
+   ]
+  },
+  {
+   "name": "elvs_braid_bun_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    2050,
+    2050
+   ]
+  },
+  {
+   "name": "elvs_braided_rows_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_braided_rows_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_daisy_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_daisy_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_grump_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "elvs_hazel_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_hazel_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_inverted_curly_bob_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "name": "elvs_island_princess_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_island_princess_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_katherine_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_katherine_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_keylth_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_keylth_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_lady_hippy_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_lady_hippy_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_maxwell_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_short_daisy_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_short_daisy_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_short_side_do_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_that_80s_babe_hair_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_that_80s_babe_hair_normalmapTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "name": "elvs_wavy_bob_diffuseTexture.png",
+   "packed": true,
+   "size": [
+    1024,
+    1024
+   ]
+  }
+ ],
+ "objects": [
+  {
+   "name": "Elvs 50s Updo",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.662600040435791,
+    2.0583999156951904,
+    2.359300136566162
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs 50s Updo"
+   ],
+   "vertices": 1372,
+   "faces": 2677,
+   "custom_normals": false,
+   "xyz": "ca8130fcf96a73f9383930c35c50964ef500a5c82f797c1d468a50db3bd486cb",
+   "indices": "66372fb29ec5e652c4b9b376c04ff27474e7d24711abf290718c7786b3f1243f",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Adrienne Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.987799882888794,
+    2.4900999069213867,
+    4.595100402832031
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Adrienne Hair"
+   ],
+   "vertices": 6266,
+   "faces": 9381,
+   "custom_normals": false,
+   "xyz": "4d834b10d10d799e35192c44713fcd834362e3dfb9905a05b2092612531db415",
+   "indices": "15eecb57c168584a86a1c7c7994e6fca1081d6bf0127c8c5375d44b42c78337c",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Ashley May Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.823199987411499,
+    2.7056000232696533,
+    3.230099678039551
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Ashley May Hair"
+   ],
+   "vertices": 6254,
+   "faces": 8467,
+   "custom_normals": false,
+   "xyz": "9f55e337e8a821d66c1f8fabb60dce94849385df48dbb91d3b7b6e57007b9c59",
+   "indices": "b70d3042c3c853aeb26dfcd265e568eecc6a8a3d07eec65029ba95a7dfb0bfcf",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Braid Bun",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.7748000621795654,
+    2.484999895095825,
+    2.540999412536621
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Braid Bun"
+   ],
+   "vertices": 10572,
+   "faces": 10508,
+   "custom_normals": false,
+   "xyz": "1bc02f3792dab9c7443501b6e7b7ed319f347a84805682ab1aa637fb2215ff89",
+   "indices": "f1b5797fc01f78c4486902672c15c8227e5076b5749a578e68147c2eec3179eb",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Braided Rows",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.5878000259399414,
+    1.9746999740600586,
+    2.4375996589660645
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Braided Rows"
+   ],
+   "vertices": 21742,
+   "faces": 20464,
+   "custom_normals": false,
+   "xyz": "9ea2bbb042dc3dddea93905b4f5744bf29a0811f75ba115c7226f010bb7745f6",
+   "indices": "17b20ca1659199cea41399b01f0c9804f7f7cb328bd06ef12b3eb54b1fde4a59",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Daisy Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    3.102799892425537,
+    3.082900047302246,
+    5.769400119781494
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Daisy Hair"
+   ],
+   "vertices": 4940,
+   "faces": 6639,
+   "custom_normals": false,
+   "xyz": "fc0b0db36f9682110936633d8c9768666c1877774090e8e4470832fe38a835ab",
+   "indices": "b01aced27f39f99f2979f8813110d542356b686d88d13871730896556d709059",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Grump Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.8260999917984009,
+    2.4265999794006348,
+    2.268700122833252
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Grump Hair"
+   ],
+   "vertices": 9522,
+   "faces": 6166,
+   "custom_normals": false,
+   "xyz": "9973fba26be305cd8d834fcf4f973c8c32c2da5596f8f0fb95383d548751e703",
+   "indices": "cb00621a465d58543c90197bc793ac5d137bd2cbb79abdc07a0c40d170ac113d",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Hazel Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    4.670199871063232,
+    3.3271000385284424,
+    5.953199863433838
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Hazel Hair"
+   ],
+   "vertices": 3494,
+   "faces": 4181,
+   "custom_normals": false,
+   "xyz": "48314ddcb992d4505d483b2cfd85bf7dd9a499dea622145996c660e0a634adda",
+   "indices": "223e70556da08b0fc687b8659396ba686f1330e5589020be160382186ff5e757",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Inverted Curly Bob",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.614500045776367,
+    2.573200225830078,
+    3.5876998901367188
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Inverted Curly Bob"
+   ],
+   "vertices": 2340,
+   "faces": 1490,
+   "custom_normals": false,
+   "xyz": "e0f8ab946682b8a099b49115bc22a6737841b503ad1c33f856169b159f2b70aa",
+   "indices": "6f24ab82bab43c53c7064f0f13aa3f2c43229a833e2f2857da5d321a720ec557",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Island Princess Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.7164998054504395,
+    3.4250998497009277,
+    6.220700263977051
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Island Princess Hair"
+   ],
+   "vertices": 5865,
+   "faces": 4477,
+   "custom_normals": false,
+   "xyz": "ca9b8344c5ac3dd73ca5013ad44b63389c250508aa110aa0cc66b0f0e77f5655",
+   "indices": "5ffb49498a0d590c2e98ac6d83c7ffa2215c1791f41323594df19502c39ce360",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Katherine Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.093899965286255,
+    2.3730998039245605,
+    3.593599796295166
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Katherine Hair"
+   ],
+   "vertices": 3369,
+   "faces": 5041,
+   "custom_normals": false,
+   "xyz": "c22cf1a0df9dfc6fc5b8b113b9f07b374ac72c56eccfe694be01a839de83a87e",
+   "indices": "d6702051fbc43baa572b62960ba05b70389d75e384110907e64d680842b49ba4",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Keylth Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.3288002014160156,
+    3.192399501800537,
+    5.757299900054932
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Keylth Hair"
+   ],
+   "vertices": 3383,
+   "faces": 2167,
+   "custom_normals": false,
+   "xyz": "fc2bdaa94bfc2a29c0eccf91e66231cf2ec10893f7deab1a5ad1e34ef37b9e3c",
+   "indices": "c48f5345f82c1b36c33058791c939c198decb9fe6a708e9bf6dbf9b7dc308477",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Lady Hippy Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.5518999099731445,
+    3.2374000549316406,
+    6.5229997634887695
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Lady Hippy Hair"
+   ],
+   "vertices": 4001,
+   "faces": 2502,
+   "custom_normals": false,
+   "xyz": "851dd8419803abe814e946c6ba7a8598877126a8b0cdeb8899ff94898af3ff30",
+   "indices": "8c99143c6f6ce7ec721a3ccb654bc7a59b02f9f6b6ee9110e5931368c5d3665d",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Maxwell Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.8276000022888184,
+    2.2583999633789062,
+    2.218700408935547
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Maxwell Hair"
+   ],
+   "vertices": 765,
+   "faces": 1468,
+   "custom_normals": false,
+   "xyz": "74bca4c733e1741d0d91e34170aeef2a664911486957e76b21051060aa8fc941",
+   "indices": "b5051122dfbc341f8abba3f5903db35d7bf461ae75617ee8008355c8c7230688",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Short Daisy Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.5868000984191895,
+    2.66729998588562,
+    2.9887003898620605
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Short Daisy Hair"
+   ],
+   "vertices": 2692,
+   "faces": 3571,
+   "custom_normals": false,
+   "xyz": "4573e205b3c072dc27bb2489fe74669cc45d1c8893056ec2794545f883edb11b",
+   "indices": "7d4b51b2a63bb09740941e87bf95ba73d0f4595ab66415e37d26f21d9427e3ec",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Short Side Do",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    1.8568999767303467,
+    2.287899971008301,
+    2.530600070953369
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Short Side Do"
+   ],
+   "vertices": 50274,
+   "faces": 49330,
+   "custom_normals": false,
+   "xyz": "639dfee18f4e689b9b11715335c4b4ace9e4840257761e2c46560e59161a1c10",
+   "indices": "619ab79d269effa2585a32e2f7d84a6f1f6c8b76e15aaea477dcf9d8a1ab1993",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs That 80s Babe Hair",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.6911001205444336,
+    2.8088998794555664,
+    5.639200210571289
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs That 80s Babe Hair"
+   ],
+   "vertices": 4583,
+   "faces": 6004,
+   "custom_normals": false,
+   "xyz": "e61911285ae50b3e42635c95abe7d83212b2c126a50ea361e93d56bf5ce7faa8",
+   "indices": "a57230f84c8ac5dccfb725f1d1f9d92eda58bc08386e29c06f6adf2ebde38000",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Elvs Wavy Bob",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.8329999446868896,
+    2.6046998500823975,
+    2.2911996841430664
+   ],
+   "modifiers": [],
+   "materials": [
+    "Elvs Wavy Bob"
+   ],
+   "vertices": 3606,
+   "faces": 4288,
+   "custom_normals": false,
+   "xyz": "0baa6b15b5d50ac6d5443ab52210e2784471fd05585b605b28ab6a727be2453d",
+   "indices": "d358ac121b620deaf30d32ca08cfe1a13f43c7cd5bf5117d210617cca653c75a",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  }
+ ]
+}

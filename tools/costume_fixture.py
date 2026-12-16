@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-CRAFT = HERE / "src/hamr/costume/craft.py"
+CRAFT = HERE / "src/astrally/costume/craft.py"
 
 
 def part(owner, kind, sub, finish, layer, side, boxes, **extra):
@@ -374,6 +374,9 @@ if __name__ == "__main__":
         scene(base / "vest", False)
         scene(base / "belt", True)
     else:
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
         base = Path(sys.argv[1]).resolve()
         write(base / "vest", False)
         write(base / "belt", True)
@@ -390,6 +393,7 @@ if __name__ == "__main__":
                 "-P",
                 str(Path(__file__).resolve()),
                 "--",
+                *(["--cycles-device", "METAL"] if sys.platform == "darwin" else []),
                 str(base),
             ],
             timeout=60,

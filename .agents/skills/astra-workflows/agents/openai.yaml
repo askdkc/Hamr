@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astra Workflows"
+  short_description: "Adapt real Astra cases into testable workflows"
+  default_prompt: "Use $astra-workflows to turn relevant cases into a production method and a concrete check for my brief."

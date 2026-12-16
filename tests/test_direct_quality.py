@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from hamr.direct.quality import comparison, inspect_frames
+from astrally.direct.quality import comparison, inspect_frames
 
 
 def _gray(path: Path, level: int, size: tuple[int, int] = (40, 20)) -> Path:

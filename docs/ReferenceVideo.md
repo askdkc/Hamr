@@ -6,7 +6,7 @@ MP4, M4V, MKV or WebM file. It pins the demuxer and file protocol. It never down
 a link, uploads footage, modifies a project, or identifies an original prompt or model.
 
 ```sh
-.venv/bin/python -m hamr.reference_video harbor.mov output/harbor-review
+.venv/bin/python -m astrally.reference_video harbor.mov output/harbor-review
 ```
 
 Choose a fresh output directory for each pass. Open `storyboard.png` and `review.md`
@@ -23,9 +23,9 @@ A flash or rapid pan can trigger a false cut. A dissolve or similar colors can h
 Play through the boundaries before accepting them. These commands are alternatives.
 
 ```sh
-.venv/bin/python -m hamr.reference_video harbor.mov output/harbor-sensitive --threshold 0.18
-.venv/bin/python -m hamr.reference_video harbor.mov output/harbor-locked --cut 1.5 --cut 95/24
-.venv/bin/python -m hamr.reference_video harbor.mov output/harbor-take --single-shot
+.venv/bin/python -m astrally.reference_video harbor.mov output/harbor-sensitive --threshold 0.18
+.venv/bin/python -m astrally.reference_video harbor.mov output/harbor-locked --cut 1.5 --cut 95/24
+.venv/bin/python -m astrally.reference_video harbor.mov output/harbor-take --single-shot
 ```
 
 Thresholds span (0, 1]. Manual cuts replace all estimates. Enter increasing times in
@@ -35,7 +35,7 @@ Use fractions for exact edit points. The single-shot option skips detection enti
 
 ## Read the evidence
 
-`analysis.json` uses schema `hamr.reference_video.v1`. Paths are relative to its folder.
+`analysis.json` uses schema `astrally.reference_video.v1`. Paths are relative to its folder.
 Times on the sheet are rounded to milliseconds. Use the integer ticks for editing.
 
 | Field | Meaning |
@@ -72,7 +72,7 @@ hash for every reviewer. Keep their first passes independent.
    workflow available, produce one evidence record per accepted observation.
 
 ```sh
-.venv/bin/python -m hamr.movie evidence output/harbor-review/analysis.json harbor.mov s002 \
+.venv/bin/python -m astrally.movie evidence output/harbor-review/analysis.json harbor.mov s002 \
   --by reviewer-a --note "The lantern clears the roof before the chime."
 ```
 

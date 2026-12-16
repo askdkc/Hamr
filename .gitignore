@@ -4,10 +4,14 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+/local-engine/
 .eggs/
 *.egg
 .pytest_cache/
 output/
+/build_output/
+/test_output_fixed/
+private/
 .mypy_cache/
 *.blend1
 *.blend2
@@ -19,7 +23,7 @@ __pycache__/
 dist/
 build/
 
-# --- user-data guard (Volmarr ecosystem law, 2026-11-26: user data is never committed) ---
+# Local user data and credentials
 .env
 .env.*
 *.pem
@@ -44,3 +48,5 @@ transcripts/
 sessions/
 saves/
 *.log
+
+.DS_Store

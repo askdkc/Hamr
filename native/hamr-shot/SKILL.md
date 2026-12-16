@@ -28,7 +28,7 @@ Keep original plates and already rendered film files intact.
    [scenario.hpp](scenario.hpp) before adjusting downstream colors.
 4. **Check the cut.** Render a short sequence, then repeat a nonzero subrange
    in a different folder. Compare PPM bytes and trace rows at absolute indices.
-   Check frame cadence and motion after decoding with `hamr.movie.media`.
+   Check frame cadence and motion after decoding with `astrally.movie.media`.
    Review the frames around ridge occlusion for sudden brightness changes.
    Record the tested ranges and remaining visual defects. Keep formal movie
    approval separate from this diagnostic.

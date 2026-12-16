@@ -252,7 +252,7 @@ def chart(root):
 def scene(root):
     import bpy
 
-    api = runpy.run_path(str(ROOT / "src/hamr/costume/craft.py"))
+    api = runpy.run_path(str(ROOT / "src/astrally/costume/craft.py"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.world = bpy.data.worlds.new("studio")
@@ -338,6 +338,9 @@ if __name__ == "__main__":
     if "--" in sys.argv:
         scene(target)
     else:
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
         chart(target)
         subprocess.run(
             [
@@ -352,6 +355,7 @@ if __name__ == "__main__":
                 "-P",
                 str(Path(__file__).resolve()),
                 "--",
+                *(["--cycles-device", "METAL"] if sys.platform == "darwin" else []),
                 str(target),
             ],
             timeout=60,

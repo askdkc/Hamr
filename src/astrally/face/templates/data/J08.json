@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J08",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Hisui",
+    "cheek": 0.015,
+    "jaw": -0.039,
+    "tip": -0.026,
+    "length": 0.969,
+    "nose": 0.92,
+    "center": 0.421,
+    "width": 0.427,
+    "level": -0.027,
+    "opening": 0.177,
+    "slope": 0.066,
+    "roundness": 0.83,
+    "peak": -0.4,
+    "radius": 0.096,
+    "brow": 0.199,
+    "bow": 0.081,
+    "lash": 0.89,
+    "lips": 0.355,
+    "mouth": -0.59,
+    "tint": "398c7a"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "709793",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Long Female Hairstyle",
+        "scale": [
+          2.17,
+          2.01,
+          2.1
+        ],
+        "crown_offset": -0.6,
+        "part": -0.12,
+        "length": 1.05,
+        "wave": 0.036,
+        "vertices": 14430
+      },
+      "B": {
+        "source": "Ponytail Hairstyle",
+        "scale": [
+          2.25,
+          2.18,
+          2.66
+        ],
+        "crown_offset": -1.13,
+        "part": -0.12,
+        "length": 1.05,
+        "wave": 0.036,
+        "vertices": 14033
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "0e3691761f0f8d48ad7237c7c9264350685ecf873a085343b5e65095f93c35df",
+  "previous": "f980ef00ad11f3878c180606e4acbaccc185853fec3ed1b3620c7c16fd4b4f00"
+}

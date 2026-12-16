@@ -1,5 +1,5 @@
 """
-Tests for hamr.docs.generate — Documentation Inscription.
+Tests for astrally.docs.generate — Documentation Inscription.
 
 Phase 13 T5: The forge breathes documentation.
 Tests that DocSection, CliCommand, generate_cli_reference,
@@ -9,19 +9,15 @@ generate_readme all produce correct output.
 
 from __future__ import annotations
 
-import pytest
-from pathlib import Path
-
-from hamr.docs.generate import (
-    DocSection,
+from astrally.docs.generate import (
     CliCommand,
-    generate_cli_reference,
+    DocSection,
+    generate_all,
     generate_architecture_diagram,
+    generate_cli_reference,
     generate_preset_guide,
     generate_readme,
-    generate_all,
 )
-
 
 # ── DocSection Tests ──────────────────────────────────────────────────────────
 
@@ -81,7 +77,7 @@ class TestCliCommand:
             description="Build a character from spec",
             arguments=[("spec", "Path to YAML spec file")],
             options=[("--out", "Output directory")],
-            examples=["hamr build my_character.yaml"],
+            examples=["astrally build my_character.yaml"],
         )
         assert len(cmd.arguments) == 1
         assert cmd.arguments[0] == ("spec", "Path to YAML spec file")
@@ -116,11 +112,11 @@ class TestCliCommand:
         cmd = CliCommand(
             name="build",
             description="Build",
-            examples=["hamr build spec.yaml", "hamr build --preset anime_girl_default"],
+            examples=["astrally build spec.yaml", "astrally build --preset anime_girl_default"],
         )
         rendered = cmd.render()
         assert "```bash" in rendered
-        assert "hamr build spec.yaml" in rendered
+        assert "astrally build spec.yaml" in rendered
 
 
 # ── generate_cli_reference Tests ──────────────────────────────────────────────
@@ -148,12 +144,12 @@ class TestGenerateCliReference:
     def test_includes_title(self):
         """CLI reference has a top-level heading."""
         result = generate_cli_reference()
-        assert "# Hamr CLI Reference" in result
+        assert "# Astrally CLI Reference" in result
 
     def test_includes_global_usage(self):
         """CLI reference includes global usage pattern."""
         result = generate_cli_reference()
-        assert "hamr" in result.lower()
+        assert "astrally" in result.lower()
         assert "command" in result.lower() or "usage" in result.lower()
 
 
@@ -239,9 +235,9 @@ class TestGenerateReadme:
     """Tests for the generate_readme function."""
 
     def test_contains_project_name(self):
-        """README contains the project name 'Hamr'."""
+        """README contains the project name 'Astrally'."""
         result = generate_readme()
-        assert "Hamr" in result
+        assert "Astrally" in result
 
     def test_has_installation_section(self):
         """README has an installation or quick start section."""
@@ -265,7 +261,7 @@ class TestGenerateReadme:
 
     def test_includes_version(self):
         """README includes version info."""
-        from hamr import __version__
+        from astrally import __version__
         result = generate_readme()
         assert __version__ in result
 

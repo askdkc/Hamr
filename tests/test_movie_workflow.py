@@ -12,10 +12,10 @@ from typing import Any
 import pytest
 from PIL import Image
 
-from hamr.movie.__main__ import demo
-from hamr.movie.assets import write_json
-from hamr.movie.project import Project, read_json, sha256
-from hamr.movie.workflow import session
+from astrally.movie.__main__ import demo
+from astrally.movie.assets import write_json
+from astrally.movie.project import Project, read_json, sha256
+from astrally.movie.workflow import session
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 TEMPLATE = EXAMPLES / "lantern-cue.movie.json"
@@ -27,7 +27,7 @@ ffmpeg = pytest.mark.skipif(
 
 def cli(*args: object, error: str | None = None) -> dict[str, Any]:
     run = subprocess.run(
-        [sys.executable, "-m", "hamr.movie", *map(str, args)],
+        [sys.executable, "-m", "astrally.movie", *map(str, args)],
         text=True,
         capture_output=True,
         timeout=90,
@@ -317,7 +317,7 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     write_json(
         report,
         {
-            "schema": "hamr.reference_video.v1",
+            "schema": "astrally.reference_video.v1",
             "source": {"sha256": sha256(source)},
             "measured": {"video": {"time_base": "1/12288"}},
             "shots": [{"id": "s002", "start_pts": 6144, "end_pts": 12288}],
@@ -330,8 +330,10 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     recipe = read_json(EXAMPLES / "tidegate.movie.json")["shots"][0]["recipe"]
     recipe["evidence"] = [evidence]
     data["shots"][1]["recipe"] = recipe
+    data["shots"][1]["direction"] = "夜の会話で視線を返す"
     write_json(project, data)
-    compiled = cli("prompt", project, "--shot", "reply")["shots"][0]
+    prompt = cli("prompt", project, "--shot", "reply")
+    compiled = prompt["shots"][0]
     assert compiled["observations"] == [evidence]
     candidate = cli("render", project, "--shot", "reply")["shots"][1]["candidate"]
     args = [
@@ -353,7 +355,10 @@ def test_recipe_evidence_handoff_and_review_timecode(project: Path) -> None:
     bundle = Path(cli("handoff", project, "reply")["path"])
     brief = read_json(bundle / "brief.json")
     assert brief["prompt"] == compiled["prompt"]
+    assert brief["scene_skills"] == prompt["scene_skills"]
+    assert brief["scene_skills"]["shots"] == {"reply": ["dialogue", "night"]}
     assert "astrally-cinematic-review" in brief["agent_context"]["skills"]
+    assert brief["agent_context"]["camera_request"] == prompt["agent_context"]["camera_request"]
     assert brief["compiled"]["observations"] == [evidence]
     assert brief["review"] == decision
     edit = data["shots"][1]["recipe"]

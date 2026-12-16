@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.movie.audio import alignment, demo_score, slice_wav, validate_wav
+from astrally.movie.audio import alignment, demo_score, slice_wav, validate_wav
 
 
 def _wav(path: Path, pcm: np.ndarray, rate: int = 48000) -> Path:

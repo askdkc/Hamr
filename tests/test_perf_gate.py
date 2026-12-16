@@ -8,20 +8,18 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.core.perf import (
+from astrally.core.perf import (
     PerformanceBudget,
-    MEMORY_TIERS,
 )
-from hamr.core.perf_gate import (
-    PerfGateResult,
-    PerfGate,
+from astrally.core.perf_gate import (
     ESTIMATE_FACTORS,
-    select_budget_tier,
+    PerfGate,
+    PerfGateResult,
     estimate_from_preset,
     format_gate_report,
+    select_budget_tier,
 )
-from hamr.core.presets import CHARACTER_PRESETS
-
+from astrally.core.presets import CHARACTER_PRESETS
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -275,8 +273,8 @@ class TestPerfGateCheckGate:
         min_gate = PerfGate(tier="minimal")
         hi_gate = PerfGate(tier="high")
 
-        min_result = min_gate.check_gate(spec=full_spec)
-        hi_result = hi_gate.check_gate(spec=full_spec)
+        min_gate.check_gate(spec=full_spec)
+        hi_gate.check_gate(spec=full_spec)
 
         # high tier should allow at least as much as minimal
         assert hi_gate.budget.max_triangles > min_gate.budget.max_triangles

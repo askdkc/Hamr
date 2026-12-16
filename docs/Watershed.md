@@ -28,7 +28,7 @@ shows an experimental shader. From left to right the rock centre is at
 water level, 0.38 m below, 20 m below, then the rock is removed. Compare the
 last two columns. These are crops of local Astrally renders.
 
-The [lake shader](../src/hamr/direct/shore.metal) darkens the surface
+The [lake shader](../src/astrally/direct/shore.metal) darkens the surface
 using the rock’s rotated horizontal footprint. That calculation ignores
 height. The experiment evaluated the existing 3D rock shape at the water
 surface instead. Inside the `lake` loop, after computing `v`, it replaced
@@ -47,7 +47,7 @@ if (all(abs(q) < float3(1.8, 1.8, 1.4))) {
 | (0, −4, 2.5) | 14,551 | 0 |
 | (1, −3, 0.84) | 16,229 | 0 |
 
-To repeat the check, use [First Light](../src/hamr/direct/scene.py) at
+To repeat the check, use [First Light](../src/astrally/direct/scene.py) at
 frame zero, 512 × 288, with grasses removed. Aim at the origin. Retain only
 the first rock, centre it at (0, 0, z) and keep its size, yaw and seed.
 Test z = 0, −0.38, −2, −20 and +2 m alongside an empty control for each

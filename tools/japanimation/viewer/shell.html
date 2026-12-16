@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e5f0fa">
+<title>__TITLE__　•　360°</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ink:#1d334c;--muted:#4d6279;--panel:rgba(255,255,255,.79);--line:#fff9;--hover:#dae7f0;--accent:#284b69;--accentText:white;--border:#243d5c20;--fish:#e76844;--pad:clamp(20px,3vw,54px)}
+body{margin:0;overflow:hidden;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic',sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+main,#scene,#stage{position:fixed;inset:0}
+#stage{background:radial-gradient(ellipse at 15% 15%,#fffbf1c7,transparent 41%),radial-gradient(ellipse at 84% 56%,#b1cfeb5c,transparent 44%),linear-gradient(171deg,#bad5f0 0%,#e7f4ff 59%,#ebf2f9 74%,#cadbea)}
+body.warm #stage{background:radial-gradient(ellipse at 42% 28%,#fffdf5,#fff3e4 58%,#e5d6c8)}
+body.night{--ink:#f6f7fd;--muted:#c3d2e8;--panel:rgba(23,36,60,.86);--hover:#ffffff1c;--border:#ffffff2f;--line:#ffffff38;--accent:#d5e7f5;--accentText:#18344f;--fish:#ff946e}
+body.night #stage{background:radial-gradient(ellipse at 55% 38%,#405778,#22334f 49%,#111c31)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+#brand{position:absolute;top:calc(var(--pad) + env(safe-area-inset-top));left:var(--pad);display:flex;gap:14px;align-items:center;pointer-events:none}
+#brand svg{width:57px;height:52px;color:var(--fish)}
+h1{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-weight:600;font-size:clamp(21px,2.04vw,34px);letter-spacing:.14em;line-height:1.24;margin:0}
+#brand small{display:block;color:var(--muted);font:500 10px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.22em;margin-top:7px;text-transform:uppercase}
+.panel{display:flex;align-items:center;gap:3px;padding:5px;border:1px solid var(--line);box-shadow:0 7px 27px #233b5a12,0 1px 4px #233b5a0c;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:36px}
+button{color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;cursor:pointer;width:42px;height:42px;background:transparent;border:none;border-radius:28px;font:inherit;font-weight:500;white-space:nowrap;padding:0;transition:background .15s,color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--fish);outline-offset:3px}
+button[aria-pressed=true]:not(.swatch){background:var(--accent);color:var(--accentText)}
+button svg{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
+@media(hover:hover){button:hover{background:var(--hover)}}
+#top{position:absolute;top:calc(var(--pad) + env(safe-area-inset-top));right:var(--pad);gap:6px}
+#controls{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+.line{width:1px;height:21px;background:var(--border);margin:0 4px}
+#spin{padding:0 17px;width:auto;font-size:13px;letter-spacing:.055em}
+#spin[aria-pressed=false] .pause,#spin[aria-pressed=true] .play,body:not(.full) .contract,.full .expand{display:none}
+#zoom{font:500 13px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;min-width:47px;text-align:center}
+#color{position:absolute;left:var(--pad);bottom:calc(39px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px}
+.swatch{width:28px;height:28px;position:relative}
+.swatch:after{content:'';width:18px;height:18px;border-radius:50%;background:var(--fill);box-shadow:inset 0 0 0 1px #1f405e22,0 0 0 1px #ffffffdd}
+.swatch[aria-pressed=true]{box-shadow:inset 0 0 0 1.4px var(--ink)}
+#help{position:absolute;bottom:calc(46px + env(safe-area-inset-bottom));right:var(--pad);font-size:12px;letter-spacing:.044em;color:var(--muted);display:flex;align-items:center;gap:9px;pointer-events:none}
+#help svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.5;fill:none}
+#load{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:16px;color:var(--muted);font-size:13px;letter-spacing:.12em;pointer-events:none;text-align:center}
+#load:before{content:'';width:26px;height:26px;border:2px solid #83a1ba45;border-top-color:var(--fish);border-radius:50%;animation:loop .8s infinite linear}
+#load.error:before{display:none}
+#load[hidden]{display:none}
+@keyframes loop{to{transform:rotate(360deg)}}
+@media(max-width:960px),(max-height:620px){#help{display:none}}
+@media(max-width:730px){:root{--pad:16px}#brand{gap:8px}#brand svg{width:36px;height:36px}#brand small{font-size:8px;letter-spacing:.19em;margin-top:4px}h1{font-size:20px;letter-spacing:.095em}#top{gap:1px}#top button{width:36px;height:36px}button svg{width:19px;height:19px}#controls{bottom:calc(17px + env(safe-area-inset-bottom));max-width:98vw}#color{bottom:calc(87px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:12px}#spin{font-size:12px;padding:0 12px}button{width:38px;height:38px}.line{margin:0 2px}#zoom{font-size:12px;min-width:40px}}
+@media(max-width:380px){#brand svg{display:none}#controls{gap:1px}#top button{width:32px;height:32px}}
+@media(max-height:520px){#brand small,#brand svg{display:none}h1{font-size:19px}#controls{left:auto;transform:none;bottom:14px;right:14px;flex-direction:column-reverse}#controls .line,#zoom,#spin span{display:none}#spin,#controls button{width:36px;padding:0;height:36px}#color{bottom:22px;left:18px;transform:none;gap:7px}#top{top:14px;right:14px}#top button{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage"></div>
+<div id="scene"></div>
+<div id="load" role="status">モデルを読み込んでいます</div>
+<header id="brand">
+
+<div><h1>__TITLE__</h1><small>JAPANIMATION</small></div>
+</header>
+<nav id="top" class="panel" aria-label="表示設定">
+<button id="clay" title="白い模型に切り替え" aria-label="白い模型に切り替え" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M12 3.3a8.7 8.7 0 0 0 0 17.4Z" fill="currentColor" stroke="none"/></svg></button>
+<button id="light" title="明るいアニメ調" aria-label="明るいアニメ調" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
+<span class="line"></span>
+<button id="full" title="全画面" aria-label="全画面"><svg viewBox="0 0 24 24"><path class="expand" d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><path class="contract" d="M4 8h4V4m8 0v4h4M4 16h4v4m8 0v-4h4"/></svg></button>
+</nav>
+<div id="color" aria-label="背景色" role="group">
+<button data-bg="" style="--fill:#a6c9eb" class="swatch" aria-label="空色の背景" title="空色" aria-pressed="true"></button>
+<button data-bg="warm" style="--fill:#fff0db" class="swatch" aria-label="生成りの背景" title="生成り" aria-pressed="false"></button>
+<button data-bg="night" style="--fill:#233755" class="swatch" aria-label="藍色の背景" title="藍色" aria-pressed="false"></button>
+</div>
+<nav id="controls" class="panel" aria-label="モデルの操作">
+<button id="spin" title="自動回転（スペース）" aria-pressed="false" aria-label="自動回転"><svg viewBox="0 0 24 24"><path d="M7 6C4 7 2 9 2 12c0 4 4.5 7 10 7s10-3 10-7c0-3-2.2-5-5.5-6.3M7 2v4H3"/><path class="play" d="M10 8.4 16 12l-6 3.6Z" fill="currentColor" stroke="none"/><path class="pause" d="M10 9v6m4-6v6"/></svg><span>自動回転</span></button>
+<span class="line"></span>
+<button id="minus" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<output id="zoom" aria-label="倍率">100%</output>
+<button id="plus" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<span class="line"></span>
+<button id="reset" title="最初の視点に戻す（R）" aria-label="最初の視点に戻す"><svg viewBox="0 0 24 24"><path d="M4 11a8.2 8.2 0 1 1 2.1 6.5M4 4.5V11h6.5"/></svg></button>
+</nav>
+<div id="help"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg>ドラッグで回転　スクロールで拡大</div>
+</main>
+<script id="model" type="application/octet-stream">__MODEL__</script>
+<script>__JS__</script>
+<!-- __LICENSE__ -->
+</body>
+</html>

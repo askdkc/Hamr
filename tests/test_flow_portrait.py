@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr import Spec, SpecValidationError
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.scripts.flow import layered_locks, section_grid
+from astrally import Spec, SpecValidationError
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.scripts.flow import layered_locks, section_grid
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/moonrelay-flow.yaml"
 
@@ -70,7 +70,7 @@ def test_flow_through_cli_and_evaluated_tangents(tmp_path):
             [
                 sys.executable,
                 "-m",
-                "hamr.cli",
+                "astrally.cli",
                 "build",
                 str(yaml),
                 "--base",
@@ -89,8 +89,8 @@ def test_flow_through_cli_and_evaluated_tangents(tmp_path):
     result = run_inline_script(f"""
 import bpy as b, numpy as np
 from mathutils import Quaternion as Q
-from hamr.scripts.swept import read_locks
-from hamr.scripts.flow import layered_locks
+from astrally.scripts.swept import read_locks
+from astrally.scripts.flow import layered_locks
 
 def values(data,attr,n):
     a=np.empty((len(data),n),np.float32)

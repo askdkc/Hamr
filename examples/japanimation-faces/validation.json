@@ -1,0 +1,334 @@
+{
+  "original": {
+    "Studio Head": {
+      "vertices": 4118,
+      "polygons": 4134,
+      "uv": "a7201924cb6ad393900ce0ae88eaf739c4248d91c92291605af524a1e36108c1",
+      "corners": "9e4754e77018bebaf5a0b028029cd876d554a9149790e813ae0ee8f94b2d195e"
+    },
+    "Studio Head.eye.L": {
+      "vertices": 1604,
+      "polygons": 1664,
+      "uv": "772a8283c4accdb3b65cb042ed8b6b9c580b7651940011ae70b75bc7cecf0437",
+      "corners": "968b13618a3e0d63bb02d498cbebdcfba8016c16fee09da712c451e1c6f767eb"
+    },
+    "Studio Head.eye.R": {
+      "vertices": 1604,
+      "polygons": 1664,
+      "uv": "2b2836c6573181078af8825b5b527fd61d372f1b4bb5d6d31213840d2839d7b5",
+      "corners": "2928e6249ea920c7a2b7904ecd91850c40819b98a1c13f594e251d431ef4cef7"
+    }
+  },
+  "models": {
+    "J01": {
+      "sha256": "3b631100d425c2172efadabab6e1985698e875831a96cf9afa3a53a7e1bed491",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "469b8ceaffb96618ccafff629595b3136e1e90f697aac330ac6e642b3a568a4d"
+    },
+    "J02": {
+      "sha256": "ae1687467be3797c46646ccb2faa284dfeee87236950bd5eaed1d5fa159937b0",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "76031bbce51117f05f195346a44e0ec9c462c5513512a6241f1b1618db5992a6"
+    },
+    "J03": {
+      "sha256": "e0f9b48ceccdf0cb5a5ec889f736ca558a674abe28f39555947b2f29edad9ecd",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "0b9c29c1efdd641d5fa5550301f4faff890be0366226f42d72b63a309933a221"
+    },
+    "J04": {
+      "sha256": "7f627f1a10c1e08b669010916aa3d343134c263e5d038bcb9aafa48d605c001d",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "2d4850ebe13f9d5af7d58ec094c5a4df06e275195aa591e832ab20e1e38a757d"
+    },
+    "J05": {
+      "sha256": "71aaa8f6c80ebf3f8738c3554f019d273bf8209694b608e5cb4fd047f442c234",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "d3a25860ef23e863994b701f15433fb5a858d576658cc08437f5ec092853d31e"
+    },
+    "J06": {
+      "sha256": "358bec4b00f96ec4cc78b0ae6626279ba98d9189a4e18bb479953a0980727c0a",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "e7da3342fe3c215bb206decfb4bf5c92814775c29e43b8a603ee7e7d2b54d16a"
+    },
+    "J07": {
+      "sha256": "41c906b4f7dd8196213b9c607ac6386a09456fd2e3b74ae271d3c55eeb519ef9",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "230fb4d4272c1ffe1e67fd20e044d502b1d3f272ba65254bfabc63052c2654a4"
+    },
+    "J08": {
+      "sha256": "0e3691761f0f8d48ad7237c7c9264350685ecf873a085343b5e65095f93c35df",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "fa589accbb2e0b2fb8258111ec9e819f70314ee4cc0ec8d7bb1742fa84583533"
+    },
+    "J09": {
+      "sha256": "5d3603b52f9087bc7e9b13cf94056663ddda24d386be1ea84947997eb97fc09f",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "ee65c09e0c5dd41f9fa903abf61223c6848c28fae6755481d47faebff9c15b7f"
+    },
+    "J10": {
+      "sha256": "e0d618274aec1fe9e12458f7ae1cec485072512c801d7fb8bac2fc689a15b8a1",
+      "keys": 38,
+      "controls": [
+        "ID.Aperture",
+        "ID.BrowArc",
+        "ID.Cheek",
+        "ID.Chin",
+        "ID.Iris",
+        "ID.Jaw",
+        "ID.Length",
+        "ID.LidArc",
+        "ID.MouthWidth",
+        "ID.Nose",
+        "ID.Spacing",
+        "ID.Tilt"
+      ],
+      "tested_frames": [
+        1,
+        19,
+        34,
+        56,
+        80,
+        104,
+        128,
+        152,
+        205,
+        240
+      ],
+      "head_sha256": "0ae75ecbfd4b49515a53a6a7636cc0bd0689093aef89b38a8c8598ac9839eae1"
+    }
+  }
+}

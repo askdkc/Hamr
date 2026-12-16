@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from hamr.movie.props.timeline import Scene, compile_scene
+from astrally.movie.props.timeline import Scene, compile_scene
 
 
 def _payload() -> dict[str, Any]:

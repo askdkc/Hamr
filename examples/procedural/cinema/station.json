@@ -1,0 +1,243 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 120526,
+  "duration": 2,
+  "generators": {
+    "platform": {
+      "type": "transport.station",
+      "approach_m": 100,
+      "fittings": true
+    },
+    "train": {
+      "type": "mechanical.train",
+      "origin": [
+        0,
+        -5,
+        0
+      ],
+      "velocity_m_s": [
+        0,
+        4,
+        0
+      ],
+      "parent": "platform",
+      "interior": true
+    },
+    "ground": {
+      "type": "terrain.heightfield",
+      "origin": [
+        0,
+        0,
+        -0.4
+      ],
+      "relief_m": 28,
+      "size_m": 320,
+      "flat_m": [
+        58,
+        114
+      ],
+      "resolution": 96
+    },
+    "street": {
+      "type": "path.road",
+      "points": [
+        [
+          11,
+          -40,
+          -0.3
+        ],
+        [
+          11,
+          5,
+          -0.3
+        ],
+        [
+          15,
+          42,
+          -0.3
+        ]
+      ]
+    },
+    "wet": {
+      "type": "surface.weathering",
+      "target": "platform",
+      "moisture": 0.9,
+      "exposure_years": 13
+    },
+    "shower": {
+      "type": "particles.rain",
+      "count": 24000,
+      "width_m": 10,
+      "origin": [
+        -6.75,
+        0,
+        -0.38
+      ]
+    },
+    "roadside": {
+      "type": "particles.rain",
+      "count": 18000,
+      "width_m": 8,
+      "origin": [
+        11,
+        0,
+        -0.3
+      ]
+    },
+    "roof": {
+      "type": "particles.rain",
+      "count": 10000,
+      "width_m": 9,
+      "origin": [
+        2.7,
+        0,
+        5.1
+      ]
+    },
+    "east": {
+      "type": "architecture.district",
+      "origin": [
+        25,
+        0,
+        -0.4
+      ],
+      "floors": 6,
+      "blocks": 9,
+      "lit": 0.46
+    },
+    "west": {
+      "type": "architecture.district",
+      "origin": [
+        -21,
+        0,
+        -0.4
+      ],
+      "floors": 9,
+      "blocks": 10,
+      "lit": 0.27
+    },
+    "park": {
+      "type": "ecology.temperate",
+      "count": 118,
+      "area_m2": 2400,
+      "exclude_m": [
+        13,
+        55
+      ],
+      "age_years": 28,
+      "leaf_blades": true,
+      "origin": [
+        0,
+        59,
+        -0.4
+      ]
+    },
+    "eaves": {
+      "type": "particles.rain",
+      "count": 3200,
+      "width_m": 0.05,
+      "length_m": 60,
+      "height_m": 3.66,
+      "speed_m_s": 6,
+      "origin": [
+        1.633,
+        0,
+        1.12
+      ]
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        3.7,
+        -21,
+        2.55
+      ],
+      "target": [
+        0.8,
+        -9,
+        2.43
+      ],
+      "lens_mm": 24,
+      "position_end": [
+        3.5,
+        -17,
+        2.5
+      ],
+      "ease": true
+    },
+    "reverse": {
+      "position": [
+        -6,
+        23,
+        3
+      ],
+      "target": [
+        0,
+        9,
+        2
+      ],
+      "lens_mm": 32,
+      "f_stop": 3.2,
+      "focus_m": 12
+    },
+    "close": {
+      "position": [
+        3,
+        1,
+        1.5
+      ],
+      "target": [
+        1,
+        -1,
+        1.65
+      ],
+      "lens_mm": 28,
+      "f_stop": 4.5
+    }
+  },
+  "environment": {
+    "sky": [
+      0.032,
+      0.076,
+      0.19
+    ],
+    "power": 0.8,
+    "sun": [
+      -0.8,
+      0.3,
+      0.4
+    ],
+    "fog": 0.02,
+    "wind": [
+      0.12,
+      1.2,
+      0
+    ],
+    "sun_rate": 0.001,
+    "horizon": [
+      0.126,
+      0.184,
+      0.32
+    ],
+    "contrast": "medium",
+    "exposure": 0.75
+  },
+  "sounds": [
+    {
+      "source": "shower",
+      "kind": "rain",
+      "seconds": 2,
+      "gain": 0.9
+    },
+    {
+      "source": "train",
+      "kind": "rail",
+      "seconds": 2,
+      "frequency": 87,
+      "gain": 0.9
+    }
+  ]
+}

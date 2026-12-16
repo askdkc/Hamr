@@ -11,13 +11,13 @@ import numpy as np
 import pytest
 import yaml
 
-from hamr import Spec
-from hamr.core.portrait_spec import eye_fit
-from hamr.direct.shot import Recipe, mesh
-from hamr.eyes.atlas import draw
-from hamr.eyes.build import packet, save
-from hamr.eyes.curves import library, paths, strips, template
-from hamr.eyes.retarget import controls
+from astrally import Spec
+from astrally.core.portrait_spec import eye_fit
+from astrally.direct.shot import Recipe, mesh
+from astrally.eyes.atlas import draw
+from astrally.eyes.build import packet, save
+from astrally.eyes.curves import library, paths, strips, template
+from astrally.eyes.retarget import controls
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -165,7 +165,7 @@ def test_ordinary_cli_template_blink(tmp_path):
         [
             sys.executable,
             "-m",
-            "hamr.cli",
+            "astrally.cli",
             "build",
             str(source),
             "--base",
@@ -178,7 +178,7 @@ def test_ordinary_cli_template_blink(tmp_path):
         check=True,
         timeout=120,
     )
-    from hamr.blender_bridge.runner import resolve_blender
+    from astrally.blender_bridge.runner import resolve_blender
 
     check = """
 import bpy

@@ -6,8 +6,8 @@ from typing import TypedDict
 
 import pytest
 
-from hamr.movie import render
-from hamr.movie.media import inspect_clip
+from astrally.movie import render
+from astrally.movie.media import inspect_clip
 
 
 class _Timing(TypedDict):

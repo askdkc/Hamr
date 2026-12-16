@@ -1,0 +1,195 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 120526,
+  "duration": 2,
+  "generators": {
+    "cathedral": {
+      "type": "architecture.gothic",
+      "bay_count": 6,
+      "length_m": 36,
+      "width_m": 18,
+      "vault_height_m": 17,
+      "material": "limestone",
+      "ruin_fraction": 0.35,
+      "ivy": true
+    },
+    "age": {
+      "type": "surface.weathering",
+      "target": "cathedral",
+      "exposure_years": 120,
+      "moisture": 0.72
+    },
+    "grove": {
+      "type": "ecology.temperate",
+      "area_m2": 4900,
+      "count": 233,
+      "age_years": 101,
+      "exclude_m": [
+        24,
+        38
+      ],
+      "leaf_blades": true,
+      "undergrowth": true,
+      "origin": [
+        0,
+        0,
+        -0.03
+      ],
+      "forms": 3
+    },
+    "earth": {
+      "type": "terrain.heightfield",
+      "size_m": 160,
+      "flat_m": [
+        91,
+        91
+      ],
+      "origin": [
+        0,
+        0,
+        -0.03
+      ],
+      "relief_m": 10,
+      "resolution": 188
+    },
+    "dust": {
+      "type": "particles.dust",
+      "count": 1500,
+      "width_m": 18,
+      "length_m": 36,
+      "height_m": 14
+    },
+    "saplings": {
+      "type": "ecology.temperate",
+      "count": 10,
+      "age_years": 12,
+      "area_m2": 81,
+      "origin": [
+        0,
+        11,
+        -0.03
+      ],
+      "leaf_blades": true
+    },
+    "thicket": {
+      "type": "ecology.temperate",
+      "age_years": 66,
+      "leaf_blades": true,
+      "area_m2": 7100,
+      "count": 306,
+      "exclude_m": [
+        26,
+        40
+      ],
+      "origin": [
+        0,
+        0,
+        -0.03
+      ],
+      "forms": 2
+    },
+    "copse": {
+      "type": "ecology.temperate",
+      "area_m2": 6800,
+      "age_years": 11,
+      "exclude_m": [
+        24,
+        39
+      ],
+      "count": 755,
+      "leaf_blades": true,
+      "forms": 2,
+      "origin": [
+        0,
+        0,
+        -0.03
+      ]
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        -3,
+        -16,
+        1.6
+      ],
+      "target": [
+        1,
+        4,
+        6
+      ],
+      "lens_mm": 24,
+      "position_end": [
+        0.2,
+        -12,
+        2.3
+      ],
+      "ease": true
+    },
+    "reverse": {
+      "position": [
+        5.5,
+        5.2,
+        3.25
+      ],
+      "target": [
+        -3,
+        -12,
+        6
+      ],
+      "lens_mm": 22
+    },
+    "close": {
+      "position": [
+        5,
+        -4,
+        2.7
+      ],
+      "target": [
+        9,
+        -3,
+        4
+      ],
+      "lens_mm": 36,
+      "f_stop": 4.5
+    }
+  },
+  "environment": {
+    "sky": [
+      0.29,
+      0.45,
+      0.74
+    ],
+    "sun": [
+      0.87,
+      0.47,
+      0.73
+    ],
+    "power": 10.2,
+    "fog": 0.031,
+    "sun_rate": 0.003,
+    "sun_color": [
+      1,
+      0.71,
+      0.4
+    ],
+    "horizon": [
+      0.45,
+      0.54,
+      0.55
+    ],
+    "contrast": "medium",
+    "exposure": 0.73
+  },
+  "sounds": [
+    {
+      "source": "cathedral",
+      "kind": "breeze",
+      "frequency": 340,
+      "gain": 0.95,
+      "seconds": 2
+    }
+  ]
+}

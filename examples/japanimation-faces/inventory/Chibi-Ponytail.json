@@ -1,0 +1,56 @@
+{
+ "file": "Chibi-Ponytail.blend",
+ "sha256": "537fb19c73fe32ed407e4f014370267d3a5439691697495d63daec9e2db257f0",
+ "units": 1.0,
+ "images": [],
+ "objects": [
+  {
+   "name": "Chibi Ponytail Rig",
+   "type": "ARMATURE",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    2.204064130783081,
+    0.47475993633270264,
+    3.7227063179016113
+   ],
+   "modifiers": [],
+   "bones": 19
+  },
+  {
+   "name": "Chibi Ponytail",
+   "type": "MESH",
+   "parent": "Chibi Ponytail Rig",
+   "scale": [
+    0.21734654903411865,
+    0.21734654903411865,
+    0.21734654903411865
+   ],
+   "size": [
+    1.687531590461731,
+    2.968980550765991,
+    3.235042095184326
+   ],
+   "modifiers": [
+    "ARMATURE"
+   ],
+   "materials": [
+    "Material.006",
+    "Material.007"
+   ],
+   "vertices": 243,
+   "faces": 272,
+   "custom_normals": false,
+   "xyz": "0d7e0e4a15f40e0473bafb1bcacf62aef1fe8b0559f206d84f8e26623c4be30d",
+   "indices": "08a7d9cc78f0da371546285ba1d44242ea61311ab16af35ad1997ed84495ba96",
+   "uv": [],
+   "keys": [],
+   "groups": 19,
+   "colors": []
+  }
+ ]
+}

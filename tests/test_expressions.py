@@ -1,5 +1,5 @@
 """
-Tests for hamr.face.expressions — VRM 1.0 Expression Blend Shape Binding.
+Tests for astrally.face.expressions — VRM 1.0 Expression Blend Shape Binding.
 
 Phase 12, Task T5 — The Forge Worker tests the face.
 """
@@ -8,16 +8,15 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.face.expressions import (
-    VRM_EXPRESSIONS,
-    VRM_EXPRESSION_COUNT,
+from astrally.face.expressions import (
     SHAPE_KEY_ALIASES,
+    VRM_EXPRESSION_COUNT,
+    VRM_EXPRESSIONS,
+    ExpressionBinder,
     ExpressionBinding,
     ExpressionSet,
-    ExpressionBinder,
     build_expression_set,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # VRM_EXPRESSIONS structure tests
@@ -456,7 +455,7 @@ class TestResolveExpressionBindings:
     def test_resolve_with_empty_keys(self):
         """Empty available keys results in all incomplete bindings."""
         bindings = self.binder.resolve_expression_bindings([])
-        for name, binding in bindings.items():
+        for binding in bindings.values():
             assert not binding.is_complete
 
     def test_resolve_specific_expressions(self):
@@ -555,7 +554,7 @@ class TestApplyExpressionBindingsBlender:
 
     def test_raises_runtime_error_without_bpy(self):
         """apply_expression_bindings raises RuntimeError if bpy is unavailable."""
-        from hamr.face.expressions import apply_expression_bindings
+        from astrally.face.expressions import apply_expression_bindings
         bindings = {
             "happy": ExpressionBinding("happy", [("smile", 1.0)]),
         }
@@ -591,7 +590,7 @@ class TestExpressionIntegration:
 
         binder = ExpressionBinder()
         bindings = binder.resolve_expression_bindings(available_keys)
-        warnings = binder.validate_bindings(bindings)
+        binder.validate_bindings(bindings)
         eset = build_expression_set(bindings)
 
         # happy should be bound (mouthSmile_max)

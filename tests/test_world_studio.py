@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 from PIL import Image
 
-from hamr.harness import runner, studio
-from hamr.harness.contracts import Material, World
-from hamr.movie.project import read_json
+from astrally.harness import runner, studio
+from astrally.harness.contracts import Material, World
+from astrally.movie.project import read_json
 
 TERRACE = Path(__file__).resolve().parents[1] / "examples" / "world" / "terrace.json"
 
@@ -225,8 +225,8 @@ def test_pcm_identical_for_all_directions(table: Path) -> None:
 def test_project_archive_allows_only_named_files(tmp_path: Path) -> None:
     from zipfile import ZipFile
 
-    from hamr.harness.folio import _archive
-    from hamr.movie.project import sha256
+    from astrally.harness.folio import _archive
+    from astrally.movie.project import sha256
 
     private = tmp_path / "private.txt"
     private.write_text("personal notes")
@@ -243,3 +243,16 @@ def test_project_archive_allows_only_named_files(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="invalid archive path"):
         _archive({"../out.txt": private}, tmp_path / "bad.zip", "")
     assert not (tmp_path / "bad.zip").exists()
+
+
+def test_studio_shows_focal_length_for_each_frame():
+    data = read_json(TERRACE)
+    data["cameras"]["close"].update(lens_mm=72, end_lens_mm=40, ease=True)
+    world = World.model_validate(data)
+    summary = studio._summary(world, studio.Directions.model_validate(settings()))
+    first, second = summary["shots"]
+    assert first["zoom"] is None
+    assert second["zoom"][0] == 72
+    assert second["zoom"][-1] == 40
+    assert len(second["zoom"]) == second["end"] - second["start"]
+    assert second["zoom"] == sorted(second["zoom"], reverse=True)

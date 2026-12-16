@@ -8,15 +8,16 @@ Tests the Hair, Face, and Clothing forges:
 - Forge integration: builder wires forge config into Blender script
 """
 
-import pytest
-from pathlib import Path
 
-from hamr.core.models import (
-    HairSpec, HairColorSpec, HairStyle, HairLength, FaceSpec, EyeSpec,
-    ClothingSpec, CharacterSpec, BodySpec, PhysicsSpec, HairPhysicsSpec,
+from astrally.core.models import (
+    CharacterSpec,
+    ClothingSpec,
+    EyeSpec,
+    FaceSpec,
+    HairColorSpec,
+    HairSpec,
 )
-from hamr.core.spec import Spec
-
+from astrally.core.spec import Spec
 
 # ── Hair Forge Tests ────────────────────────────────────────────────────────────
 
@@ -25,7 +26,7 @@ class TestHairForge:
 
     def test_resolve_hair_default_spec(self):
         """Resolve a default HairSpec produces a valid HairBuildResult."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         spec = HairSpec()
         result = resolve_hair(spec)
         assert result.style_template is not None
@@ -37,7 +38,7 @@ class TestHairForge:
 
     def test_resolve_hair_wild_curly(self):
         """Wild-curly style resolves with curl and volume."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         spec = HairSpec(style="wild-curly", length="shoulder-plus", volume=0.9, curl_tightness=0.8)
         result = resolve_hair(spec)
         assert result.style_template["shell_count"] == 8
@@ -46,7 +47,7 @@ class TestHairForge:
 
     def test_resolve_hair_straight(self):
         """Straight style has zero curl and fewer shells."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         spec = HairSpec(style="straight", length="long", curl_tightness=0.0)
         result = resolve_hair(spec)
         assert result.style_template["shell_count"] == 4
@@ -54,7 +55,7 @@ class TestHairForge:
 
     def test_resolve_hair_custom_color(self):
         """Custom hair colors resolve to HSV tuples."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         spec = HairSpec(
             color=HairColorSpec(roots="#FF0000", mid="#00FF00", tips="#0000FF")
         )
@@ -64,27 +65,27 @@ class TestHairForge:
 
     def test_hair_length_table_complete(self):
         """All documented hair lengths have entries."""
-        from hamr.hair import HAIR_LENGTH_TABLE
+        from astrally.hair import HAIR_LENGTH_TABLE
         for length in ("short", "medium", "shoulder", "shoulder-plus", "long", "very-long"):
             assert length in HAIR_LENGTH_TABLE
 
     def test_hair_style_templates_complete(self):
         """All documented hair styles have templates."""
-        from hamr.hair import HAIR_STYLE_TEMPLATES
+        from astrally.hair import HAIR_STYLE_TEMPLATES
         for style in ("wild-curly", "straight", "wavy", "braided", "bun", "ponytail"):
             assert style in HAIR_STYLE_TEMPLATES
 
     def test_gradient_presets_keys(self):
         """Gradient presets have roots, mid, tips."""
-        from hamr.hair import HAIR_GRADIENT_PRESETS
-        for name, colors in HAIR_GRADIENT_PRESETS.items():
+        from astrally.hair import HAIR_GRADIENT_PRESETS
+        for colors in HAIR_GRADIENT_PRESETS.values():
             assert "roots" in colors
             assert "mid" in colors
             assert "tips" in colors
 
     def test_hair_build_result_to_dict(self):
         """HairBuildResult serializes to dict with list HSV tuples."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         result = resolve_hair(HairSpec())
         d = result.to_dict()
         assert isinstance(d["color_roots_hsv"], list)
@@ -93,14 +94,14 @@ class TestHairForge:
 
     def test_resolve_hair_unknown_style(self):
         """Unknown style falls back to 'wavy'."""
-        from hamr.hair import resolve_hair
+        from astrally.hair import resolve_hair
         spec = HairSpec(style="does-not-exist")
         result = resolve_hair(spec)
         assert result.style_template["shell_count"] == 6  # wavy default
 
     def test_resolve_hair_unknown_length(self):
         """Unknown length falls back to 'shoulder-plus'."""
-        from hamr.hair import resolve_hair, HAIR_LENGTH_TABLE
+        from astrally.hair import HAIR_LENGTH_TABLE, resolve_hair
         spec = HairSpec(length="nonexistent")
         result = resolve_hair(spec)
         assert result.normalized_length == HAIR_LENGTH_TABLE["shoulder-plus"]
@@ -113,7 +114,7 @@ class TestFaceForge:
 
     def test_resolve_face_default(self):
         """Default FaceSpec resolves with shape keys."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         spec = FaceSpec()
         result = resolve_face(spec)
         assert len(result.shape_keys) > 0
@@ -121,7 +122,7 @@ class TestFaceForge:
 
     def test_resolve_face_v_jaw(self):
         """V-shape jaw applies correct shape key overrides."""
-        from hamr.face import resolve_face, JAW_MAP
+        from astrally.face import JAW_MAP, resolve_face
         spec = FaceSpec(jaw="V-shape")
         result = resolve_face(spec)
         v_jaw = JAW_MAP["V-shape"]
@@ -130,49 +131,49 @@ class TestFaceForge:
 
     def test_resolve_face_round_jaw(self):
         """Round jaw applies width-positive overrides."""
-        from hamr.face import resolve_face, JAW_MAP
+        from astrally.face import resolve_face
         spec = FaceSpec(jaw="round")
         result = resolve_face(spec)
         assert result.shape_keys.get("jaw_width", 0) > 0
 
     def test_resolve_face_cat_tilt_eyes(self):
         """Cat-tilt eyes apply eye tilt shape keys."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         spec = FaceSpec(eyes=EyeSpec(shape="cat-tilt"))
         result = resolve_face(spec)
         assert result.shape_keys.get("eye_tilt") is not None
 
     def test_resolve_face_round_eyes(self):
         """Round eyes have higher openness."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         spec = FaceSpec(eyes=EyeSpec(shape="round", size=1.3))
         result = resolve_face(spec)
         assert result.shape_keys.get("eye_openness", 0) > 0
 
     def test_resolve_face_thin_lips(self):
         """Low lip_fullness maps to thin lip shape keys."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         spec = FaceSpec(lip_fullness=0.1)
         result = resolve_face(spec)
         assert result.lip_fullness == 0.0  # thin
 
     def test_resolve_face_full_lips(self):
         """High lip_fullness maps to full lip shape keys."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         spec = FaceSpec(lip_fullness=0.9)
         result = resolve_face(spec)
         assert result.lip_fullness == 1.0  # full
 
     def test_resolve_face_expression_preset(self):
         """Default expression is resolved from presets."""
-        from hamr.face import resolve_face, DEFAULT_EXPRESSION_MAP
+        from astrally.face import resolve_face
         spec = FaceSpec(default_expression="soft-half-smile")
         result = resolve_face(spec)
         assert "mouth_smile" in result.default_expression
 
     def test_face_build_result_to_dict(self):
         """FaceBuildResult serializes correctly."""
-        from hamr.face import resolve_face
+        from astrally.face import resolve_face
         result = resolve_face(FaceSpec())
         d = result.to_dict()
         assert isinstance(d["eye_color_hsv"], list)
@@ -181,7 +182,7 @@ class TestFaceForge:
 
     def test_list_presets_are_complete(self):
         """Preset listing functions return valid presets."""
-        from hamr.face import list_jaw_presets, list_eye_shape_presets, list_expression_presets
+        from astrally.face import list_expression_presets, list_eye_shape_presets, list_jaw_presets
         jaws = list_jaw_presets()
         assert "V-shape" in jaws
         assert "round" in jaws
@@ -198,7 +199,7 @@ class TestClothingForge:
 
     def test_resolve_clothing_default(self):
         """Default ClothingSpec resolves to a full-outfit."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec()
         result = resolve_clothing(spec)
         assert result.cloth_type == "full-outfit"
@@ -207,7 +208,7 @@ class TestClothingForge:
 
     def test_resolve_clothing_top(self):
         """Top type resolves with correct layers."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec(name="t-shirt", type="top", primary_hex="#333333")
         result = resolve_clothing(spec)
         assert result.cloth_type == "top"
@@ -215,7 +216,7 @@ class TestClothingForge:
 
     def test_resolve_clothing_metal_jewelry(self):
         """Jewelry infers metal material category."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec(name="silver_ring", type="jewelry", primary_hex="#C0C0C0")
         result = resolve_clothing(spec)
         assert result.material_category == "metal"
@@ -223,21 +224,21 @@ class TestClothingForge:
 
     def test_resolve_clothing_leather_footwear(self):
         """Footwear defaults to leather material."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec(name="boots", type="footwear", primary_hex="#5C3A1E")
         result = resolve_clothing(spec)
         assert result.material_category == "leather"
 
     def test_resolve_clothing_silk_dress(self):
         """Dress named with silk keyword infers silk material."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec(name="silk_dress", type="dress", primary_hex="#4466AA")
         result = resolve_clothing(spec)
         assert result.material_category == "silk"
 
     def test_clothing_color_resolution(self):
         """Clothing colors resolve to HSV tuples."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         spec = ClothingSpec(
             primary_hex="#FF0000",
             accent_hex="#00FF00",
@@ -249,7 +250,7 @@ class TestClothingForge:
 
     def test_clothing_build_result_to_dict(self):
         """ClothingBuildResult serializes correctly."""
-        from hamr.clothing import resolve_clothing
+        from astrally.clothing import resolve_clothing
         result = resolve_clothing(ClothingSpec())
         d = result.to_dict()
         assert isinstance(d["primary_hsv"], list)
@@ -257,7 +258,7 @@ class TestClothingForge:
 
     def test_list_clothing_types(self):
         """list_clothing_types returns all valid types."""
-        from hamr.clothing import list_clothing_types
+        from astrally.clothing import list_clothing_types
         types = list_clothing_types()
         assert "full-outfit" in types
         assert "top" in types
@@ -265,7 +266,7 @@ class TestClothingForge:
 
     def test_list_material_categories(self):
         """list_material_categories returns all material categories."""
-        from hamr.clothing import list_material_categories
+        from astrally.clothing import list_material_categories
         cats = list_material_categories()
         assert "fabric" in cats
         assert "metal" in cats
@@ -279,7 +280,7 @@ class TestForgeIntegration:
 
     def test_resolve_forges_in_builder(self):
         """_resolve_forges processes hair, face, and clothing."""
-        from hamr.core.builder import _resolve_forges
+        from astrally.core.builder import _resolve_forges
         char = CharacterSpec(
             name="Forge Test",
             hair=HairSpec(style="wild-curly", length="long"),
@@ -296,7 +297,7 @@ class TestForgeIntegration:
 
     def test_resolve_forges_hair_failure_graceful(self):
         """Hair forge failure doesn't crash — returns None."""
-        from hamr.core.builder import _resolve_forges
+        from astrally.core.builder import _resolve_forges
         char = CharacterSpec(name="Grace Test")
         # Should succeed even with defaults
         config = _resolve_forges(char)
@@ -304,14 +305,14 @@ class TestForgeIntegration:
 
     def test_resolve_forges_empty_clothing(self):
         """Empty clothing list resolves to empty list."""
-        from hamr.core.builder import _resolve_forges
+        from astrally.core.builder import _resolve_forges
         char = CharacterSpec(name="No Clothes", clothing=[])
         config = _resolve_forges(char)
         assert config["clothing"] == []
 
     def test_forge_config_in_spec_dict(self):
         """Builder injects forge_config into spec dict."""
-        from hamr.core.builder import _resolve_forges
+        from astrally.core.builder import _resolve_forges
         char = CharacterSpec(
             name="Config Inject",
             hair=HairSpec(style="straight"),
@@ -349,7 +350,7 @@ clothing:
         spec_file.write_text(yaml_content)
         spec = Spec.from_yaml(spec_file)
         # Resolve through forges
-        from hamr.core.builder import _resolve_forges
+        from astrally.core.builder import _resolve_forges
         config = _resolve_forges(spec.character)
         assert config["hair"]["curl_tightness"] == 0.75  # HairSpec default curl
         assert config["face"]["shape_keys"]["jaw_width"] is not None

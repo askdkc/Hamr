@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J01",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Kohane",
+    "cheek": 0.033,
+    "jaw": 0.034,
+    "tip": -0.001,
+    "length": 0.925,
+    "nose": 0.57,
+    "center": 0.391,
+    "width": 0.418,
+    "level": -0.02,
+    "opening": 0.288,
+    "slope": 0.013,
+    "roundness": 0.8,
+    "peak": 0.04,
+    "radius": 0.135,
+    "brow": 0.236,
+    "bow": 0.059,
+    "lash": 1,
+    "lips": 0.316,
+    "mouth": -0.565,
+    "tint": "ce633c"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "a54c41",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Bob Haircut",
+        "scale": [
+          1.61,
+          1.6,
+          1.39
+        ],
+        "crown_offset": 0.065,
+        "part": -0.24,
+        "length": 0.93,
+        "wave": 0.028,
+        "vertices": 15296
+      },
+      "B": {
+        "source": "Low Poly Short Hairstyle",
+        "scale": [
+          1.24,
+          1.19,
+          1.2
+        ],
+        "crown_offset": 0.27,
+        "part": -0.24,
+        "length": 0.93,
+        "wave": 0.028,
+        "vertices": 13305
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "3b631100d425c2172efadabab6e1985698e875831a96cf9afa3a53a7e1bed491",
+  "previous": "4d707e0a217658b2b0dea091e7c16104c2516df2ed782fb72bcf21753613cd1a"
+}

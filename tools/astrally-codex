@@ -1,0 +1,6 @@
+#!/bin/sh
+# Compatibility entry point for passing extra Codex arguments from a checkout.
+set -eu
+python="$(dirname "$0")/../.venv/bin/python"
+[ -x "$python" ] || { echo "Run setup.sh in the Astrally checkout first." >&2; exit 1; }
+exec "$python" -I -m astrally.launcher "$@"

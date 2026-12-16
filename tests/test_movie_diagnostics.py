@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.movie.diagnostics import diagnose
+from astrally.movie.diagnostics import diagnose
 
 pytestmark = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"
@@ -110,7 +110,7 @@ def test_cli_places_late_silence_on_the_video_timeline(tmp_path: Path) -> None:
         sound="anullsrc=r=48000:d=0.5",
     )
     run = subprocess.run(
-        [sys.executable, "-m", "hamr.movie", "diagnose", str(path)],
+        [sys.executable, "-m", "astrally.movie", "diagnose", str(path)],
         text=True,
         capture_output=True,
         check=True,

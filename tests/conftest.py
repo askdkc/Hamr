@@ -12,6 +12,23 @@ from __future__ import annotations
 
 import pytest
 
+from astrally.core.gpu_profiles import GPU_PROFILES, GPUProfile
+from astrally.core.models import (
+    BodySpec,
+    BreastPhysicsSpec,
+    CharacterSpec,
+    ClothingSpec,
+    CustomExpressionSpec,
+    ExportSpec,
+    ExpressionSpec,
+    EyeSpec,
+    FaceSpec,
+    HairColorSpec,
+    HairPhysicsSpec,
+    HairSpec,
+    PhysicsSpec,
+    SkinSpec,
+)
 
 # ── Custom markers ──────────────────────────────────────────────────────────
 
@@ -20,6 +37,14 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "blender: marks tests as requiring Blender (skip in CI)"
     )
+
+
+def pytest_runtest_setup(item):
+    """Also protect integration tests that launch Blender directly."""
+    if item.get_closest_marker("blender"):
+        from astrally.blender_bridge.runner import require_blender_access
+
+        require_blender_access()
 
 
 def pytest_collection_modifyitems(config, items):
@@ -33,24 +58,6 @@ def pytest_collection_modifyitems(config, items):
         if "blender" in item.keywords and not run_blender:
             item.add_marker(skip_blender)
 
-from hamr.core.models import (
-    CharacterSpec,
-    BodySpec,
-    FaceSpec,
-    HairSpec,
-    HairColorSpec,
-    EyeSpec,
-    SkinSpec,
-    ClothingSpec,
-    ExpressionSpec,
-    CustomExpressionSpec,
-    PhysicsSpec,
-    HairPhysicsSpec,
-    BreastPhysicsSpec,
-    ExportSpec,
-)
-from hamr.core.perf import PerformanceBudget, DEFAULT_PI5_BUDGET
-from hamr.core.gpu_profiles import GPUProfile, GPU_PROFILES
 
 
 # ── Fully-populated Spec ─────────────────────────────────────────────────────

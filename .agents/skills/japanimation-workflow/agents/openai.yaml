@@ -1,0 +1,4 @@
+interface:
+  display_name: "JAPANIMATION WORKFLOW"
+  short_description: "Simulate the world, direct the acting and register approved cels"
+  default_prompt: "Use $japanimation-workflow to simulate a shared 3D world before drawing the shot, pin approved character shapes and check contacts through compositing."

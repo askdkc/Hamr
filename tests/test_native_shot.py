@@ -10,8 +10,8 @@ from typing import TypedDict
 import pytest
 from PIL import Image, ImageChops
 
-from hamr.movie import native
-from hamr.movie.media import inspect_clip
+from astrally.movie import native
+from astrally.movie.media import inspect_clip
 
 
 class _Video(TypedDict):
@@ -168,7 +168,7 @@ def test_movie_clock(renderer: Path, tmp_path: Path, monkeypatch: pytest.MonkeyP
     clip = tmp_path / "slice.mp4"
     command = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-framerate", "24"]
     command += ["-start_number", "37", "-i", "frame-%06d.ppm", "-an", "-c:v", "libx264"]
-    command += ["-pix_fmt", "yuv420p", "-qp", "0", "-g", "1", "-threads", "1", str(clip)]
+    command += ["-pix_fmt", "yuv444p", "-qp", "0", "-g", "1", "-threads", "1", str(clip)]
     subprocess.run(command, cwd=tmp_path, check=True, timeout=30)
     report = inspect_clip(clip, frames=5, **VIDEO)
     assert report["unique_frames"] == 5

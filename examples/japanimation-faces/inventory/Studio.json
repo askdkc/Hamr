@@ -1,0 +1,92 @@
+{
+ "file": "Studio.blend",
+ "sha256": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+ "units": 1.0,
+ "images": [],
+ "objects": [
+  {
+   "name": "Studio Head",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.27955344319343567,
+    0.276959627866745,
+    0.3756723999977112
+   ],
+   "modifiers": [],
+   "materials": [],
+   "vertices": 4118,
+   "faces": 4134,
+   "custom_normals": false,
+   "xyz": "61fcef35cf14be1671e062737586bfc0f521b74bbebc60af084fce1d49a6ac48",
+   "indices": "9e4754e77018bebaf5a0b028029cd876d554a9149790e813ae0ee8f94b2d195e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Studio Head.eye.L",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.07675223052501678,
+    0.07334887981414795,
+    0.0767524242401123
+   ],
+   "modifiers": [],
+   "materials": [],
+   "vertices": 1604,
+   "faces": 1664,
+   "custom_normals": false,
+   "xyz": "4f0a794bca9535e80bbfd6d323a589dde3c1d63573c4d0919ab411a0d1e6efc3",
+   "indices": "968b13618a3e0d63bb02d498cbebdcfba8016c16fee09da712c451e1c6f767eb",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Studio Head.eye.R",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.07675223052501678,
+    0.07334887981414795,
+    0.0767524242401123
+   ],
+   "modifiers": [],
+   "materials": [],
+   "vertices": 1604,
+   "faces": 1664,
+   "custom_normals": false,
+   "xyz": "3b3acab5c86992a68dcb74c21d3fe14cd143b6b3f08c11ffbc47641eae736aec",
+   "indices": "2928e6249ea920c7a2b7904ecd91850c40819b98a1c13f594e251d431ef4cef7",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  }
+ ]
+}

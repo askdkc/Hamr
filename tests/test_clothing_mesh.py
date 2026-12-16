@@ -1,5 +1,5 @@
 """
-Tests for hamr.clothing.mesh — Clothing mesh generation (Phase 11 T3).
+Tests for astrally.clothing.mesh — Clothing mesh generation (Phase 11 T3).
 
 Pure-Python pattern/région/computation functions are tested directly.
 Blender-dependent code (ClothingMeshGenerator, create_clothing_material) is
@@ -11,21 +11,20 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.clothing.mesh import (
-    CLOTHING_PATTERNS,
-    BODY_REGION_VERTEX_GROUPS,
-    UV_REGION_MAP,
+from astrally.clothing.mesh import (
     _REQUIRED_PATTERN_KEYS,
-    ClothingMeshResult,
-    ClothingMeshGenerator,
-    ClothingForge,
     BLENDER_AVAILABLE,
-    resolve_clothing_pattern,
+    BODY_REGION_VERTEX_GROUPS,
+    CLOTHING_PATTERNS,
+    UV_REGION_MAP,
+    ClothingForge,
+    ClothingMeshGenerator,
+    ClothingMeshResult,
+    classify_material_type,
     compute_clothing_regions,
     estimate_triangle_count,
-    classify_material_type,
+    resolve_clothing_pattern,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # CLOTHING_PATTERNS structure tests
@@ -48,7 +47,7 @@ class TestClothingPatternsStructure:
 
     def test_each_pattern_has_display_name(self):
         """Each pattern has a human-readable display_name."""
-        for name, cfg in CLOTHING_PATTERNS.items():
+        for cfg in CLOTHING_PATTERNS.values():
             assert isinstance(cfg["display_name"], str)
             assert len(cfg["display_name"]) > 0
 
@@ -211,7 +210,7 @@ class TestComputeClothingRegions:
         """All region offsets are positive."""
         pattern = resolve_clothing_pattern(cloth_type)
         regions = compute_clothing_regions(pattern)
-        for region_name, (offset, scale) in regions.items():
+        for region_name, (offset, _scale) in regions.items():
             assert offset > 0, f"{cloth_type}/{region_name}: offset {offset} not positive"
 
     @pytest.mark.parametrize(
@@ -221,7 +220,7 @@ class TestComputeClothingRegions:
         """All region scales are close to 1.0 (within ±50%)."""
         pattern = resolve_clothing_pattern(cloth_type)
         regions = compute_clothing_regions(pattern)
-        for region_name, (offset, scale) in regions.items():
+        for region_name, (_offset, scale) in regions.items():
             assert 0.5 < scale < 1.5, \
                 f"{cloth_type}/{region_name}: scale {scale} out of [0.5, 1.5]"
 
@@ -542,9 +541,10 @@ class TestClothingMeshGeneratorIntegration:
 
     def test_generate_tshirt(self):
         """Generate tshirt clothing mesh inside Blender."""
-        from hamr.core.models import ClothingSpec
+        from astrally.core.models import ClothingSpec
 
         spec = ClothingSpec(name="Test Tee", type="tshirt")
+        assert spec.type == "tshirt"
         gen = ClothingMeshGenerator()
         # This test requires a body mesh and armature to exist in a Blender scene
         # In practice, integration tests would set those up first

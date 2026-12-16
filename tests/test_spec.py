@@ -2,20 +2,15 @@
 Tests for Hamr spec parsing and validation.
 """
 
-import pytest
 from pathlib import Path
 
-from hamr.core.models import (
-    CharacterSpec,
+from astrally.core.models import (
     BodySpec,
-    FaceSpec,
-    HairSpec,
+    CharacterSpec,
     SkinSpec,
-    EyeSpec,
-    ExportSpec,
 )
-from hamr.core.validate import validate_spec
-from hamr.core.spec import Spec
+from astrally.core.spec import Spec
+from astrally.core.validate import validate_spec
 
 
 class TestCharacterSpecDefaults:

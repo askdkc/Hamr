@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J02",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Shino",
+    "cheek": -0.025,
+    "jaw": -0.054,
+    "tip": -0.021,
+    "length": 1.03,
+    "nose": 0.79,
+    "center": 0.395,
+    "width": 0.431,
+    "level": 0.001,
+    "opening": 0.186,
+    "slope": 0.049,
+    "roundness": 0.49,
+    "peak": 0.19,
+    "radius": 0.108,
+    "brow": 0.198,
+    "bow": 0.022,
+    "lash": 0.82,
+    "lips": 0.282,
+    "mouth": -0.582,
+    "tint": "5c649e"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "302d47",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Long Female Hairstyle",
+        "scale": [
+          2.17,
+          2.01,
+          2.1
+        ],
+        "crown_offset": -0.6,
+        "part": 0.06,
+        "length": 1.18,
+        "wave": 0.003,
+        "vertices": 14430
+      },
+      "B": {
+        "source": "Bob Haircut",
+        "scale": [
+          1.61,
+          1.6,
+          1.39
+        ],
+        "crown_offset": 0.065,
+        "part": 0.06,
+        "length": 1.18,
+        "wave": 0.003,
+        "vertices": 15296
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "ae1687467be3797c46646ccb2faa284dfeee87236950bd5eaed1d5fa159937b0",
+  "previous": "84bafb625fb25b10e4c4451d819f63271793b27d29f06945e71e369e04418dd4"
+}

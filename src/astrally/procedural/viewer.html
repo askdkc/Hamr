@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrally · World explorer</title>
+<style>
+  :root { color-scheme:dark; accent-color:#a8f6d1; font:14px system-ui,sans-serif }
+  body { margin:0; background:#172124; color:#fff }
+  canvas { position:fixed; inset:0; touch-action:none; cursor:grab }
+  canvas:active { cursor:grabbing }
+  header,footer { position:fixed; z-index:1; display:flex; align-items:center; gap:12px;
+    background:#0a1318e8; border:1px solid #ffffff28; border-radius:12px; padding:10px 14px;
+    max-width:calc(100% - 60px); box-shadow:0 4px 24px #0002 }
+  header { top:14px; left:14px; flex-wrap:wrap }
+  footer { bottom:14px; left:50%; transform:translateX(-50%); width:min(750px,90vw); flex-wrap:wrap }
+  button,select { border:1px solid #ffffff36; border-radius:6px; font:inherit;
+    padding:6px 10px; color:inherit; background:#26373d; cursor:pointer; max-width:38vw }
+  button:hover,select:hover { background:#304b50 }
+  strong { font-weight:580; letter-spacing:.02em }
+  #clock { flex:1; min-width:80px; cursor:pointer }
+  #play { min-width:66px; background:#a8f6d1; color:#0a2422; font-weight:600 }
+  #time,#info { font:12px ui-monospace,monospace; color:#a8f6d1 }
+  #info { overflow-wrap:anywhere }
+  #help { color:#c7d7dc; font-size:12px; width:100% }
+  #error { position:fixed; z-index:3; top:35%; padding:1em; background:#591d2b }
+  .clean header,.clean footer,[hidden] { display:none }
+  @media(max-width:580px){ #help,strong { display:none } header,footer { gap:6px } }
+</style>
+<!-- three -->
+<header>
+  <strong>Astrally</strong>
+  <select id="view" aria-label="Camera"></select>
+  <button id="reset" title="Return to selected camera at this time (R)">Reset view</button>
+  <span id="info" aria-live="polite">Loading world…</span>
+</header>
+<footer>
+  <button id="play">Play</button>
+  <input type="range" id="clock" min="0" step="any" value="0" aria-label="Time in seconds">
+  <output id="time" for="clock"></output>
+  <button id="copy" title="Copy camera and time as JSON">Copy view</button>
+  <div id="help">Drag to look · WASD to walk · Q/E down/up · Shift for speed · Click to inspect · Space to play · H to hide</div>
+</footer>
+<div id="error" hidden role="alert"></div>
+<script>
+  function report(reason) {
+    const error = document.getElementById('error');
+    error.textContent = String(reason).slice(0, 400);
+    error.hidden = false;
+  }
+  window.addEventListener('error', event => report(event.message));
+  window.addEventListener('unhandledrejection', event => report(event.reason));
+</script>
+<!-- world -->
+<script type="module">
+import * as T from 'three.webgpu.js';
+import { Fn, uniform, instanceIndex, storage, mat4, vec4, cos, sin, atan } from 'three.tsl.js';
+
+const el = id => document.getElementById(id);
+const [world, backend] = JSON.parse(el('world').textContent);
+const env = world.environment, duration = world.duration;
+const clock = el('clock'), view = el('view'), play = el('play');
+const forceWebGL = backend === 'webgl' || location.hash === '#webgl';
+const renderer = new T.WebGPURenderer({antialias:true, forceWebGL});
+renderer.onDeviceLost = () => report('Graphics device lost. To try WebGL 2, add #webgl to the URL and reload.');
+await renderer.init();
+const gpu = renderer.backend.isWebGPUBackend === true;
+const canvas = renderer.domElement;
+document.body.append(canvas);
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 2 ** (env.exposure ?? 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new T.Scene();
+const sky = new T.Color(...env.sky);
+scene.background = env.horizon ? new T.Color(...env.horizon) : sky;
+scene.fog = new T.FogExp2(sky, env.fog);
+const sun = new T.DirectionalLight(new T.Color(...(env.sun_color ?? [1,1,1])), env.power);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-45, right:45, top:45, bottom:-45, near:0.1, far:300});
+sun.shadow.normalBias = 0.025;
+sun.shadow.bias = -0.00015;
+scene.add(sun, sun.target, new T.AmbientLight(sky, Math.PI));
+const camera = new T.PerspectiveCamera(50, 1, 0.025, 30000);
+camera.up.set(0,0,1);
+const tau = 2 * Math.PI, unitZ = new T.Vector3(0,0,1);
+const seconds = uniform(0);
+let t = 0, following = true, playing = false, dirty = true;
+let yaw, pitch, lens, focus, selected = '';
+const v3 = a => new T.Vector3(...a);
+
+// A uniform absolute time evaluates the complete school in parallel, independent
+// of elapsed display frames. The vertex pass reads the same storage buffer.
+function school(mesh, rows, p) {
+  const seed = new T.StorageBufferAttribute(rows, 4);
+  const source = storage(seed, 'vec4', mesh.count * 2).toReadOnly();
+  mesh.instanceMatrix = new T.StorageInstancedBufferAttribute(mesh.count, 16);
+  const matrices = storage(mesh.instanceMatrix, 'mat4', mesh.count);
+  const {speed, amplitude, period} = p.motion;
+  const omega = tau / period, [vx, vy, vz] = p.velocity;
+  const compute = Fn(() => {
+    const i = instanceIndex.mul(2);
+    const base = source.element(i), turn = source.element(i.add(1));
+    const q = turn.y.add(seconds.mul(omega));
+    const a = turn.x.add(atan(cos(q).mul(amplitude * omega), speed));
+    const c = cos(a).mul(base.w), s = sin(a).mul(base.w);
+    const x = base.x.add(seconds.mul(vx + speed));
+    const y = base.y.add(seconds.mul(vy)).add(sin(q).sub(sin(turn.y)).mul(amplitude));
+    const z = base.z.add(seconds.mul(vz)).add(cos(q).sub(cos(turn.y)).mul(0.3 * amplitude));
+    matrices.element(instanceIndex).assign(mat4(
+      vec4(c,s,0,0), vec4(s.negate(),c,0,0), vec4(0,0,base.w,0), vec4(x,y,z,1)
+    ));
+  })().compute(mesh.count);
+  mesh.addEventListener('dispose', () => { compute.dispose(); seed.dispose() });
+  return compute;
+}
+
+function centre(track) {
+  let low=0, high=track.length;
+  while (low+1<high) {
+    const mid = (low+high)>>>1;
+    if (track[mid][0]<=t) low=mid; else high=mid;
+  }
+  const [stamp,x,y,z,vx,vy,vz,az] = track[low], dt = t-stamp;
+  return new T.Vector3(x+vx*dt,y+vy*dt,z+(vz+az*dt/2)*dt);
+}
+
+function transforms({mesh, rows, p}, picking = false) {
+  const m = p.motion, [vx,vy,vz] = p.velocity;
+  const omega = m?.period ? tau/m.period : 0;
+  const matrix = new T.Matrix4();
+  for (let i=0; i<rows.length; i+=8) {
+    let x = rows[i]+vx*t, y = rows[i+1]+vy*t, z = rows[i+2]+vz*t;
+    const scale = rows[i+3], phase = rows[i+5], q = phase+omega*t;
+    let angle = rows[i+4];
+    switch (m?.kind) {
+      case 'school':
+        x += m.speed*t;
+        y += m.amplitude*(Math.sin(q)-Math.sin(phase));
+        z += 0.3*m.amplitude*(Math.cos(q)-Math.cos(phase));
+        angle += Math.atan2(m.amplitude*omega*Math.cos(q), m.speed);
+        break;
+      case 'rain': {
+        const drop = (m.speed*t+phase/tau*m.amplitude)%m.amplitude;
+        x += env.wind[0]*drop/m.speed;
+        y += env.wind[1]*drop/m.speed;
+        z -= drop;
+        break;
+      }
+      case 'sway': {
+        const f = m.amplitude*Math.sin(q);
+        x += env.wind[0]*f;
+        y += env.wind[1]*f;
+        z += env.wind[2]*f;
+        break;
+      }
+      case 'rigid': ({x,y,z} = centre(m.track)); break;
+      case 'gravity': z = Math.max(m.amplitude, z-4.905*t*t); break;
+    }
+    const c = scale*Math.cos(angle), s = scale*Math.sin(angle);
+    matrix.set(c,-s,0,x, s,c,0,y, 0,0,scale,z, 0,0,0,1);
+    mesh.setMatrixAt(i/8,matrix);
+  }
+  if (!picking) mesh.instanceMatrix.needsUpdate = true;
+}
+
+function geometry(source, smooth) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(source.vertices.flat(),3));
+  g.setIndex(source.faces.flat());
+  if (source.colors) g.setAttribute('color', new T.Float32BufferAttribute(source.colors.flat(),3));
+  if (smooth) g.computeVertexNormals();
+  return g;
+}
+
+const assets = new Map();
+function resource(id,p) {
+  if (!assets.has(id)) {
+    const color = new T.Color(...p.color);
+    const material = new T.MeshPhysicalMaterial({
+      color:p.colors ? 0xffffff : color, vertexColors:!!p.colors, roughness:p.roughness, metalness:p.metal, transmission:p.transmission,
+      emissive:color, emissiveIntensity:p.emission,
+      flatShading:!p.smooth, side:T.DoubleSide
+    });
+    const low = p.lod && geometry(p.lod,p.smooth);
+    if (low && p.colors) {
+      const palette = p.lod.vertices.flatMap(() => p.color);
+      low.setAttribute('color', new T.Float32BufferAttribute(palette,3));
+    }
+    assets.set(id, {material, high:geometry(p,p.smooth), low});
+  }
+  return assets.get(id);
+}
+
+function waves(g, source, p) {
+  const positions = g.attributes.position;
+  const m = p.motion;
+  source.vertices.forEach(([x,y,z],i) => {
+    if (m.beat_hz) {
+      const f = T.MathUtils.clamp((.23-x/m.length)/.74,0,1);
+      positions.setY(i,y+m.length*.053*f*f*Math.sin(tau*m.beat_hz*t+m.offset-4.6*f));
+    } else positions.setZ(i, z + m.amplitude*Math.sin(tau*t/m.period+0.65*x+0.32*y));
+  });
+  positions.needsUpdate = true;
+  if (p.smooth) g.computeVertexNormals();
+}
+
+const cells = world.chunks.map((chunk,i) => ({
+  ...chunk, i, box:new T.Box3(), rest:new T.Box3(v3(chunk.min),v3(chunk.max)),
+  p:world.prototypes[chunk.prototype]
+})).filter(cell => !cell.p.hidden);
+
+// Bounds in the manifest describe rest rows. Translate before visibility and
+// picking, then conservatively include the full oscillation of each rule.
+function bounds({box,rest,p}) {
+  box.copy(rest);
+  const [x,y,z] = p.velocity;
+  const m = p.motion;
+  box.translate(new T.Vector3(x*t,y*t,z*t));
+  if (!m) return;
+  if (m.kind === 'rigid') {
+    box.copy(rest).translate(centre(m.track).sub(rest.getCenter(new T.Vector3())));
+    return;
+  }
+  const a = Math.abs(m.amplitude);
+  switch (m.kind) {
+    case 'school':
+      box.min.x += m.speed*t;
+      box.max.x += m.speed*t;
+      box.expandByVector(new T.Vector3(0,2*a,0.6*a));
+      break;
+    case 'gravity':
+      box.min.z = Math.min(box.min.z-4.905*t*t, m.amplitude-(rest.max.z-rest.min.z));
+      box.max.z = Math.max(box.max.z,m.amplitude+(rest.max.z-rest.min.z));
+      break;
+    case 'rain':
+      box.min.z -= a;
+      box.expandByVector(new T.Vector3(Math.abs(env.wind[0]), Math.abs(env.wind[1]),0).multiplyScalar(a/m.speed));
+      break;
+    case 'sway': box.expandByScalar(a*Math.hypot(...env.wind)); break;
+    case 'wave': box.expandByScalar(a); break;
+  }
+}
+
+function load(cell) {
+  const {prototype:id,count,p,i} = cell;
+  const data = atob(el('cell'+i).textContent);
+  const rows = new Float32Array(Uint8Array.from(data, c => c.charCodeAt(0)).buffer);
+  const asset = resource(id,p);
+  const mesh = new T.InstancedMesh(asset.high,asset.material,count);
+  mesh.name = id;
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  mesh.castShadow = !['rain','school','wave'].includes(p.motion?.kind) && !p.transmission;
+  cell.rows = rows;
+  cell.mesh = mesh;
+  cell.last = null;
+  cell.asset = asset;
+  if (gpu && p.motion?.kind === 'school') cell.compute = school(mesh,rows,p);
+  else transforms(cell);
+  scene.add(mesh);
+}
+
+function updateWorld() {
+  seconds.value = t;
+  const direction = v3(env.sun).normalize().applyAxisAngle(unitZ, t*env.sun_rate);
+  sun.target.position.copy(camera.position);
+  sun.position.copy(camera.position).addScaledVector(direction,150);
+  const radius = Math.min(camera.far, Math.max(60, 3/env.fog));
+  let instances = 0;
+  const jobs = [];
+  for (const cell of cells) {
+    bounds(cell);
+    const distance = cell.box.distanceToPoint(camera.position);
+    if (distance > radius) {
+      if (cell.mesh && distance > radius*1.2) {
+        scene.remove(cell.mesh);
+        cell.mesh.dispose();
+        cell.mesh = cell.rows = cell.compute = null;
+      }
+      if (cell.mesh) cell.mesh.visible = false;
+      continue;
+    }
+    if (!cell.mesh) load(cell);
+    const {mesh,p,asset} = cell;
+    mesh.visible = true;
+    instances += cell.count;
+    mesh.geometry = distance > 45 && asset.low ? asset.low : asset.high;
+    if (cell.last !== t) {
+      if (cell.compute) jobs.push(cell.compute);
+      else if (p.motion || p.velocity.some(Boolean)) transforms(cell);
+      if ((p.motion?.kind === 'wave'||p.motion?.beat_hz) && asset.last !== t) {
+        waves(asset.high,p,p);
+        if (asset.low) waves(asset.low,p.lod,p);
+        asset.last = t;
+      }
+      cell.last = t;
+    }
+  }
+  if (jobs.length) renderer.compute(jobs);
+  el('info').textContent = selected || [(gpu?'WebGPU':'WebGL 2'),instances.toLocaleString(),
+    following?'Camera':'Free'].join(' · ');
+}
+
+function pick(event) {
+  const ray = new T.Raycaster();
+  ray.setFromCamera({x:2*event.clientX/innerWidth-1, y:1-2*event.clientY/innerHeight}, camera);
+  let closest = Infinity;
+  selected = '';
+  for (const cell of cells) {
+    if (!cell.mesh?.visible || !ray.ray.intersectsBox(cell.box)) continue;
+    if (cell.compute) transforms(cell,true);
+    cell.mesh.boundingSphere = null;
+    const hit = ray.intersectObject(cell.mesh,false)[0];
+    if (hit && hit.distance < closest) {
+      selected = cell.prototype + '/' + cell.rows[8*hit.instanceId+6];
+      closest = hit.distance;
+    }
+  }
+  dirty = true;
+}
+
+for (const name of Object.keys(world.cameras)) view.add(new Option(name,name));
+if (world.cameras.main) view.value = 'main';
+clock.max = duration;
+function follow() {
+  const c = world.cameras[view.value];
+  let u = t/duration;
+  if (c.ease) u = u**3 * (10 + u*(6*u-15));
+  const sample = k => v3(c[k]).lerp(v3(c[k+'_end'] ?? c[k]),u);
+  const aim = sample('target').sub(camera.position.copy(sample('position')));
+  focus = aim.length();
+  lens = T.MathUtils.lerp(c.lens_mm,c.end_lens_mm ?? c.lens_mm,u);
+  yaw = Math.atan2(aim.x,aim.y);
+  pitch = Math.atan2(aim.z,Math.hypot(aim.x,aim.y));
+}
+
+function updateCamera() {
+  if (following) follow();
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = 360 / Math.PI * Math.atan(18 / lens / camera.aspect);
+  camera.updateProjectionMatrix();
+  camera.rotation.set(Math.PI/2+pitch,0,-yaw,'ZXY');
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  dirty = true;
+}
+window.addEventListener('resize',resize);
+resize();
+
+function reset() { selected = ''; following = dirty = true }
+view.onchange = el('reset').onclick = reset;
+function playback(active) {
+  playing = active;
+  play.textContent = playing ? 'Pause' : 'Play';
+  if (playing && t === duration) t = 0;
+}
+play.onclick = () => playback(!playing);
+clock.oninput = () => { playback(false); t = clock.valueAsNumber; dirty = true };
+el('copy').onclick = async () => {
+  const target = camera.getWorldDirection(new T.Vector3()).multiplyScalar(focus).add(camera.position);
+  const cameraData = {position:camera.position.toArray(),target:target.toArray(),lens_mm:lens};
+  const snapshot = JSON.stringify({seconds:t,camera:cameraData,instance:selected || null});
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    el('copy').textContent = 'Copied';
+    setTimeout(() => el('copy').textContent = 'Copy view', 1200);
+  } catch {
+    prompt('Camera and time',snapshot);
+  }
+};
+
+const keys = new Set();
+window.onkeydown = event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const code = event.code;
+  if (code === 'Space') {
+    if (event.target.matches('button,select')) return;
+    event.preventDefault();
+    if (!event.repeat) play.click();
+  }
+  if (code === 'KeyR') reset();
+  if (code === 'KeyH' && !event.repeat) document.body.classList.toggle('clean');
+  keys.add(code);
+};
+window.onkeyup = event => keys.delete(event.code);
+window.onblur = () => keys.clear();
+function walk(dt) {
+  const axis = (a,b) => Number(keys.has(a))-Number(keys.has(b));
+  const forward = axis('KeyW','KeyS'), side = axis('KeyD','KeyA'), height = axis('KeyE','KeyQ');
+  if (!forward && !side && !height) return;
+  const step = dt*(keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 3);
+  camera.position.addScaledVector(new T.Vector3(
+    forward*Math.sin(yaw)+side*Math.cos(yaw),forward*Math.cos(yaw)-side*Math.sin(yaw),height
+  ).normalize(),step);
+  following = false;
+  dirty = true;
+}
+let drag = null;
+canvas.onpointerdown = event => {
+  canvas.setPointerCapture(event.pointerId);
+  drag = {x:event.clientX,y:event.clientY,moved:false};
+};
+canvas.onpointermove = event => {
+  if (!drag) return;
+  const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+  if (!drag.moved && Math.hypot(dx,dy)<3) return;
+  drag = {x:event.clientX,y:event.clientY,moved:true};
+  yaw -= dx*0.003;
+  pitch = T.MathUtils.clamp(pitch+dy*0.003,-1.565,1.565);
+  following = false;
+  dirty = true;
+};
+canvas.onpointerup = event => {
+  if (drag && !drag.moved) pick(event);
+  drag = null;
+};
+canvas.onpointercancel = () => drag = null;
+canvas.onwheel = event => {
+  camera.position.addScaledVector(camera.getWorldDirection(new T.Vector3()),-event.deltaY*0.008);
+  following = false;
+  dirty = true;
+};
+
+let previous;
+function frame(now) {
+  const dt = previous === undefined ? 0 : (now-previous)/1000;
+  previous = now;
+  if (playing) {
+    t = Math.min(duration,t+dt);
+    if (t === duration) playback(false);
+  }
+  walk(Math.min(dt,0.1));
+  if (playing || dirty || t !== seconds.value) {
+    updateCamera();
+    updateWorld();
+    renderer.render(scene,camera);
+    clock.value = t;
+    el('time').value = t.toFixed(3)+' / '+duration+' s';
+    dirty = false;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

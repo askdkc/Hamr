@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.blender_bridge.runner import resolve_blender
-from hamr.movie.project import fingerprint, read_json
-from hamr.surface.catalog import templates
-from hamr.surface.garment_mesher import Fit, Mesh, build_ir, contact_patch, panel
+from astrally.blender_bridge.runner import resolve_blender
+from astrally.movie.project import fingerprint, read_json
+from astrally.surface.catalog import templates
+from astrally.surface.garment_mesher import Fit, Mesh, build_ir, contact_patch, panel
 
 ALL = [r["id"] for r in templates("garment")]
 
@@ -101,7 +101,7 @@ def test_wrap_layer_really_crosses_and_stretch_crotch_is_a_narrow_bridge():
 
 
 def test_connected_cape_patch_roundtrips_exact_original_indices():
-    from hamr.surface.hair_cloth import cloth_data
+    from astrally.surface.hair_cloth import cloth_data
 
     raw = build_ir("fantasy_knight", Fit())
     patch, mapping = contact_patch(raw, "cape", "back", limit=245, mapping=True)

@@ -16,7 +16,7 @@
 
 ## CLI と復元手順
 
-インストール済み `astrally` または互換名 `hamr` を使う。下記は新規案件フォルダ内での例。仕様のハッシュとレシートを、検査フォルダを置換しても失われない場所にも控える。
+インストール済み `astrally` を使う。下記は新規案件フォルダ内での例。仕様のハッシュとレシートを、検査フォルダを置換しても失われない場所にも控える。
 
 ```sh
 astrally costume validate brief.json > inputs.json
@@ -30,7 +30,7 @@ receipt=$(python3 -c 'import json; print(json.load(open("audit.json"))["receipt"
 astrally costume verify brief.json --scene design.blend --out r02 --pin "$pin" --receipt "$receipt"
 ```
 
-`plan.json` は工程、前提工程、対象 ID、読むべきカード、保留ビュー、未観測部を返す。[分類と対応表](../src/hamr/costume/route.py) の種類以外は拒否される。各工程の出力は編集用シーンと変更理由。繰り返し失敗したら同一箇所の断面、別角度、単独表示で原因を切り分ける。検査資料を見た後に調整する場合は、旧判定を保管し、独立性を再設定した新規仕様で開始する。ハッシュによる同一性検査では閲覧履歴や調整履歴まで保証できない。
+`plan.json` は工程、前提工程、対象 ID、読むべきカード、保留ビュー、未観測部を返す。[分類と対応表](../src/astrally/costume/route.py) の種類以外は拒否される。各工程の出力は編集用シーンと変更理由。繰り返し失敗したら同一箇所の断面、別角度、単独表示で原因を切り分ける。検査資料を見た後に調整する場合は、旧判定を保管し、独立性を再設定した新規仕様で開始する。ハッシュによる同一性検査では閲覧履歴や調整履歴まで保証できない。
 
 ## 編集用 Blender シーン
 
@@ -38,12 +38,12 @@ astrally costume verify brief.json --scene design.blend --out r02 --pin "$pin" -
 
 身体は layer 0。衣装や装飾は正の番号で、手前に置くものを大きくする。前後関係が場所で逆転する編み込みは区間ごとに分ける。可動部は `binding` を soft 又は rigid とし、全オブジェクトに追従先、必要なら骨名、頂点とソケット空間での基準点 `offset_m` を付ける。プレートと留め金には rigid を使う。fixed はワールド静止の部位専用。
 
-[craft.py](../src/hamr/costume/craft.py) は Blender Python 内で利用する。実際の作例コードは [tools/costume_fixture.py](../tools/costume_fixture.py) にある。自分で管理するコードからのみ呼び、仕様内の文字列を実行しない。
+[craft.py](../src/astrally/costume/craft.py) は Blender Python 内で利用する。実際の作例コードは [tools/costume_fixture.py](../tools/costume_fixture.py) にある。自分で管理するコードからのみ呼び、仕様内の文字列を実行しない。
 
 ```python
 import runpy
 from pathlib import Path
-craft = runpy.run_path(str(Path("src/hamr/costume/craft.py").resolve()))
+craft = runpy.run_path(str(Path("src/astrally/costume/craft.py").resolve()))
 mat = craft["material"]("Trim", "leather", (0.16, 0.07, 0.03), repeat_mm=18)
 edge = craft["mesh"]("Tab", "strap_end",
     [(0,0,0), (.028,0,0), (.028,0,.06), (0,0,.06)], [(0,1,2,3)], mat)
@@ -57,7 +57,7 @@ craft["layer"](edge, thickness_mm=3, bevel_mm=0.7)
 
 ## 判定・再検査・引き渡し
 
-`capture` は新規の拡張子なし出力先を要求する。保存シーンを Blender で開き直し、自動実行を無効にし、Cycles CPU 2 スレッド、確認用 4 サンプル、ID 用 Raw 1 サンプルで描画する。制限は 1 回 360 秒。fit は検査専用画像を描画・採点しないが、入力ファイルの整合性と全指定姿勢は調べる。audit では全ビューを調べる。モーションブラーや合成効果を除いた診断用画像なので、最終カットの画作りも別途確認する。
+`capture` は新規の拡張子なし出力先を要求する。保存シーンを Blender で開き直し、自動実行を無効にし、macOS では既定で Cycles Metal（明示的に CPU を選んだときは 2 スレッド）、確認用 4 サンプル、ID 用 Raw 1 サンプルで描画する。制限は 1 回 360 秒。fit は検査専用画像を描画・採点しないが、入力ファイルの整合性と全指定姿勢は調べる。audit では全ビューを調べる。モーションブラーや合成効果を除いた診断用画像なので、最終カットの画作りも別途確認する。
 
 | 独立した検査 | 判定内容 |
 | --- | --- |

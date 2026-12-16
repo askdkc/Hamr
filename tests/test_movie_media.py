@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.movie.media import assemble, inspect_clip, verify
+from astrally.movie.media import assemble, inspect_clip, verify
 
 pytestmark = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"
@@ -146,3 +146,20 @@ def test_never_pad_or_truncate(tmp_path: Path, offset: int) -> None:
     with pytest.raises(ValueError, match="exact-duration"):
         assemble([tmp_path / "clip.mov"], master, destination, counts=[10], **VIDEO)
     assert not destination.exists()
+
+
+def test_hardware_encoder_is_explicit_and_preview_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    from astrally.movie import media
+
+    monkeypatch.delenv("ASTRALLY_PREVIEW_ENCODER", raising=False)
+    default = media.preview_video(14)
+    assert "libx264" in default and default[default.index("-crf") + 1] == "14"
+    monkeypatch.setenv("ASTRALLY_PREVIEW_ENCODER", "h264_videotoolbox")
+    hardware = media.preview_video(15)
+    assert "h264_videotoolbox" in hardware and "-crf" not in hardware
+    assert hardware[hardware.index("-allow_sw") + 1] == "0"
+    assert "libx264" in media.LOSSLESS_VIDEO
+    assert media.LOSSLESS_VIDEO[media.LOSSLESS_VIDEO.index("-qp") + 1] == "0"
+    monkeypatch.setenv("ASTRALLY_PREVIEW_ENCODER", "unknown")
+    with pytest.raises(ValueError, match="ASTRALLY_PREVIEW_ENCODER"):
+        media.preview_video(14)

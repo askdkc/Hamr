@@ -1,5 +1,5 @@
 """
-Tests for hamr.export.first_person — VRM 1.0 First-Person Annotations.
+Tests for astrally.export.first_person — VRM 1.0 First-Person Annotations.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender.
@@ -9,21 +9,20 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.export.first_person import (
-    FirstPersonConfig,
-    FP_AUTO,
-    FP_BOTH,
-    FP_THIRD_PERSON_ONLY,
-    FP_FIRST_PERSON_ONLY,
-    VALID_FP_ANNOTATIONS,
-    THIRD_PERSON_ONLY_PATTERNS,
+from astrally.export.first_person import (
     BOTH_VIEW_PATTERNS,
     FIRST_PERSON_ONLY_PATTERNS,
+    FP_AUTO,
+    FP_BOTH,
+    FP_FIRST_PERSON_ONLY,
+    FP_THIRD_PERSON_ONLY,
+    THIRD_PERSON_ONLY_PATTERNS,
+    VALID_FP_ANNOTATIONS,
+    FirstPersonConfig,
     classify_mesh_for_fp,
-    configure_first_person_pure,
     configure_first_person,
+    configure_first_person_pure,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════
 # FirstPersonConfig dataclass tests
@@ -300,7 +299,7 @@ class TestConfigureFirstPersonBlender:
 
     def test_raises_without_bpy(self):
         """configure_first_person raises RuntimeError without bpy."""
-        from hamr.export.first_person import BLENDER_AVAILABLE
+        from astrally.export.first_person import BLENDER_AVAILABLE
         if not BLENDER_AVAILABLE:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 configure_first_person("armature", ["mesh"])

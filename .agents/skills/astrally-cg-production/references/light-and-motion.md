@@ -20,6 +20,6 @@ Check the actual revision settings against the brief. The original study uses 32
 
 ## Inspect the actual clip
 
-Run `python -m hamr.movie diagnose "$clip" --allow-no-audio` for a silent local proof. Omit the flag when sound is required. Check the decoded frame count and timestamps against the brief. Inspect first, last, fastest and contact-adjacent frames. Explain any intentional hold. A freeze during an expected change or a non-monotonic timestamp needs investigation.
+Run `python -m astrally.movie diagnose "$clip" --allow-no-audio` for a silent local proof. Omit the flag when sound is required. Check the decoded frame count and timestamps against the brief. Inspect first, last, fastest and contact-adjacent frames. Explain any intentional hold. A freeze during an expected change or a non-monotonic timestamp needs investigation.
 
 Compare a background region that should stay still to the moving subject. If both pulse, isolate exposure, sampling and denoising. If only highlights crawl, compare higher coverage sampling or a broader roughness lobe. If the outline jitters, check transforms, evaluation order, cache and frame indexing first. Repeat a short interval at the same absolute time after a seek. Distinguish mismatched decoded pixels from harmless container metadata differences. Record exact frame indices and the changed setting with the evidence.

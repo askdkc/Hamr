@@ -1,0 +1,198 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 120526,
+  "duration": 2,
+  "generators": {
+    "platform": {
+      "type": "transport.station",
+      "approach_m": 100
+    },
+    "train": {
+      "type": "mechanical.train",
+      "origin": [
+        0,
+        -5,
+        0
+      ],
+      "velocity_m_s": [
+        0,
+        4,
+        0
+      ],
+      "parent": "platform"
+    },
+    "ground": {
+      "type": "terrain.heightfield",
+      "origin": [
+        0,
+        0,
+        -0.4
+      ],
+      "relief_m": 0,
+      "size_m": 320
+    },
+    "street": {
+      "type": "path.road",
+      "points": [
+        [
+          11,
+          -40,
+          -0.3
+        ],
+        [
+          11,
+          5,
+          -0.3
+        ],
+        [
+          15,
+          42,
+          -0.3
+        ]
+      ]
+    },
+    "wet": {
+      "type": "surface.weathering",
+      "target": "platform",
+      "moisture": 0.9,
+      "exposure_years": 13
+    },
+    "shower": {
+      "type": "particles.rain",
+      "count": 12000,
+      "width_m": 10,
+      "origin": [
+        -6.75,
+        0,
+        -0.38
+      ]
+    },
+    "roadside": {
+      "type": "particles.rain",
+      "count": 9000,
+      "width_m": 8,
+      "origin": [
+        11,
+        0,
+        -0.3
+      ]
+    },
+    "roof": {
+      "type": "particles.rain",
+      "count": 5000,
+      "width_m": 9,
+      "origin": [
+        2.7,
+        0,
+        5.1
+      ]
+    },
+    "east": {
+      "type": "architecture.district",
+      "origin": [
+        25,
+        0,
+        -0.4
+      ],
+      "floors": 6,
+      "blocks": 9,
+      "lit": 0.46
+    },
+    "west": {
+      "type": "architecture.district",
+      "origin": [
+        -21,
+        0,
+        -0.4
+      ],
+      "floors": 9,
+      "blocks": 10,
+      "lit": 0.27
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        3.7,
+        -21,
+        2.55
+      ],
+      "target": [
+        0.8,
+        -9,
+        2.43
+      ],
+      "lens_mm": 24,
+      "position_end": [
+        3.5,
+        -17,
+        2.5
+      ],
+      "ease": true
+    },
+    "reverse": {
+      "position": [
+        -6,
+        23,
+        3
+      ],
+      "target": [
+        0,
+        9,
+        2
+      ],
+      "lens_mm": 32
+    },
+    "close": {
+      "position": [
+        3,
+        1,
+        1.5
+      ],
+      "target": [
+        1,
+        -1,
+        1.65
+      ],
+      "lens_mm": 28,
+      "f_stop": 4.5
+    }
+  },
+  "environment": {
+    "sky": [
+      0.28,
+      0.35,
+      0.47
+    ],
+    "power": 3.1,
+    "sun": [
+      -0.8,
+      0.3,
+      0.4
+    ],
+    "fog": 0.012,
+    "wind": [
+      0.12,
+      0,
+      0
+    ],
+    "sun_rate": 0.06
+  },
+  "sounds": [
+    {
+      "source": "shower",
+      "kind": "rain",
+      "seconds": 2,
+      "gain": 0.9
+    },
+    {
+      "source": "train",
+      "kind": "rail",
+      "seconds": 2,
+      "frequency": 87,
+      "gain": 0.9
+    }
+  ]
+}

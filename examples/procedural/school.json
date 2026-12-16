@@ -1,0 +1,125 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 120526,
+  "duration": 2,
+  "generators": {
+    "shoal": {
+      "type": "fauna.school",
+      "count": 100000,
+      "length_m": 0.23,
+      "size_m": [
+        60,
+        30,
+        15
+      ],
+      "speed_m_s": 1.5
+    },
+    "bed": {
+      "type": "terrain.heightfield",
+      "origin": [
+        0,
+        0,
+        -10
+      ],
+      "relief_m": 4,
+      "size_m": 100
+    },
+    "surface": {
+      "type": "water.surface",
+      "origin": [
+        0,
+        0,
+        9
+      ],
+      "size_m": 90
+    },
+    "motes": {
+      "type": "particles.dust",
+      "origin": [
+        0,
+        0,
+        -8
+      ],
+      "height_m": 16,
+      "width_m": 45,
+      "length_m": 40,
+      "count": 2500
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        -1,
+        -17,
+        -0.25
+      ],
+      "target": [
+        0.2,
+        -13,
+        1
+      ],
+      "lens_mm": 38,
+      "position_end": [
+        2,
+        -16.5,
+        -0.1
+      ],
+      "ease": true,
+      "target_end": [
+        3,
+        -12,
+        1.5
+      ]
+    },
+    "reverse": {
+      "position": [
+        9,
+        21,
+        -6
+      ],
+      "target": [
+        4,
+        9,
+        1
+      ],
+      "lens_mm": 24
+    },
+    "close": {
+      "position": [
+        1,
+        -15.75,
+        0.1
+      ],
+      "target": [
+        1,
+        -14.6,
+        0.22
+      ],
+      "lens_mm": 52,
+      "f_stop": 4.5
+    }
+  },
+  "environment": {
+    "sky": [
+      0.12,
+      0.48,
+      0.66
+    ],
+    "sun": [
+      0.3,
+      -0.45,
+      0.9
+    ],
+    "power": 6,
+    "fog": 0.022,
+    "wind": [
+      0.18,
+      0.07,
+      0.03
+    ],
+    "sun_rate": 0.23
+  },
+  "sounds": []
+}

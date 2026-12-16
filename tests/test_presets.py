@@ -2,22 +2,21 @@
 Tests for Hamr character presets (Phase 11 T7).
 """
 
-import pytest
 from copy import deepcopy
 
-from hamr.core.presets import (
+import pytest
+
+from astrally.core.presets import (
     CHARACTER_PRESETS,
     PRESET_CATEGORIES,
     CharacterPreset,
+    deep_merge,
     get_preset,
     list_presets,
     resolve_preset,
-    deep_merge,
     sanitize_preset,
     validate_preset,
-    spec_to_dict,
 )
-
 
 # ── Preset existence and structure ─────────────────────────────────────────────
 
@@ -99,7 +98,9 @@ class TestGetPreset:
         result = get_preset("anime_girl_default")
         original_hair_style = CHARACTER_PRESETS["anime_girl_default"]["spec"]["hair"]["style"]
         result.spec["hair"]["style"] = "MODIFIED"
-        assert CHARACTER_PRESETS["anime_girl_default"]["spec"]["hair"]["style"] == original_hair_style
+        assert (
+            CHARACTER_PRESETS["anime_girl_default"]["spec"]["hair"]["style"] == original_hair_style
+        )
 
 
 # ── list_presets ───────────────────────────────────────────────────────────────

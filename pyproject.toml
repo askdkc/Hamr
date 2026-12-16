@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hamr"
+name = "astrally"
 version = "0.8.0"
-description = "Hamr — The Shape-Skin Engine. Open-source parametric 3D anime character forge."
+description = "Astrally CG Production"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -36,11 +36,23 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mcp = ["mcp>=1.20,<2"]
+mlx = ["mlx>=0.32.5; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+motion = ["opencv-python-headless>=4.8"]
+finish = [
+    "opencv-python-headless>=4.8",
+    "opentimelineio>=0.17,<0.19",
+    "OpenEXR>=3.3,<4",
+    "opencolorio>=2.4,<3",
+]
+fast-export = ["isal>=1.7,<2"]
 blender = [
     # Blender modules are bundled — not pip-installable
     # bpy is available when running inside Blender
 ]
 dev = [
+    "mcp>=1.20,<2",
+    "opencv-python-headless>=4.8",
     "pytest>=7",
     "hypothesis>=6.100,<7",
     "pytest-cov",
@@ -49,25 +61,36 @@ dev = [
 ]
 
 [project.scripts]
-astrally = "hamr.cli:main"
-hamr = "hamr.cli:legacy_main"
+astrally = "astrally.cli:main"
 
 [project.urls]
-repository = "https://github.com/VolmarrShield/Hamr"
-issues = "https://github.com/VolmarrShield/Hamr/issues"
-documentation = "https://github.com/VolmarrShield/Hamr#readme"
+repository = "https://github.com/askdkc/astrally"
+issues = "https://github.com/askdkc/astrally/issues"
+documentation = "https://github.com/askdkc/astrally#readme"
 
 [tool.setuptools.package-data]
-"hamr.docs" = ["skills.txt"]
-"hamr.scripts" = ["*.m", "*.metal"]
-"hamr.harness" = ["*.html"]
-"hamr.direct" = ["*.mm", "*.metal"]
-"hamr.production" = ["*.html", "data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
-"hamr.eyes" = ["data/*.json"]
-"hamr.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
+"astrally.docs" = ["skills.txt"]
+"astrally.scripts" = ["*.m", "*.metal"]
+"astrally.procedural" = ["*.html"]
+"astrally.harness" = ["*.html"]
+"astrally.direct" = ["*.html", "*.mm", "*.metal", "*.cpp"]
+"astrally.production" = ["*.html", "*.cpp", "CMakeLists.txt", "data/eye-catalog-v1.json", "data/eye-traces-v1.json"]
+"astrally.eyes" = ["data/*.json"]
+"astrally.hair" = [
+    "data/Hair-Fur/*.md", "data/Hair-Fur/*.txt", "data/Hair-Fur/*.jpg",
+    "data/Hair-Fur/*/*.blend", "data/Hair-Fur/licenses/*.txt",
+]
+"astrally.face.templates" = ["data/*.blend", "data/*.json"]
+"astrally.master" = ["data/*/asset.json", "data/*/master.blend"]
+"astrally.surface" = ["data/*.json", "data/samples/*/*", "*.mm", "*.metal"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["astrally", "astrally.*"]
+exclude = ["private", "private.*", "*.private", "*.private.*"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["**/private/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

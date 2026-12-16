@@ -2,23 +2,22 @@
 Tests for Hamr preset versioning system (Phase 14 T4).
 """
 
-import pytest
-from copy import deepcopy
 
-from hamr.core.preset_versions import (
+import pytest
+
+from astrally.core.preset_versions import (
+    PRESET_CATEGORIES,
+    PRESET_VERSIONS,
     PresetVersion,
     VersionedPreset,
-    PRESET_VERSIONS,
-    PRESET_CATEGORIES,
-    get_versioned_preset,
-    list_presets_by_category,
-    list_all_categories,
-    validate_preset_version,
     compare_presets,
+    get_versioned_preset,
+    list_all_categories,
+    list_presets_by_category,
     migrate_preset,
+    validate_preset_version,
 )
-from hamr.core.presets import CHARACTER_PRESETS
-
+from astrally.core.presets import CHARACTER_PRESETS
 
 # ── PresetVersion ─────────────────────────────────────────────────────────────
 
@@ -145,7 +144,7 @@ class TestPresetCategoriesVersioned:
         assert set(PRESET_CATEGORIES.keys()) == {"anime", "realistic", "fantasy", "chibi"}
 
     def test_category_values_are_strings(self) -> None:
-        for key, display_name in PRESET_CATEGORIES.items():
+        for display_name in PRESET_CATEGORIES.values():
             assert isinstance(display_name, str)
             assert len(display_name) > 0
 

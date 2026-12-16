@@ -110,7 +110,7 @@ sizes and seeds. This comparison excludes the cases that previously raised
 exceptions.
 
 Counting physical lines in Python, Objective-C, Objective-C++ and Metal files
-under `src/hamr` gives 57,538 before and 57,230 after, including the new bridge
+under the source package gives 57,538 before and 57,230 after, including the new bridge
 and kernel. That removes 308 runtime source lines (0.54%). The obsolete
 `e2e.py.backup` removed separately was 735 lines. The metric excludes tests,
 benchmarks, documentation, assets and unrelated workspace edits.

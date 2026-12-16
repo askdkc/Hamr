@@ -14,12 +14,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hamr.blender_bridge.e2e import create_e2e_config, generate_build_script
-from hamr.core.constants import MB_LAB_BONE_MAP, VRM_25_BONE_NAMES
-from hamr.core.errors import BuildError, SpecValidationError
-from hamr.core.models import BodySpec
-from hamr.core.pipeline import BuildPipeline
-from hamr.core.presets import (
+from astrally.blender_bridge.e2e import create_e2e_config, generate_build_script
+from astrally.core.constants import MB_LAB_BONE_MAP, VRM_25_BONE_NAMES
+from astrally.core.errors import BuildError, SpecValidationError
+from astrally.core.models import BodySpec
+from astrally.core.pipeline import BuildPipeline
+from astrally.core.presets import (
     CHARACTER_PRESETS,
     deep_merge,
     get_preset,
@@ -27,11 +27,11 @@ from hamr.core.presets import (
     spec_to_dict,
     validate_preset,
 )
-from hamr.core.spec import Spec
-from hamr.core.textures import hex_to_hsv
-from hamr.core.validate import _is_valid_hex
-from hamr.export import vrm
-from hamr.scripts import build_avatar as avatar
+from astrally.core.spec import Spec
+from astrally.core.textures import hex_to_hsv
+from astrally.core.validate import _is_valid_hex
+from astrally.export import vrm
+from astrally.scripts import build_avatar as avatar
 
 presets = st.sampled_from(sorted(CHARACTER_PRESETS))
 colors = st.integers(0, 0xFFFFFF).map(lambda n: f"#{n:06x}")
@@ -117,13 +117,13 @@ def test_addon_probe_roundtrips_real_module_names(mb, addon, prefix):
     def run(source, **kwargs):
         modules_by_name = {
             "addon_utils": Stub(modules=lambda: modules),
-            "hamr.scripts.cycles_device": Stub(metal_devices=lambda: []),
+            "astrally.scripts.cycles_device": Stub(metal_devices=lambda: []),
         }
         with patch.dict(sys.modules, modules_by_name), patch("builtins.print") as output:
             exec(source, {})
         return Stub(stdout="Blender startup\n" + output.call_args.args[0])
 
-    with patch("hamr.core.pipeline.run_inline_script", run):
+    with patch("astrally.core.pipeline.run_inline_script", run):
         report = BuildPipeline()._check_blender_addons()
     assert report == {
         "vrm_addon": addon != "other",
@@ -236,28 +236,28 @@ def test_headless_export_status(status, name):
         assert group.allow_non_humanoid_rig
 
 
-@given(st.sampled_from(["hamr", "astrally"]), st.booleans(), st.booleans(), st.booleans())
-def test_version_tracks_package_in_every_cli_mode(program, quiet, json_mode, no_color):
+@given(st.booleans(), st.booleans(), st.booleans())
+def test_version_tracks_package_in_every_cli_mode(quiet, json_mode, no_color):
     from contextlib import redirect_stdout
     from io import StringIO
 
-    import hamr
-    from hamr.cli import cmd_version
+    import astrally
+    from astrally.cli import cmd_version
 
-    args = Stub(invoked_as=program, quiet=quiet, json=json_mode, no_color=no_color)
+    args = Stub(quiet=quiet, json=json_mode, no_color=no_color)
     with redirect_stdout(StringIO()) as stream:
         assert cmd_version(args) == 0
     output = stream.getvalue()
     if no_color or json_mode:
         assert "\x1b" not in output
     if json_mode:
-        assert json.loads(output)["version"] == hamr.get_version()
+        assert json.loads(output)["version"] == astrally.get_version()
         if quiet:
             assert len(output.splitlines()) == 1
     elif quiet:
         assert not output
     else:
-        assert hamr.get_version() in output
+        assert astrally.get_version() in output
 
 
 @given(
@@ -266,7 +266,7 @@ def test_version_tracks_package_in_every_cli_mode(program, quiet, json_mode, no_
     st.sampled_from(["cancelled", "missing", "invalid"]),
 )
 def test_staging_never_replaces_previous_work_on_failure(fmt, existing, failure):
-    from hamr.blender_bridge.runner import BlenderResult
+    from astrally.blender_bridge.runner import BlenderResult
 
     def build(script, *, script_args, **kwargs):
         target = Path(script_args[script_args.index("--output") + 1])
@@ -276,7 +276,7 @@ def test_staging_never_replaces_previous_work_on_failure(fmt, existing, failure)
         return BlenderResult(int(failure == "cancelled"), "", "", 0)
 
     spec = Spec.from_dict({"name": "Test"})
-    with TemporaryDirectory() as work, patch("hamr.core.pipeline.run_blender_script", build):
+    with TemporaryDirectory() as work, patch("astrally.core.pipeline.run_blender_script", build):
         previous = Path(work) / ("test.vrm" if fmt == "vrm1" else f"test.{fmt}")
         previous.write_bytes(existing)
         result = BuildPipeline().build(spec, work, format=fmt, base_mesh="builtin")
@@ -291,8 +291,8 @@ def test_staging_never_replaces_previous_work_on_failure(fmt, existing, failure)
 def test_variant_preserves_alpha_binary_chunk_and_source(color, geometry, alpha, suffix):
     import struct
 
-    from hamr.export.variants import linear_rgb, variants
-    from hamr.export.vrm_validator import parse_vrm_bytes
+    from astrally.export.variants import linear_rgb, variants
+    from astrally.export.vrm_validator import parse_vrm_bytes
 
     pbr = {"baseColorFactor": [0, 0, 0, alpha]}
     model = {"materials": [{"name": "Hair", "pbrMetallicRoughness": pbr}]}

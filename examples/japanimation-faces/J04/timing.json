@@ -1,0 +1,20 @@
+{
+  "source": "7f627f1a10c1e08b669010916aa3d343134c263e5d038bcb9aafa48d605c001d",
+  "unique_renders": 240,
+  "fps": {
+    "120": {
+      "sha256": "7ae257c4b4af0e49f107f86b11962d6762cb6261182199485408ddb9c9800fce",
+      "frames": 240,
+      "step": 1,
+      "first": 1,
+      "last": 240
+    },
+    "60": {
+      "sha256": "cbb95d2d6753f7096acf4882511750ae573da08e52fce01db7ed5a21d5016434",
+      "frames": 120,
+      "step": 2,
+      "first": 1,
+      "last": 239
+    }
+  }
+}

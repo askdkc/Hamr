@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astrally リギング"
+  short_description: "芝居から操作系を設計し、接地・持ち替え・関節の変形と表情を検証する"
+  default_prompt: "$astrally-rigging を使い、片足に体重を移して小道具を持ち替える芝居に必要なリグと検証手順を設計してください。"

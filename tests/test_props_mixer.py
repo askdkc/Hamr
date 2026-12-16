@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from hamr.movie.audio import validate_wav, wav_layout
-from hamr.movie.props.mixer import mix
+from astrally.movie.audio import validate_wav, wav_layout
+from astrally.movie.props.mixer import mix
 
 
 def _cue(sample: int, sound: str, gain: float = 0) -> dict[str, Any]:

@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J03",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Ririka",
+    "cheek": 0.0,
+    "jaw": -0.017,
+    "tip": 0.001,
+    "length": 0.976,
+    "nose": 0.66,
+    "center": 0.412,
+    "width": 0.462,
+    "level": 0.018,
+    "opening": 0.241,
+    "slope": 0.078,
+    "roundness": 0.6,
+    "peak": 0.41,
+    "radius": 0.127,
+    "brow": 0.253,
+    "bow": 0.066,
+    "lash": 1.28,
+    "lips": 0.396,
+    "mouth": -0.597,
+    "tint": "b75178"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "d89464",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Long Female Hairstyle",
+        "scale": [
+          2.17,
+          2.01,
+          2.1
+        ],
+        "crown_offset": -0.6,
+        "part": -0.36,
+        "length": 0.92,
+        "wave": 0.065,
+        "vertices": 14430
+      },
+      "B": {
+        "source": "Ponytail Hairstyle",
+        "scale": [
+          2.25,
+          2.18,
+          2.66
+        ],
+        "crown_offset": -1.13,
+        "part": -0.36,
+        "length": 0.92,
+        "wave": 0.065,
+        "vertices": 14033
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "e0f9b48ceccdf0cb5a5ec889f736ca558a674abe28f39555947b2f29edad9ecd",
+  "previous": "cb94f4a8dea905d5ad154fb2f97aaca86933c5f5dbb93d304778493756834d8d"
+}

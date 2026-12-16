@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from hamr.movie.project import sha256
-from hamr.surface import hair_cloth, mount
+from astrally.movie.project import sha256
+from astrally.surface import hair_cloth, mount
 
 
 def write(p, value, indent=None):

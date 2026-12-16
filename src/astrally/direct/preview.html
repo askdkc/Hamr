@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astrally · Camera preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111218;color:#e4e5eb;font:14px system-ui,sans-serif}
+main{max-width:1120px;width:94%;margin:3vh auto}
+header,section,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0}
+header,footer{justify-content:space-between;color:#adb2c3}
+strong{color:#fff;letter-spacing:.15em;font-size:13px}
+canvas{display:block;max-width:100%;max-height:64vh;width:auto;height:auto;margin:auto}
+#stage{background:#090a0e;border:1px solid #292c36;padding:10px}
+section{border-bottom:1px solid #30333e}
+button{background:#262937;color:inherit;border:1px solid #41465a;cursor:pointer;border-radius:6px;padding:8px 16px}
+#play{background:#c1d8ff;color:#15182a;min-width:88px}
+input{accent-color:#b1ceff;min-width:70px}
+input[type=range]{flex:1}
+output,footer{font:13px ui-monospace,monospace}
+label{display:flex;align-items:center;gap:6px}
+input[type=checkbox]{min-width:auto}
+#status{color:#ffbc93}
+</style>
+<main>
+<header><strong>ASTRALLY</strong><span>Three.js · Camera preview</span></header>
+<div id="stage"><div role="alert" id="status">Loading geometry…</div></div>
+<section>
+<button id="play">Play</button>
+<input id="frame" aria-label="Frame" type="range" min="0" value="0">
+<output id="position"></output>
+</section>
+<section>
+<label for="orbit">Yaw offset</label>
+<input id="orbit" type="range" min="-180" max="180" step=".5" value="0">
+<output id="angle"></output>
+<label><input id="wire" type="checkbox">Wireframe</label>
+<button id="reset">Reset view</button>
+</section>
+<footer><span id="spec"></span><span>Preview shading · Render in Metal for review</span></footer>
+</main>
+<!-- poses -->
+<!-- runtime -->
+<script type="module">
+const job = /* settings */;
+const el = id => document.getElementById(id);
+const status = el('status');
+try {
+  const THREE = await import('three');
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(job.width, job.height, false);
+  renderer.setClearColor(new THREE.Color(.043,.032,.088));
+  el('stage').append(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.Camera();
+  const clip = new THREE.Matrix4();
+  // Metal supplies row-major matrices and a [0,1] depth range.
+  const material = new THREE.ShaderMaterial({
+    uniforms:{clip:{value:clip}},
+    side:THREE.DoubleSide, vertexColors:true,
+    vertexShader:`
+      uniform mat4 clip;
+      varying vec3 rgb, norm;
+      void main(){
+        vec4 p = clip * vec4(position,1.);
+        gl_Position = vec4(p.xy, 2.*p.z-p.w, p.w);
+        rgb = color;
+        norm = normal;
+      }`,
+    fragmentShader:`
+      uniform mat4 clip;
+      varying vec3 rgb, norm;
+      void main(){
+        vec3 n = normalize(norm + vec3(0.,0.,1.e-7));
+        vec3 view = -normalize(vec3(clip[0].z,clip[1].z,clip[2].z));
+        if(dot(n,view)<0.) n=-n;
+        float key = dot(n,normalize(vec3(-.63,-.89,.52)));
+        vec3 c = rgb * (.81+.13*smoothstep(-.09,.02,key)+.12*key);
+        gl_FragColor = vec4(mix(vec3(.115,.055,.17),c,smoothstep(.02,.32,dot(n,view))),1.);
+      }`
+  });
+  // Keep corner attributes split across seams, as in the native triangle stream.
+  function geometry(index){
+    const b64 = el('pose'+index).textContent;
+    const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64)
+      : Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const [n,t] = new Uint32Array(bytes.buffer,0,2);
+    const points = new Float32Array(bytes.buffer,8,3*n);
+    const faces = new Uint32Array(bytes.buffer,8+12*n,4*t);
+    const xyz = new Float32Array(t*9);
+    for(let i=0;i<t;i++) for(let j=0;j<3;j++){
+      const p=3*faces[4*i+j], dst=9*i+3*j;
+      xyz[dst]=points[p]; xyz[dst+1]=points[p+1]; xyz[dst+2]=points[p+2];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(xyz,3));
+    for(const [name,offset] of [['normal',0],['color',48*t]]){
+      const data = new Float32Array(bytes.buffer,8+12*n+16*t+offset,12*t);
+      g.setAttribute(name,new THREE.InterleavedBufferAttribute(
+        new THREE.InterleavedBuffer(data,4),3,0));
+    }
+    return g;
+  }
+  // Reuse decoded poses during playback. Bound retained geometry for long edits.
+  const poses = new Map();
+  let retained=0;
+  function load(index){
+    if(poses.has(index)){
+      const hit=poses.get(index);
+      poses.delete(index);
+      poses.set(index,hit);
+      return hit;
+    }
+    const g=geometry(index);
+    g.userData.bytes=g.attributes.position.array.byteLength+g.attributes.normal.array.buffer.byteLength;
+    retained+=g.userData.bytes;
+    while(poses.size && retained>64*1024*1024){
+      const [key,old]=poses.entries().next().value;
+      retained-=old.userData.bytes;
+      old.dispose();
+      poses.delete(key);
+    }
+    poses.set(index,g);
+    return g;
+  }
+  const actor = new THREE.Mesh(load(job.poses[0]),material);
+  actor.frustumCulled=false;
+  scene.add(actor);
+  const frame=el('frame'), orbit=el('orbit'), play=el('play'), wire=el('wire');
+  const count=job.yaw.length, [x,y,z]=job.pivot;
+  const toPivot=new THREE.Matrix4().makeTranslation(x,y,z);
+  const fromPivot=new THREE.Matrix4().makeTranslation(-x,-y,-z);
+  const rotation=new THREE.Matrix4();
+  let current=job.poses[0], request=0;
+  function draw(){
+    const i=+frame.value, offset=+orbit.value;
+    if(current!==job.poses[i]){
+      actor.geometry=load(job.poses[i]);
+      current=job.poses[i];
+    }
+    clip.set(...job.matrices[i]);
+    if(offset) clip.multiply(toPivot).multiply(rotation.makeRotationY(offset*Math.PI/180)).multiply(fromPivot);
+    material.wireframe=wire.checked;
+    renderer.render(scene,camera);
+    el('position').value='Frame '+i+' / '+(count-1);
+    el('angle').value=(offset>0?'+':'')+offset+'°';
+  }
+  function stop(){
+    cancelAnimationFrame(request);
+    request=0;
+    play.textContent='Play';
+  }
+  play.disabled=count===1;
+  frame.max=count-1;
+  frame.disabled=count===1;
+  play.onclick=()=>{
+    if(request) return stop();
+    const start=performance.now(), first=+frame.value;
+    play.textContent='Pause';
+    function tick(now){
+      const i=(first+Math.floor(Math.max(0,now-start)*job.fps/1000))%count;
+      if(+frame.value!==i){frame.value=i; draw();}
+      request=requestAnimationFrame(tick);
+    }
+    request=requestAnimationFrame(tick);
+  };
+  frame.oninput=()=>{stop();draw();};
+  orbit.oninput=wire.onchange=draw;
+  el('reset').onclick=()=>{stop();orbit.value=0;wire.checked=false;draw();};
+  el('spec').textContent=job.width+' × '+job.height+' · '+job.fps+' fps · r'+THREE.REVISION;
+  draw();
+  status.hidden=true;
+} catch(error){
+  status.textContent='Preview unavailable. '+error.message;
+  throw error;
+}
+</script>
+</html>

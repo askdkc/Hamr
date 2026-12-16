@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.movie.project import sha256
-from hamr.surface.catalog import atlas
-from hamr.surface.materials import build_materials, finish_for, material_recipes, recipe
+from astrally.movie.project import sha256
+from astrally.surface.catalog import atlas
+from astrally.surface.materials import build_materials, finish_for, material_recipes, recipe
 
 
 def _catalog():

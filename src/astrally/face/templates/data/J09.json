@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J09",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Ritsu",
+    "cheek": -0.035,
+    "jaw": 0.007,
+    "tip": -0.022,
+    "length": 0.95,
+    "nose": 0.51,
+    "center": 0.376,
+    "width": 0.449,
+    "level": -0.008,
+    "opening": 0.226,
+    "slope": 0.112,
+    "roundness": 0.72,
+    "peak": 0.42,
+    "radius": 0.119,
+    "brow": 0.222,
+    "bow": 0.044,
+    "lash": 1.19,
+    "lips": 0.248,
+    "mouth": -0.585,
+    "tint": "8667bb"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "285566",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Ponytail Hairstyle",
+        "scale": [
+          2.25,
+          2.18,
+          2.66
+        ],
+        "crown_offset": -1.13,
+        "part": -0.2,
+        "length": 0.71,
+        "wave": 0.03,
+        "vertices": 14033
+      },
+      "B": {
+        "source": "Bob Haircut",
+        "scale": [
+          1.61,
+          1.6,
+          1.39
+        ],
+        "crown_offset": 0.065,
+        "part": -0.2,
+        "length": 0.71,
+        "wave": 0.03,
+        "vertices": 15296
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "5d3603b52f9087bc7e9b13cf94056663ddda24d386be1ea84947997eb97fc09f",
+  "previous": "d3731de048cc6e3c98d83256288f1a494653018e68b1e42fba60ee20df86f5c8"
+}

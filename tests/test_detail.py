@@ -7,10 +7,10 @@ import subprocess
 import pytest
 from PIL import Image, ImageDraw
 
-from hamr.blender_bridge.runner import resolve_blender
-from hamr.detail.schema import Compare, Detail
-from hamr.detail.trace import compare
-from hamr.movie.project import sha256
+from astrally.blender_bridge.runner import resolve_blender
+from astrally.detail.schema import Compare, Detail
+from astrally.detail.trace import compare
+from astrally.movie.project import sha256
 
 
 def face(path, *, square=False):

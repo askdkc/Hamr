@@ -7,23 +7,21 @@ No Blender required. NumPy + Pillow (graceful skips if Pillow absent).
 
 from __future__ import annotations
 
-import pytest
 import numpy as np
+import pytest
 
 # ── Graceful import guard ─────────────────────────────────────
 # Pillow may not be available in all test environments.
 # NumPy is required — if missing, skip everything.
-
-from hamr.core.texture_procedural import (
+from astrally.core.texture_procedural import (
+    PILLOW_AVAILABLE,
     ProceduralTexture,
     ProceduralTexturePipeline,
-    _perlin_noise_2d,
-    _radial_gradient,
     _height_to_normal,
     _make_texture_image,
-    PILLOW_AVAILABLE,
+    _perlin_noise_2d,
+    _radial_gradient,
 )
-
 
 # ═══════════════════════════════════════════════════════════════
 # ProceduralTexture dataclass tests
@@ -325,8 +323,9 @@ class TestSSSThickness:
         pipeline = ProceduralTexturePipeline(resolution=64)
         tex = pipeline.generate_sss_thickness()
         # Decode to check values
-        from PIL import Image
         import io
+
+        from PIL import Image
         img = Image.open(io.BytesIO(tex.data))
         arr = np.array(img, dtype=np.float32) / 255.0
         center_val = arr[32, 32, 0]
@@ -355,8 +354,9 @@ class TestEyeIris:
         """Iris should have a visible pattern (not uniform)."""
         pipeline = ProceduralTexturePipeline(resolution=64, seed=42)
         tex = pipeline.generate_eye_iris()
-        from PIL import Image
         import io
+
+        from PIL import Image
         img = Image.open(io.BytesIO(tex.data))
         arr = np.array(img, dtype=np.float32) / 255.0
         # There should be significant variation in the iris area
@@ -387,8 +387,9 @@ class TestHairGradient:
     def test_gradient_direction(self):
         """Top (tips) should differ from bottom (roots)."""
         pipeline = ProceduralTexturePipeline(resolution=64)
-        from PIL import Image
         import io
+
+        from PIL import Image
         tex = pipeline.generate_hair_gradient({
             "tip_color": (0.96, 0.90, 0.72),  # blonde tips
             "root_color": (0.77, 0.64, 0.40),  # brown roots
@@ -536,8 +537,9 @@ class TestDecodedDimensions:
     """Verify decoded PNG dimensions match ProceduralTexture metadata."""
 
     def _check_dims(self, tex: ProceduralTexture) -> None:
-        from PIL import Image
         import io
+
+        from PIL import Image
         img = Image.open(io.BytesIO(tex.data))
         assert img.width == tex.width, f"Width mismatch: {img.width} != {tex.width}"
         assert img.height == tex.height, f"Height mismatch: {img.height} != {tex.height}"

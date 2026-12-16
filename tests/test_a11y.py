@@ -1,5 +1,5 @@
 """
-Tests for hamr.core.a11y — Phase 13 T6: Accessibility & CLI Hardening.
+Tests for astrally.core.a11y — Phase 13 T6: Accessibility & CLI Hardening.
 
 Coverage: CLIOptions, format_output, format_json_output, format_error,
 format_table, should_suppress_output, get_actionable_suggestion, ERROR_SUGGESTIONS.
@@ -9,12 +9,10 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
-from hamr.core.a11y import (
-    CLIOptions,
+from astrally.core.a11y import (
     CLI_COLOR_MAP,
     ERROR_SUGGESTIONS,
+    CLIOptions,
     _strip_ansi,
     format_error,
     format_json_output,
@@ -23,8 +21,7 @@ from hamr.core.a11y import (
     get_actionable_suggestion,
     should_suppress_output,
 )
-from hamr.core.errors import BuildError, HamrError, SpecValidationError
-
+from astrally.core.errors import BuildError, HamrError, SpecValidationError
 
 # ── CLIOptions ────────────────────────────────────────────────────────────
 
@@ -392,7 +389,7 @@ class TestGetActionableSuggestion:
         assert "spec" in suggestion.lower()
 
     def test_hamr_error(self):
-        err = HamrError("generic hamr error")
+        err = HamrError("generic astrally error")
         suggestion = get_actionable_suggestion(err)
         assert suggestion  # Non-empty
 

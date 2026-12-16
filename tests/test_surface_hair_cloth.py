@@ -3,9 +3,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.movie.project import sha256
-from hamr.surface import groom_ir as gr
-from hamr.surface import hair_cloth as hc
+from astrally.movie.project import sha256
+from astrally.surface import groom_ir as gr
+from astrally.surface import hair_cloth as hc
 
 
 def small():
@@ -125,7 +125,7 @@ def test_native_projection_matches_reference_for_disjoint_contacts():
 
     if os.environ.get("RUN_METAL_CONTACT") != "1":
         pytest.skip("Metal device proof is opt-in")
-    from hamr.surface.hair_cloth_gpu import Projector
+    from astrally.surface.hair_cloth_gpu import Projector
 
     h = np.array([[0.0, 0.0, 0.004], [0.01, 0.005, 0.001], [0.21, 0.11, 0.002]])
     c = np.array(
@@ -162,7 +162,8 @@ def test_native_projection_matches_reference_for_disjoint_contacts():
     for idx, face, a, b, n, target in contacts:
         deficit = target - (a @ expected_h[idx] - b @ expected_c[face]) @ n
         hc.solve_contact(expected_h, expected_c, idx, face, a, b, wh, wc, n, deficit)
-    with Projector() as gpu:
+    with Projector() as gpu, Projector() as second:
+        assert gpu.lib is second.lib and gpu.handle != second.handle
         applied, dh, dc = gpu.project(h, c, wh, wc, contacts)
         assert gpu.dispatches == 1 and gpu.contacts == 2 and gpu.device
     assert applied == 2 and dh > 0 and dc > 0
@@ -241,3 +242,54 @@ def test_backstop_receipt_enforces_new_frames_without_editing_rest_patch(tmp_pat
     bad.write_bytes(bad.read_bytes() + b" ")
     with pytest.raises(ValueError, match="changed cloth backstop"):
         hc.verify(out)
+
+
+def test_cpp_contact_search_preserves_moving_faces_and_impulses(monkeypatch):
+    import os
+
+    if os.environ.get("RUN_METAL_CONTACT") != "1":
+        pytest.skip("requires the native contact projector")
+    from astrally.surface.hair_cloth_gpu import Projector
+
+    p = small()
+    mesh = panel(p)
+
+    def reference(_gpu, anchors, h, h0, c, c0, tri, cell, _mid, _radius, losses):
+        for idx, a, _, found, best in hc.candidates(h, h0, c, c0, tri, anchors, cell):
+            losses["candidates"] += len(found)
+            if best is not None:
+                yield idx, a, best
+
+    with Projector() as gpu:
+
+        def play():
+            return list(
+                hc.simulate(
+                    p,
+                    mesh,
+                    frames=8,
+                    substeps=2,
+                    iterations=2,
+                    cloth_accel=(0, 0, 1.0),
+                    projector=gpu,
+                )
+            )
+
+        actual = play()
+        assert gpu.contacts > 0
+        monkeypatch.setattr(hc, "_batch_contacts", reference)
+        expected = play()
+        for (hair, surface, metrics), (ref, cloth, stats) in zip(actual, expected, strict=True):
+            assert metrics == stats
+            np.testing.assert_array_equal(surface, cloth)
+            np.testing.assert_array_equal(hair.sim_guides, ref.sim_guides)
+            np.testing.assert_array_equal(hair.strands, ref.strands)
+        with pytest.raises(ValueError, match="footprint"):
+            gpu.scan(
+                np.zeros((1, 3)),
+                np.ones((1, 3)),
+                np.array([0.002]),
+                mesh.vertices[mesh.triangles],
+                mesh.vertices[mesh.triangles],
+                0.004,
+            )

@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.direct.encode import export, verify_export
-from hamr.direct.scene import Scene, example
+from astrally.direct.encode import export, verify_export
+from astrally.direct.scene import Scene, example
 
 ffmpeg = pytest.mark.skipif(
     not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")), reason="requires FFmpeg"

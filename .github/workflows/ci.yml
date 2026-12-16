@@ -1,4 +1,4 @@
-name: Hamr CI
+name: Astrally CI
 on:
   push:
     branches: [Development, Main]
@@ -49,4 +49,4 @@ jobs:
         with:
           python-version: '3.10'
       - run: pip install -e ".[dev]" pytest-cov
-      - run: pytest tests/ -q --tb=short -m "not blender" --cov=hamr --cov-report=term-missing --cov-fail-under=80
+      - run: pytest tests/ -q --tb=short -m "not blender" --cov=astrally --cov-report=term-missing --cov-fail-under=80

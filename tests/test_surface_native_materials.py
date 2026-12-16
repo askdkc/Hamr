@@ -6,8 +6,8 @@ import struct
 import pytest
 from PIL import Image, ImageChops
 
-from hamr.movie.project import sha256
-from hamr.surface import catalog, native_materials
+from astrally.movie.project import sha256
+from astrally.surface import catalog, native_materials
 
 
 def test_packet_contains_all_catalog_materials_with_weaves():

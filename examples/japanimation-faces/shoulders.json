@@ -1,0 +1,1469 @@
+{
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "shoulder_faces": 1184,
+  "intersections": {
+    "J01": [],
+    "J02": [
+      [
+        1,
+        "Hair.A.Long Female Hairstyle",
+        538
+      ],
+      [
+        1,
+        "Hair.A.Fringe",
+        343
+      ],
+      [
+        18,
+        "Hair.A.Long Female Hairstyle",
+        508
+      ],
+      [
+        18,
+        "Hair.A.Fringe",
+        244
+      ],
+      [
+        18,
+        "Hair.B.Bob Haircut",
+        21
+      ],
+      [
+        26,
+        "Hair.A.Long Female Hairstyle",
+        462
+      ],
+      [
+        26,
+        "Hair.A.Fringe",
+        190
+      ],
+      [
+        26,
+        "Hair.B.Bob Haircut",
+        30
+      ],
+      [
+        47,
+        "Hair.A.Long Female Hairstyle",
+        469
+      ],
+      [
+        47,
+        "Hair.A.Fringe",
+        176
+      ],
+      [
+        47,
+        "Hair.B.Bob Haircut",
+        22
+      ],
+      [
+        63,
+        "Hair.A.Long Female Hairstyle",
+        532
+      ],
+      [
+        63,
+        "Hair.A.Fringe",
+        238
+      ],
+      [
+        63,
+        "Hair.B.Bob Haircut",
+        20
+      ],
+      [
+        72,
+        "Hair.A.Long Female Hairstyle",
+        518
+      ],
+      [
+        72,
+        "Hair.A.Fringe",
+        308
+      ],
+      [
+        94,
+        "Hair.A.Long Female Hairstyle",
+        471
+      ],
+      [
+        94,
+        "Hair.A.Fringe",
+        210
+      ],
+      [
+        119,
+        "Hair.A.Long Female Hairstyle",
+        453
+      ],
+      [
+        119,
+        "Hair.A.Fringe",
+        202
+      ],
+      [
+        119,
+        "Hair.B.Bob Haircut",
+        6
+      ],
+      [
+        135,
+        "Hair.A.Long Female Hairstyle",
+        601
+      ],
+      [
+        135,
+        "Hair.A.Fringe",
+        257
+      ],
+      [
+        135,
+        "Hair.B.Bob Haircut",
+        6
+      ],
+      [
+        142,
+        "Hair.A.Long Female Hairstyle",
+        703
+      ],
+      [
+        142,
+        "Hair.A.Fringe",
+        210
+      ],
+      [
+        157,
+        "Hair.A.Long Female Hairstyle",
+        539
+      ],
+      [
+        157,
+        "Hair.A.Fringe",
+        278
+      ],
+      [
+        162,
+        "Hair.A.Long Female Hairstyle",
+        527
+      ],
+      [
+        162,
+        "Hair.A.Fringe",
+        238
+      ],
+      [
+        162,
+        "Hair.B.Bob Haircut",
+        22
+      ],
+      [
+        195,
+        "Hair.A.Long Female Hairstyle",
+        507
+      ],
+      [
+        195,
+        "Hair.A.Fringe",
+        332
+      ],
+      [
+        218,
+        "Hair.A.Long Female Hairstyle",
+        539
+      ],
+      [
+        218,
+        "Hair.A.Fringe",
+        346
+      ],
+      [
+        240,
+        "Hair.A.Long Female Hairstyle",
+        536
+      ],
+      [
+        240,
+        "Hair.A.Fringe",
+        343
+      ]
+    ],
+    "J03": [
+      [
+        1,
+        "Hair.A.Long Female Hairstyle",
+        452
+      ],
+      [
+        1,
+        "Hair.A.Fringe",
+        194
+      ],
+      [
+        18,
+        "Hair.A.Long Female Hairstyle",
+        362
+      ],
+      [
+        18,
+        "Hair.A.Fringe",
+        133
+      ],
+      [
+        18,
+        "Hair.B.Ponytail Hairstyle",
+        27
+      ],
+      [
+        26,
+        "Hair.A.Long Female Hairstyle",
+        356
+      ],
+      [
+        26,
+        "Hair.A.Fringe",
+        144
+      ],
+      [
+        26,
+        "Hair.B.Ponytail Hairstyle",
+        8
+      ],
+      [
+        47,
+        "Hair.A.Long Female Hairstyle",
+        367
+      ],
+      [
+        47,
+        "Hair.A.Fringe",
+        124
+      ],
+      [
+        47,
+        "Hair.B.Ponytail Hairstyle",
+        10
+      ],
+      [
+        63,
+        "Hair.A.Long Female Hairstyle",
+        392
+      ],
+      [
+        63,
+        "Hair.A.Fringe",
+        142
+      ],
+      [
+        63,
+        "Hair.B.Ponytail Hairstyle",
+        35
+      ],
+      [
+        72,
+        "Hair.A.Long Female Hairstyle",
+        523
+      ],
+      [
+        72,
+        "Hair.A.Fringe",
+        158
+      ],
+      [
+        72,
+        "Hair.B.Ponytail Hairstyle",
+        35
+      ],
+      [
+        94,
+        "Hair.A.Long Female Hairstyle",
+        463
+      ],
+      [
+        94,
+        "Hair.A.Fringe",
+        126
+      ],
+      [
+        94,
+        "Hair.B.Ponytail Hairstyle",
+        223
+      ],
+      [
+        119,
+        "Hair.A.Long Female Hairstyle",
+        448
+      ],
+      [
+        119,
+        "Hair.A.Fringe",
+        138
+      ],
+      [
+        119,
+        "Hair.B.Ponytail Hairstyle",
+        235
+      ],
+      [
+        135,
+        "Hair.A.Long Female Hairstyle",
+        463
+      ],
+      [
+        135,
+        "Hair.A.Fringe",
+        110
+      ],
+      [
+        135,
+        "Hair.B.Ponytail Hairstyle",
+        198
+      ],
+      [
+        142,
+        "Hair.A.Long Female Hairstyle",
+        464
+      ],
+      [
+        142,
+        "Hair.A.Fringe",
+        154
+      ],
+      [
+        142,
+        "Hair.B.Ponytail Hairstyle",
+        118
+      ],
+      [
+        157,
+        "Hair.A.Long Female Hairstyle",
+        427
+      ],
+      [
+        157,
+        "Hair.A.Fringe",
+        164
+      ],
+      [
+        157,
+        "Hair.B.Ponytail Hairstyle",
+        21
+      ],
+      [
+        162,
+        "Hair.A.Long Female Hairstyle",
+        415
+      ],
+      [
+        162,
+        "Hair.A.Fringe",
+        170
+      ],
+      [
+        162,
+        "Hair.B.Ponytail Hairstyle",
+        30
+      ],
+      [
+        195,
+        "Hair.A.Long Female Hairstyle",
+        439
+      ],
+      [
+        195,
+        "Hair.A.Fringe",
+        200
+      ],
+      [
+        218,
+        "Hair.A.Long Female Hairstyle",
+        457
+      ],
+      [
+        218,
+        "Hair.A.Fringe",
+        194
+      ],
+      [
+        240,
+        "Hair.A.Long Female Hairstyle",
+        448
+      ],
+      [
+        240,
+        "Hair.A.Fringe",
+        194
+      ]
+    ],
+    "J04": [
+      [
+        1,
+        "Hair.A.Ponytail Hairstyle",
+        39
+      ],
+      [
+        1,
+        "Hair.B.Long Female Hairstyle",
+        478
+      ],
+      [
+        1,
+        "Hair.B.Fringe",
+        186
+      ],
+      [
+        18,
+        "Hair.A.Ponytail Hairstyle",
+        39
+      ],
+      [
+        18,
+        "Hair.B.Long Female Hairstyle",
+        336
+      ],
+      [
+        18,
+        "Hair.B.Fringe",
+        154
+      ],
+      [
+        26,
+        "Hair.A.Ponytail Hairstyle",
+        26
+      ],
+      [
+        26,
+        "Hair.B.Long Female Hairstyle",
+        342
+      ],
+      [
+        26,
+        "Hair.B.Fringe",
+        156
+      ],
+      [
+        47,
+        "Hair.A.Ponytail Hairstyle",
+        14
+      ],
+      [
+        47,
+        "Hair.B.Long Female Hairstyle",
+        348
+      ],
+      [
+        47,
+        "Hair.B.Fringe",
+        116
+      ],
+      [
+        63,
+        "Hair.A.Ponytail Hairstyle",
+        44
+      ],
+      [
+        63,
+        "Hair.B.Long Female Hairstyle",
+        367
+      ],
+      [
+        63,
+        "Hair.B.Fringe",
+        158
+      ],
+      [
+        72,
+        "Hair.A.Ponytail Hairstyle",
+        33
+      ],
+      [
+        72,
+        "Hair.B.Long Female Hairstyle",
+        480
+      ],
+      [
+        72,
+        "Hair.B.Fringe",
+        158
+      ],
+      [
+        94,
+        "Hair.A.Ponytail Hairstyle",
+        217
+      ],
+      [
+        94,
+        "Hair.B.Long Female Hairstyle",
+        429
+      ],
+      [
+        94,
+        "Hair.B.Fringe",
+        136
+      ],
+      [
+        119,
+        "Hair.A.Ponytail Hairstyle",
+        232
+      ],
+      [
+        119,
+        "Hair.B.Long Female Hairstyle",
+        444
+      ],
+      [
+        119,
+        "Hair.B.Fringe",
+        146
+      ],
+      [
+        135,
+        "Hair.A.Ponytail Hairstyle",
+        204
+      ],
+      [
+        135,
+        "Hair.B.Long Female Hairstyle",
+        506
+      ],
+      [
+        135,
+        "Hair.B.Fringe",
+        132
+      ],
+      [
+        142,
+        "Hair.A.Ponytail Hairstyle",
+        117
+      ],
+      [
+        142,
+        "Hair.B.Long Female Hairstyle",
+        534
+      ],
+      [
+        142,
+        "Hair.B.Fringe",
+        166
+      ],
+      [
+        157,
+        "Hair.A.Ponytail Hairstyle",
+        41
+      ],
+      [
+        157,
+        "Hair.B.Long Female Hairstyle",
+        436
+      ],
+      [
+        157,
+        "Hair.B.Fringe",
+        172
+      ],
+      [
+        162,
+        "Hair.A.Ponytail Hairstyle",
+        42
+      ],
+      [
+        162,
+        "Hair.B.Long Female Hairstyle",
+        393
+      ],
+      [
+        162,
+        "Hair.B.Fringe",
+        144
+      ],
+      [
+        195,
+        "Hair.A.Ponytail Hairstyle",
+        39
+      ],
+      [
+        195,
+        "Hair.B.Long Female Hairstyle",
+        484
+      ],
+      [
+        195,
+        "Hair.B.Fringe",
+        202
+      ],
+      [
+        218,
+        "Hair.A.Ponytail Hairstyle",
+        39
+      ],
+      [
+        218,
+        "Hair.B.Long Female Hairstyle",
+        476
+      ],
+      [
+        218,
+        "Hair.B.Fringe",
+        186
+      ],
+      [
+        240,
+        "Hair.A.Ponytail Hairstyle",
+        39
+      ],
+      [
+        240,
+        "Hair.B.Long Female Hairstyle",
+        477
+      ],
+      [
+        240,
+        "Hair.B.Fringe",
+        186
+      ]
+    ],
+    "J05": [
+      [
+        1,
+        "Hair.A.Bob Haircut",
+        200
+      ],
+      [
+        1,
+        "Hair.B.Long Female Hairstyle",
+        572
+      ],
+      [
+        1,
+        "Hair.B.Fringe",
+        391
+      ],
+      [
+        18,
+        "Hair.A.Bob Haircut",
+        171
+      ],
+      [
+        18,
+        "Hair.B.Long Female Hairstyle",
+        591
+      ],
+      [
+        18,
+        "Hair.B.Fringe",
+        237
+      ],
+      [
+        26,
+        "Hair.A.Bob Haircut",
+        57
+      ],
+      [
+        26,
+        "Hair.B.Long Female Hairstyle",
+        528
+      ],
+      [
+        26,
+        "Hair.B.Fringe",
+        253
+      ],
+      [
+        47,
+        "Hair.A.Bob Haircut",
+        48
+      ],
+      [
+        47,
+        "Hair.B.Long Female Hairstyle",
+        537
+      ],
+      [
+        47,
+        "Hair.B.Fringe",
+        228
+      ],
+      [
+        63,
+        "Hair.A.Bob Haircut",
+        166
+      ],
+      [
+        63,
+        "Hair.B.Long Female Hairstyle",
+        608
+      ],
+      [
+        63,
+        "Hair.B.Fringe",
+        254
+      ],
+      [
+        72,
+        "Hair.A.Bob Haircut",
+        201
+      ],
+      [
+        72,
+        "Hair.B.Long Female Hairstyle",
+        563
+      ],
+      [
+        72,
+        "Hair.B.Fringe",
+        395
+      ],
+      [
+        94,
+        "Hair.A.Bob Haircut",
+        184
+      ],
+      [
+        94,
+        "Hair.B.Long Female Hairstyle",
+        528
+      ],
+      [
+        94,
+        "Hair.B.Fringe",
+        245
+      ],
+      [
+        119,
+        "Hair.A.Bob Haircut",
+        184
+      ],
+      [
+        119,
+        "Hair.B.Long Female Hairstyle",
+        518
+      ],
+      [
+        119,
+        "Hair.B.Fringe",
+        232
+      ],
+      [
+        135,
+        "Hair.A.Bob Haircut",
+        198
+      ],
+      [
+        135,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        135,
+        "Hair.B.Long Female Hairstyle",
+        579
+      ],
+      [
+        135,
+        "Hair.B.Fringe",
+        313
+      ],
+      [
+        142,
+        "Hair.A.Bob Haircut",
+        196
+      ],
+      [
+        142,
+        "Hair.A.Fringe",
+        12
+      ],
+      [
+        142,
+        "Hair.B.Long Female Hairstyle",
+        627
+      ],
+      [
+        142,
+        "Hair.B.Fringe",
+        218
+      ],
+      [
+        157,
+        "Hair.A.Bob Haircut",
+        175
+      ],
+      [
+        157,
+        "Hair.B.Long Female Hairstyle",
+        629
+      ],
+      [
+        157,
+        "Hair.B.Fringe",
+        306
+      ],
+      [
+        162,
+        "Hair.A.Bob Haircut",
+        172
+      ],
+      [
+        162,
+        "Hair.B.Long Female Hairstyle",
+        604
+      ],
+      [
+        162,
+        "Hair.B.Fringe",
+        272
+      ],
+      [
+        195,
+        "Hair.A.Bob Haircut",
+        190
+      ],
+      [
+        195,
+        "Hair.B.Long Female Hairstyle",
+        572
+      ],
+      [
+        195,
+        "Hair.B.Fringe",
+        373
+      ],
+      [
+        218,
+        "Hair.A.Bob Haircut",
+        200
+      ],
+      [
+        218,
+        "Hair.B.Long Female Hairstyle",
+        574
+      ],
+      [
+        218,
+        "Hair.B.Fringe",
+        391
+      ],
+      [
+        240,
+        "Hair.A.Bob Haircut",
+        200
+      ],
+      [
+        240,
+        "Hair.B.Long Female Hairstyle",
+        572
+      ],
+      [
+        240,
+        "Hair.B.Fringe",
+        393
+      ]
+    ],
+    "J06": [
+      [
+        1,
+        "Hair.A.Long Female Hairstyle",
+        86
+      ],
+      [
+        1,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        18,
+        "Hair.A.Long Female Hairstyle",
+        108
+      ],
+      [
+        18,
+        "Hair.A.Fringe",
+        26
+      ],
+      [
+        26,
+        "Hair.A.Long Female Hairstyle",
+        81
+      ],
+      [
+        47,
+        "Hair.A.Long Female Hairstyle",
+        81
+      ],
+      [
+        63,
+        "Hair.A.Long Female Hairstyle",
+        124
+      ],
+      [
+        63,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        72,
+        "Hair.A.Long Female Hairstyle",
+        99
+      ],
+      [
+        72,
+        "Hair.A.Fringe",
+        36
+      ],
+      [
+        94,
+        "Hair.A.Long Female Hairstyle",
+        217
+      ],
+      [
+        94,
+        "Hair.A.Fringe",
+        36
+      ],
+      [
+        119,
+        "Hair.A.Long Female Hairstyle",
+        209
+      ],
+      [
+        119,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        135,
+        "Hair.A.Long Female Hairstyle",
+        186
+      ],
+      [
+        135,
+        "Hair.A.Fringe",
+        52
+      ],
+      [
+        142,
+        "Hair.A.Long Female Hairstyle",
+        166
+      ],
+      [
+        142,
+        "Hair.A.Fringe",
+        36
+      ],
+      [
+        157,
+        "Hair.A.Long Female Hairstyle",
+        43
+      ],
+      [
+        157,
+        "Hair.A.Fringe",
+        26
+      ],
+      [
+        162,
+        "Hair.A.Long Female Hairstyle",
+        133
+      ],
+      [
+        162,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        195,
+        "Hair.A.Long Female Hairstyle",
+        84
+      ],
+      [
+        195,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        218,
+        "Hair.A.Long Female Hairstyle",
+        85
+      ],
+      [
+        218,
+        "Hair.A.Fringe",
+        24
+      ],
+      [
+        240,
+        "Hair.A.Long Female Hairstyle",
+        86
+      ],
+      [
+        240,
+        "Hair.A.Fringe",
+        24
+      ]
+    ],
+    "J07": [
+      [
+        1,
+        "Hair.B.Long Female Hairstyle",
+        323
+      ],
+      [
+        1,
+        "Hair.B.Fringe",
+        98
+      ],
+      [
+        18,
+        "Hair.A.Ponytail Hairstyle",
+        20
+      ],
+      [
+        18,
+        "Hair.B.Long Female Hairstyle",
+        265
+      ],
+      [
+        18,
+        "Hair.B.Fringe",
+        92
+      ],
+      [
+        26,
+        "Hair.A.Ponytail Hairstyle",
+        5
+      ],
+      [
+        26,
+        "Hair.B.Long Female Hairstyle",
+        261
+      ],
+      [
+        26,
+        "Hair.B.Fringe",
+        100
+      ],
+      [
+        47,
+        "Hair.B.Long Female Hairstyle",
+        271
+      ],
+      [
+        47,
+        "Hair.B.Fringe",
+        102
+      ],
+      [
+        63,
+        "Hair.A.Ponytail Hairstyle",
+        21
+      ],
+      [
+        63,
+        "Hair.B.Long Female Hairstyle",
+        251
+      ],
+      [
+        63,
+        "Hair.B.Fringe",
+        94
+      ],
+      [
+        72,
+        "Hair.B.Long Female Hairstyle",
+        390
+      ],
+      [
+        72,
+        "Hair.B.Fringe",
+        110
+      ],
+      [
+        94,
+        "Hair.A.Ponytail Hairstyle",
+        211
+      ],
+      [
+        94,
+        "Hair.B.Long Female Hairstyle",
+        336
+      ],
+      [
+        94,
+        "Hair.B.Fringe",
+        91
+      ],
+      [
+        119,
+        "Hair.A.Ponytail Hairstyle",
+        217
+      ],
+      [
+        119,
+        "Hair.B.Long Female Hairstyle",
+        322
+      ],
+      [
+        119,
+        "Hair.B.Fringe",
+        98
+      ],
+      [
+        135,
+        "Hair.A.Ponytail Hairstyle",
+        187
+      ],
+      [
+        135,
+        "Hair.B.Long Female Hairstyle",
+        347
+      ],
+      [
+        135,
+        "Hair.B.Fringe",
+        90
+      ],
+      [
+        142,
+        "Hair.A.Ponytail Hairstyle",
+        95
+      ],
+      [
+        142,
+        "Hair.B.Long Female Hairstyle",
+        328
+      ],
+      [
+        142,
+        "Hair.B.Fringe",
+        102
+      ],
+      [
+        157,
+        "Hair.A.Ponytail Hairstyle",
+        16
+      ],
+      [
+        157,
+        "Hair.B.Long Female Hairstyle",
+        280
+      ],
+      [
+        157,
+        "Hair.B.Fringe",
+        100
+      ],
+      [
+        162,
+        "Hair.A.Ponytail Hairstyle",
+        21
+      ],
+      [
+        162,
+        "Hair.B.Long Female Hairstyle",
+        249
+      ],
+      [
+        162,
+        "Hair.B.Fringe",
+        96
+      ],
+      [
+        195,
+        "Hair.B.Long Female Hairstyle",
+        346
+      ],
+      [
+        195,
+        "Hair.B.Fringe",
+        104
+      ],
+      [
+        218,
+        "Hair.B.Long Female Hairstyle",
+        326
+      ],
+      [
+        218,
+        "Hair.B.Fringe",
+        96
+      ],
+      [
+        240,
+        "Hair.B.Long Female Hairstyle",
+        321
+      ],
+      [
+        240,
+        "Hair.B.Fringe",
+        98
+      ]
+    ],
+    "J08": [
+      [
+        1,
+        "Hair.A.Long Female Hairstyle",
+        492
+      ],
+      [
+        1,
+        "Hair.A.Fringe",
+        256
+      ],
+      [
+        1,
+        "Hair.B.Ponytail Hairstyle",
+        48
+      ],
+      [
+        18,
+        "Hair.A.Long Female Hairstyle",
+        469
+      ],
+      [
+        18,
+        "Hair.A.Fringe",
+        182
+      ],
+      [
+        18,
+        "Hair.B.Ponytail Hairstyle",
+        52
+      ],
+      [
+        26,
+        "Hair.A.Long Female Hairstyle",
+        418
+      ],
+      [
+        26,
+        "Hair.A.Fringe",
+        154
+      ],
+      [
+        26,
+        "Hair.B.Ponytail Hairstyle",
+        29
+      ],
+      [
+        47,
+        "Hair.A.Long Female Hairstyle",
+        457
+      ],
+      [
+        47,
+        "Hair.A.Fringe",
+        132
+      ],
+      [
+        47,
+        "Hair.B.Ponytail Hairstyle",
+        18
+      ],
+      [
+        63,
+        "Hair.A.Long Female Hairstyle",
+        492
+      ],
+      [
+        63,
+        "Hair.A.Fringe",
+        178
+      ],
+      [
+        63,
+        "Hair.B.Ponytail Hairstyle",
+        51
+      ],
+      [
+        72,
+        "Hair.A.Long Female Hairstyle",
+        509
+      ],
+      [
+        72,
+        "Hair.A.Fringe",
+        257
+      ],
+      [
+        72,
+        "Hair.B.Ponytail Hairstyle",
+        51
+      ],
+      [
+        94,
+        "Hair.A.Long Female Hairstyle",
+        443
+      ],
+      [
+        94,
+        "Hair.A.Fringe",
+        184
+      ],
+      [
+        94,
+        "Hair.B.Ponytail Hairstyle",
+        255
+      ],
+      [
+        119,
+        "Hair.A.Long Female Hairstyle",
+        459
+      ],
+      [
+        119,
+        "Hair.A.Fringe",
+        178
+      ],
+      [
+        119,
+        "Hair.B.Ponytail Hairstyle",
+        255
+      ],
+      [
+        135,
+        "Hair.A.Long Female Hairstyle",
+        651
+      ],
+      [
+        135,
+        "Hair.A.Fringe",
+        172
+      ],
+      [
+        135,
+        "Hair.B.Ponytail Hairstyle",
+        203
+      ],
+      [
+        142,
+        "Hair.A.Long Female Hairstyle",
+        712
+      ],
+      [
+        142,
+        "Hair.A.Fringe",
+        210
+      ],
+      [
+        142,
+        "Hair.B.Ponytail Hairstyle",
+        128
+      ],
+      [
+        157,
+        "Hair.A.Long Female Hairstyle",
+        502
+      ],
+      [
+        157,
+        "Hair.A.Fringe",
+        238
+      ],
+      [
+        157,
+        "Hair.B.Ponytail Hairstyle",
+        50
+      ],
+      [
+        162,
+        "Hair.A.Long Female Hairstyle",
+        497
+      ],
+      [
+        162,
+        "Hair.A.Fringe",
+        202
+      ],
+      [
+        162,
+        "Hair.B.Ponytail Hairstyle",
+        48
+      ],
+      [
+        195,
+        "Hair.A.Long Female Hairstyle",
+        486
+      ],
+      [
+        195,
+        "Hair.A.Fringe",
+        252
+      ],
+      [
+        195,
+        "Hair.B.Ponytail Hairstyle",
+        45
+      ],
+      [
+        218,
+        "Hair.A.Long Female Hairstyle",
+        489
+      ],
+      [
+        218,
+        "Hair.A.Fringe",
+        258
+      ],
+      [
+        218,
+        "Hair.B.Ponytail Hairstyle",
+        48
+      ],
+      [
+        240,
+        "Hair.A.Long Female Hairstyle",
+        492
+      ],
+      [
+        240,
+        "Hair.A.Fringe",
+        254
+      ],
+      [
+        240,
+        "Hair.B.Ponytail Hairstyle",
+        48
+      ]
+    ],
+    "J09": [
+      [
+        18,
+        "Hair.A.Ponytail Hairstyle",
+        14
+      ],
+      [
+        63,
+        "Hair.A.Ponytail Hairstyle",
+        11
+      ],
+      [
+        94,
+        "Hair.A.Ponytail Hairstyle",
+        174
+      ],
+      [
+        119,
+        "Hair.A.Ponytail Hairstyle",
+        184
+      ],
+      [
+        135,
+        "Hair.A.Ponytail Hairstyle",
+        158
+      ],
+      [
+        142,
+        "Hair.A.Ponytail Hairstyle",
+        50
+      ],
+      [
+        162,
+        "Hair.A.Ponytail Hairstyle",
+        9
+      ]
+    ],
+    "J10": []
+  }
+}

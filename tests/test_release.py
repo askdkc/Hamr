@@ -1,5 +1,5 @@
 """
-Tests for hamr.core.release — Release artifact pipeline.
+Tests for astrally.core.release — Release artifact pipeline.
 
 Covers: hash computation, artifact discovery, checksum generation,
 release bundles, and manifest formatting.
@@ -12,8 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from hamr.core.release import (
-    ArtifactInfo,
+from astrally.core.release import (
     ReleaseBundle,
     compute_file_hash,
     compute_file_hashes,
@@ -25,7 +24,6 @@ from hamr.core.release import (
     validate_release_bundle,
     write_checksums,
 )
-
 
 # ---------------------------------------------------------------------------
 # compute_file_hash
@@ -91,11 +89,11 @@ class TestCreateArtifactInfo:
 
     def test_from_wheel_file(self, tmp_path: Path) -> None:
         """Build ArtifactInfo from a .whl file."""
-        whl = tmp_path / "hamr-0.7.0-py3-none-any.whl"
+        whl = tmp_path / "astrally-0.7.0-py3-none-any.whl"
         content = b"wheel content here"
         whl.write_bytes(content)
         info = create_artifact_info(whl)
-        assert info.filename == "hamr-0.7.0-py3-none-any.whl"
+        assert info.filename == "astrally-0.7.0-py3-none-any.whl"
         assert info.path == whl
         assert info.size_bytes == len(content)
         assert info.sha256 == hashlib.sha256(content).hexdigest()
@@ -104,7 +102,7 @@ class TestCreateArtifactInfo:
 
     def test_from_sdist_file(self, tmp_path: Path) -> None:
         """Build ArtifactInfo from a .tar.gz file."""
-        sdist = tmp_path / "hamr-0.7.0.tar.gz"
+        sdist = tmp_path / "astrally-0.7.0.tar.gz"
         content = b"sdist archive data"
         sdist.write_bytes(content)
         info = create_artifact_info(sdist)
@@ -112,7 +110,7 @@ class TestCreateArtifactInfo:
 
     def test_from_binary_file(self, tmp_path: Path) -> None:
         """Unknown extension yields 'binary' type."""
-        binary = tmp_path / "hamr-addon.bin"
+        binary = tmp_path / "astrally-addon.bin"
         content = b"addon binary data"
         binary.write_bytes(content)
         info = create_artifact_info(binary)
@@ -130,15 +128,15 @@ class TestFindArtifacts:
         """Discovers .whl and .tar.gz in a dist directory."""
         dist = tmp_path / "dist"
         dist.mkdir()
-        (dist / "hamr-0.7.0-py3-none-any.whl").write_bytes(b"w")
-        (dist / "hamr-0.7.0.tar.gz").write_bytes(b"s")
+        (dist / "astrally-0.7.0-py3-none-any.whl").write_bytes(b"w")
+        (dist / "astrally-0.7.0.tar.gz").write_bytes(b"s")
         (dist / "notes.txt").write_text("not an artifact")  # should be skipped
 
         result = find_artifacts(dist)
         assert len(result) == 2
         names = [a.filename for a in result]
-        assert "hamr-0.7.0-py3-none-any.whl" in names
-        assert "hamr-0.7.0.tar.gz" in names
+        assert "astrally-0.7.0-py3-none-any.whl" in names
+        assert "astrally-0.7.0.tar.gz" in names
 
     def test_empty_dir(self, tmp_path: Path) -> None:
         """Empty dist dir returns empty list."""
@@ -204,8 +202,8 @@ class TestWriteChecksums:
         """Writes SHA256SUMS and MD5SUMS files."""
         dist = tmp_path / "dist"
         dist.mkdir()
-        whl = dist / "hamr-0.7.0-py3-none-any.whl"
-        sdist = dist / "hamr-0.7.0.tar.gz"
+        whl = dist / "astrally-0.7.0-py3-none-any.whl"
+        sdist = dist / "astrally-0.7.0.tar.gz"
         whl_content = b"wheel data"
         sdist_content = b"sdist data"
         whl.write_bytes(whl_content)
@@ -226,14 +224,14 @@ class TestWriteChecksums:
         # Check SHA-256 format
         sha256_whl = hashlib.sha256(whl_content).hexdigest()
         sha256_sdist = hashlib.sha256(sdist_content).hexdigest()
-        assert f"{sha256_whl}  hamr-0.7.0-py3-none-any.whl" in sha_text
-        assert f"{sha256_sdist}  hamr-0.7.0.tar.gz" in sha_text
+        assert f"{sha256_whl}  astrally-0.7.0-py3-none-any.whl" in sha_text
+        assert f"{sha256_sdist}  astrally-0.7.0.tar.gz" in sha_text
 
         # Check MD5 format
         md5_whl = hashlib.md5(whl_content).hexdigest()
         md5_sdist = hashlib.md5(sdist_content).hexdigest()
-        assert f"{md5_whl}  hamr-0.7.0-py3-none-any.whl" in md5_text
-        assert f"{md5_sdist}  hamr-0.7.0.tar.gz" in md5_text
+        assert f"{md5_whl}  astrally-0.7.0-py3-none-any.whl" in md5_text
+        assert f"{md5_sdist}  astrally-0.7.0.tar.gz" in md5_text
 
 
 # ---------------------------------------------------------------------------
@@ -247,8 +245,8 @@ class TestCreateReleaseBundle:
         """Create a bundle from a temp dist directory."""
         dist = tmp_path / "dist"
         dist.mkdir()
-        (dist / "hamr-0.7.0-py3-none-any.whl").write_bytes(b"w")
-        (dist / "hamr-0.7.0.tar.gz").write_bytes(b"s")
+        (dist / "astrally-0.7.0-py3-none-any.whl").write_bytes(b"w")
+        (dist / "astrally-0.7.0.tar.gz").write_bytes(b"s")
 
         bundle = create_release_bundle(
             version="0.7.0",
@@ -281,8 +279,8 @@ class TestValidateReleaseBundle:
         """Helper to create a valid bundle for testing."""
         dist = tmp_path / "dist"
         dist.mkdir()
-        whl = dist / "hamr-0.7.0-py3-none-any.whl"
-        sdist = dist / "hamr-0.7.0.tar.gz"
+        whl = dist / "astrally-0.7.0-py3-none-any.whl"
+        sdist = dist / "astrally-0.7.0.tar.gz"
         whl.write_bytes(b"wheel content")
         sdist.write_bytes(b"sdist content")
         artifacts = find_artifacts(dist)
@@ -336,7 +334,7 @@ class TestValidateReleaseBundle:
         """Bundle without a wheel is flagged (when artifacts exist)."""
         dist = tmp_path / "dist_only_sdist"
         dist.mkdir()
-        sdist = dist / "hamr-0.7.0.tar.gz"
+        sdist = dist / "astrally-0.7.0.tar.gz"
         sdist.write_bytes(b"sdist only")
         artifacts = find_artifacts(dist)
         bundle = ReleaseBundle(
@@ -359,8 +357,8 @@ class TestGenerateReleaseManifest:
         """Manifest contains key sections."""
         dist = tmp_path / "dist"
         dist.mkdir()
-        whl = dist / "hamr-0.7.0-py3-none-any.whl"
-        sdist = dist / "hamr-0.7.0.tar.gz"
+        whl = dist / "astrally-0.7.0-py3-none-any.whl"
+        sdist = dist / "astrally-0.7.0.tar.gz"
         whl.write_bytes(b"wheel content here")
         sdist.write_bytes(b"sdist content here")
 

@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 import yaml
 
-from hamr import Spec
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.scripts.portrait_features import configure, lids
-from hamr.scripts.portrait_hair import design
+from astrally import Spec
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.scripts.portrait_features import configure, lids
+from astrally.scripts.portrait_hair import design
 
 ROOT = Path(__file__).resolve().parents[1]
 PRESET = ROOT / "examples/portrait-detail.yaml"
@@ -94,7 +94,9 @@ def test_lids_and_anchored_locks(tmp_path):
 @pytest.mark.blender
 def test_cli_local_fit_changes_on_saved_mesh(tmp_path):
     launcher = (
-        [os.environ["HAMR_CLI"]] if "HAMR_CLI" in os.environ else [sys.executable, "-m", "hamr.cli"]
+        [os.environ["ASTRALLY_CLI"]]
+        if "ASTRALLY_CLI" in os.environ
+        else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("base", "left", "arc", "band"):
         data = deepcopy(SOURCE)

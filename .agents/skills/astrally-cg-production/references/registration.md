@@ -30,7 +30,7 @@ From the checkout, use the existing job path and a sealed revision. For example,
 python -B - "$job" r01 right <<'CHECK'
 from pathlib import Path
 from sys import argv
-from hamr.production.contours import compare
+from astrally.production.contours import compare
 root, rev, view = Path(argv[1]), argv[2], argv[3]
 ref = root / "plates" / f"{view}.png"
 got = root / rev / f"{view}-mask.png"

@@ -3,11 +3,16 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-CLI = os.environ.get("ASTRALLY_CLI", str(Path.home() / ".local/bin/astrally"))
+CLI = (
+    [os.environ["ASTRALLY_CLI"]]
+    if os.getenv("ASTRALLY_CLI")
+    else [sys.executable, "-m", "astrally.cli"]
+)
 
 
 def test_shoulder_cli_refuses_a_different_body_file(tmp_path):
@@ -18,7 +23,7 @@ def test_shoulder_cli_refuses_a_different_body_file(tmp_path):
     dst = tmp_path / "out"
     got = subprocess.run(
         [
-            CLI,
+            *CLI,
             "surface",
             "shoulder-fit",
             str(bad),
@@ -44,7 +49,7 @@ def test_fitting_uses_real_master_and_preserves_meshes(tmp_path):
     dst = tmp_path / "result"
     got = subprocess.run(
         [
-            CLI,
+            *CLI,
             "surface",
             "shoulder-fit",
             str(master / "master.blend"),

@@ -2,16 +2,18 @@
 # Hamr Phase 11 T1 Tests — Stub Bones (25/25 VRM Humanoid Bone Mapping)
 # =============================================================================
 
+from importlib import import_module
+
 import pytest
-from hamr.core.constants import VRM_25_BONE_NAMES, STUB_BONE_DEFS
-from hamr.rigs.stub_bones import (
-    STUB_BONE_DEFS as STUB_BONE_DEFS_FROM_MODULE,
+
+from astrally.core.constants import STUB_BONE_DEFS, VRM_25_BONE_NAMES
+from astrally.rigs.stub_bones import STUB_BONE_DEFS as STUB_BONE_DEFS_FROM_MODULE
+from astrally.rigs.stub_bones import (
     StubBoneResult,
     compute_stub_position,
     detect_missing_bones,
     get_stub_bone_map,
 )
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # VRM_25_BONE_NAMES constant tests
@@ -67,7 +69,9 @@ class TestVRM25BoneNames:
             "rightLittleProximal", "rightLittleDistal",
         ]
         for fb in finger_bones:
-            assert fb not in VRM_25_BONE_NAMES, f"Finger bone {fb} should not be in VRM_25_BONE_NAMES"
+            assert fb not in VRM_25_BONE_NAMES, (
+                f"Finger bone {fb} should not be in VRM_25_BONE_NAMES"
+            )
 
     def test_no_duplicates(self):
         """No duplicate bone names in the list."""
@@ -75,8 +79,7 @@ class TestVRM25BoneNames:
 
     def test_vrm_25_bone_names_in_constants(self):
         """VRM_25_BONE_NAMES is importable from constants module."""
-        from hamr.core.constants import VRM_25_BONE_NAMES as vrm25
-        assert len(vrm25) == 25
+        assert len(VRM_25_BONE_NAMES) == 25
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +141,7 @@ class TestStubBoneDefs:
 class TestDetectMissingBones:
     """Bone detection logic must identify missing VRM bones correctly."""
 
-    def test_missing_jaw_leftEye_rightEye_when_all_other_bones_present(self):
+    def test_missing_jaw_and_eyes_when_all_other_bones_present(self):
         """With all MB-Lab bones present, detects jaw, leftEye, rightEye as missing."""
         # MB-Lab bone names (22 bones)
         existing = {
@@ -382,42 +385,42 @@ class TestMBLabBoneMapIntegration:
 
     def test_mblab_bone_map_has_25_entries(self):
         """MB_LAB_BONE_MAP should have 25 entries for full VRM mapping."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         assert len(MB_LAB_BONE_MAP) == 25
 
     def test_mblab_map_has_jaw(self):
         """MB_LAB_BONE_MAP includes jaw mapping."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         assert "jaw" in MB_LAB_BONE_MAP
         assert MB_LAB_BONE_MAP["jaw"] == "jaw"
 
     def test_mblab_map_has_left_eye(self):
         """MB_LAB_BONE_MAP includes leftEye mapping."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         assert "leftEye" in MB_LAB_BONE_MAP
         assert MB_LAB_BONE_MAP["leftEye"] == "leftEye"
 
     def test_mblab_map_has_right_eye(self):
         """MB_LAB_BONE_MAP includes rightEye mapping."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         assert "rightEye" in MB_LAB_BONE_MAP
         assert MB_LAB_BONE_MAP["rightEye"] == "rightEye"
 
     def test_all_vrm_25_bones_mapped(self):
         """Every VRM_25_BONE_NAMES entry has a mapping in MB_LAB_BONE_MAP."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         for vrm_name in VRM_25_BONE_NAMES:
             assert vrm_name in MB_LAB_BONE_MAP, \
                 f"VRM bone '{vrm_name}' not in MB_LAB_BONE_MAP"
 
     def test_vrm_required_bones_updated_to_25(self):
         """VRM_REQUIRED_BONES now has all 25 entries."""
-        from hamr.export.vrm import VRM_REQUIRED_BONES
+        from astrally.export.vrm import VRM_REQUIRED_BONES
         assert len(VRM_REQUIRED_BONES) == 25
 
     def test_stub_map_merges_cleanly(self):
         """Stub bone map merges with MB_LAB_BONE_MAP without conflict."""
-        from hamr.export.vrm import MB_LAB_BONE_MAP
+        from astrally.export.vrm import MB_LAB_BONE_MAP
         stub_map = get_stub_bone_map()
         # Merging should work — stub map entries override/add
         merged = {**MB_LAB_BONE_MAP, **stub_map}
@@ -481,9 +484,9 @@ class TestCreateMissingBonesBlender:
 
     def test_create_missing_bones_requires_blender(self):
         """create_missing_bones raises RuntimeError without bpy."""
-        from hamr.rigs.stub_bones import create_missing_bones
+        from astrally.rigs.stub_bones import create_missing_bones
         try:
-            import bpy
+            import_module("bpy")
             # If bpy is available, we can test integration
             # (This would run inside Blender's Python environment)
             pass
@@ -493,9 +496,9 @@ class TestCreateMissingBonesBlender:
 
     def test_find_vertex_center_requires_blender(self):
         """find_vertex_center raises RuntimeError without bpy."""
-        from hamr.rigs.stub_bones import find_vertex_center
+        from astrally.rigs.stub_bones import find_vertex_center
         try:
-            import bpy
+            import_module("bpy")
         except ImportError:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 find_vertex_center(None, "test_group")

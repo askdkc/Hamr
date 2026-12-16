@@ -1,6 +1,6 @@
 import pytest
 
-from hamr.surface import garment_backing
+from astrally.surface import garment_backing
 
 
 def fixture():

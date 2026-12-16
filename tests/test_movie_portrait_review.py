@@ -3,7 +3,7 @@
 import json
 import re
 
-from hamr.movie.portrait_review import portrait_recipe
+from astrally.movie.portrait_review import portrait_recipe
 
 
 def test_recipe_is_a_fresh_json_brief_without_decisions() -> None:

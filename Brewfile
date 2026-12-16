@@ -1,0 +1,8 @@
+brew "git"
+brew "uv"
+brew "cmake"
+brew "ffmpeg"
+brew "node"
+cask "blender"
+brew "rust"
+cask "codex"

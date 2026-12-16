@@ -8,11 +8,10 @@ Mímir's Measure. Every threshold is tested. The anvil remembers.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
-from hamr.core.regression import (
+from astrally.core.regression import (
     BASELINE_THRESHOLDS,
     RegressionResult,
     RegressionThreshold,
@@ -24,7 +23,6 @@ from hamr.core.regression import (
     run_regression_check,
     save_baselines,
 )
-
 
 # ── RegressionThreshold ────────────────────────────────────────────────
 

@@ -4,20 +4,20 @@ from pathlib import Path
 
 import pytest
 
-from hamr import BuildPipeline
-from hamr.export.variants import linear_rgb
-from hamr.export.vrm_validator import VRMValidator, parse_vrm_bytes
+from astrally import BuildPipeline
+from astrally.export.variants import linear_rgb
+from astrally.export.vrm_validator import VRMValidator, parse_vrm_bytes
 
 SPEC = Path(__file__).resolve().parents[1] / "examples/tsubaki.yaml"
 
 
 @pytest.mark.blender
 def test_lashes_follow_lids():
-    from hamr.blender_bridge.runner import run_inline_script
+    from astrally.blender_bridge.runner import run_inline_script
 
     check = run_inline_script("""
 import numpy as np
-from hamr.scripts.portrait import Surface, eyelashes
+from astrally.scripts.portrait import Surface, eyelashes
 
 t = np.linspace(-1, 1, 33)
 for side, sign in (("left", 1), ("right", -1)):
@@ -50,12 +50,12 @@ print("LASHES_OK")
 
 @pytest.mark.blender
 def test_portrait_liner_and_glints_follow_blink():
-    from hamr.blender_bridge.runner import run_inline_script
+    from astrally.blender_bridge.runner import run_inline_script
 
     check = run_inline_script("""
 from types import SimpleNamespace
 import numpy as np
-from hamr.scripts.portrait import Surface, eye, face_y
+from astrally.scripts.portrait import Surface, eye, face_y
 
 for size in (.83, 1., 1.18):
     for side, sign in (("left", 1), ("right", -1)):
@@ -90,7 +90,7 @@ def test_portrait_export(tmp_path, fmt):
     assert result.success, result.errors
     assert result.output_path
     if fmt == "blend":
-        from hamr.blender_bridge.runner import run_inline_script
+        from astrally.blender_bridge.runner import run_inline_script
 
         check = run_inline_script(f"""
 import bpy
@@ -112,7 +112,7 @@ stops = np.array([e.position for e in band.elements])
 assert np.all(np.diff(stops) > 0), 'reflection stops collapsed at the ramp boundary'
 assert shader.inputs['Anisotropic'].default_value > 0
 assert shader.inputs['Tangent'].is_linked and shader.inputs['Normal'].is_linked
-from hamr.scripts.cycles_device import configure, metal_devices
+from astrally.scripts.cycles_device import configure, metal_devices
 scene=bpy.context.scene
 if metal_devices():
     assert configure(scene,'metal')=='metal'

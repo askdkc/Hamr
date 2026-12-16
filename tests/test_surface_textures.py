@@ -4,7 +4,7 @@ import json
 import pytest
 from PIL import Image
 
-from hamr.surface.textures import load_maps
+from astrally.surface.textures import load_maps
 
 
 def setup_maps(tmp_path):

@@ -43,7 +43,7 @@ astrally validate examples/portrait-reference.yaml
 astrally --json build examples/portrait-reference.yaml --dry-run
 out=$(mktemp -d "$PWD/output/portrait-check-XXXXXX")
 astrally build examples/portrait-reference.yaml --base portrait -f blend --keep-temp -o "$out"
-blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 "$out/keqing.blend" -P tools/portrait_orbit.py -- "$out/review" 384 5 az000 az045 az090 az180 eyes
+blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 "$out/keqing.blend" -E CYCLES -P tools/portrait_orbit.py -- --cycles-device METAL "$out/review" 384 5 az000 az045 az090 az180 eyes
 ```
 
 The CLI selects the portrait base for general-v1 if omitted. Explicit other bases and exports are rejected. The dry run prints authoring data with defaults. The build expands engine settings into `.hamr_<name>_spec.json` with `--keep-temp` and includes the resolved JSON as a text block in the scene. Use the authoring YAML or Spec.to_yaml() for further builds. Raw engine payloads include internal keys.
@@ -66,7 +66,7 @@ Unknown fields, duplicate keys, unsupported values, malformed guides and nonfini
 | hair.style | Required bob, twin-tails, straight, long-straight, wavy or wild-curly |
 | hair.length | short, medium, shoulder, shoulder-plus, long or very-long. Relative to the style. A long bob stays a bob |
 | hair | volume, highlight_strength and bloom each 0–1. color.roots, mid, tips. fringe classic, swept, layered or woven adds progressively more temple detail. finish standard, directional or satin. The last two require layered or woven and allow bloom |
-| hair.groom | Optional CPU anime curves. Required preset anime and device cpu when present. guide_count 64–3000, strand_count 100–150000 including flyaways with enough regular strands for all guides, points 16–64, seed 0–2147483647, samples 1–4096. Use the small example for review |
+| hair.groom | Optional anime curves. Set preset to anime and device to auto, metal or cpu. guide_count 64–3000, strand_count 100–150000 including flyaways with enough regular strands for all guides, points 16–64, seed 0–2147483647, samples 1–4096. Use the small example for review |
 | portrait.cut | fringe parted, blunt or diagonal. left_length and right_length each 0.55–1.25. crown smooth or pointed-pair. accessory none, leaf-left or leaf-right. guides described below |
 | portrait.outfit | tunic or high-collar. One optional clothing list item may specify primary_hex, accent_hex and trim_hex |
 | export.format | Required blend |

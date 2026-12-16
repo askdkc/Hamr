@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 import yaml
 
-from hamr import Spec
-from hamr.blender_bridge.runner import run_inline_script
-from hamr.core.portrait_qa import contour, coverage, crossing, trace_distance
-from hamr.scripts.portrait_hair import design
+from astrally import Spec
+from astrally.blender_bridge.runner import run_inline_script
+from astrally.core.portrait_qa import contour, coverage, crossing, trace_distance
+from astrally.scripts.portrait_hair import design
 
 ROOT = Path(__file__).resolve().parents[1]
 PRESET = ROOT / "examples/portrait-layers.yaml"
@@ -95,7 +95,9 @@ def test_visible_edges_and_depth():
 @pytest.mark.blender
 def test_edited_layers_cli(tmp_path):
     launcher = (
-        [os.environ["HAMR_CLI"]] if "HAMR_CLI" in os.environ else [sys.executable, "-m", "hamr.cli"]
+        [os.environ["ASTRALLY_CLI"]]
+        if "ASTRALLY_CLI" in os.environ
+        else [sys.executable, "-m", "astrally.cli"]
     )
     for tag in ("full", "mutant"):
         raw = deepcopy(SOURCE)

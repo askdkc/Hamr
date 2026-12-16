@@ -1,0 +1,301 @@
+{
+ "file": "hair_nodes-animal_fur_examples.blend",
+ "sha256": "c438a907b23504849a554f839c6e0dcc286b5ab68e18060f90ce5258de8b9437",
+ "units": 1.0,
+ "images": [
+  {
+   "name": "zebra_pattern",
+   "packed": true,
+   "size": [
+    128,
+    128
+   ]
+  }
+ ],
+ "objects": [
+  {
+   "name": "Camera",
+   "type": "CAMERA",
+   "parent": null,
+   "scale": [
+    0.1529102325439453,
+    0.1529102325439453,
+    0.1529102325439453
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "highland_cattle.surface",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.546747624874115,
+    0.546747624874115,
+    0.05293570086359978
+   ],
+   "modifiers": [
+    "NODES"
+   ],
+   "materials": [
+    "surface.highland_cattle"
+   ],
+   "vertices": 110,
+   "faces": 90,
+   "custom_normals": false,
+   "xyz": "a638457bf508776974043ed3283c92e760de3d2441db1aeaa4c25be145967c1c",
+   "indices": "301ab00e632e16da4feb0691112a0983edd878fc0471145bb58873e5cff7183e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Fur - Highland Cattle",
+   "type": "CURVES",
+   "parent": "highland_cattle.surface",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.6261831521987915,
+    0.6701817512512207,
+    0.12246531993150711
+   ],
+   "modifiers": [
+    "NODES",
+    "NODES",
+    "NODES"
+   ],
+   "materials": [
+    "fur.highland_cattle"
+   ]
+  },
+  {
+   "name": "zebra.surface",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.546747624874115,
+    0.546747624874115,
+    0.05293570086359978
+   ],
+   "modifiers": [
+    "NODES"
+   ],
+   "materials": [
+    "surface.zebra"
+   ],
+   "vertices": 110,
+   "faces": 90,
+   "custom_normals": false,
+   "xyz": "a638457bf508776974043ed3283c92e760de3d2441db1aeaa4c25be145967c1c",
+   "indices": "301ab00e632e16da4feb0691112a0983edd878fc0471145bb58873e5cff7183e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Fur - Zebra",
+   "type": "CURVES",
+   "parent": "zebra.surface",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.573388934135437,
+    0.5812677145004272,
+    0.086496502161026
+   ],
+   "modifiers": [
+    "NODES",
+    "NODES",
+    "NODES"
+   ],
+   "materials": [
+    "fur.zebra"
+   ]
+  },
+  {
+   "name": "beaver.surface",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.546747624874115,
+    0.546747624874115,
+    0.05293570086359978
+   ],
+   "modifiers": [
+    "NODES"
+   ],
+   "materials": [
+    "surface.beaver"
+   ],
+   "vertices": 110,
+   "faces": 90,
+   "custom_normals": false,
+   "xyz": "a638457bf508776974043ed3283c92e760de3d2441db1aeaa4c25be145967c1c",
+   "indices": "301ab00e632e16da4feb0691112a0983edd878fc0471145bb58873e5cff7183e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Fur - Beaver",
+   "type": "CURVES",
+   "parent": "beaver.surface",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.5657954216003418,
+    0.595632791519165,
+    0.09472421556711197
+   ],
+   "modifiers": [
+    "NODES",
+    "NODES",
+    "NODES"
+   ],
+   "materials": [
+    "fur.beaver"
+   ]
+  },
+  {
+   "name": "sheep.surface",
+   "type": "MESH",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.546747624874115,
+    0.546747624874115,
+    0.05293570086359978
+   ],
+   "modifiers": [
+    "NODES"
+   ],
+   "materials": [
+    "surface.sheep"
+   ],
+   "vertices": 110,
+   "faces": 90,
+   "custom_normals": false,
+   "xyz": "a638457bf508776974043ed3283c92e760de3d2441db1aeaa4c25be145967c1c",
+   "indices": "301ab00e632e16da4feb0691112a0983edd878fc0471145bb58873e5cff7183e",
+   "uv": [
+    "UVMap"
+   ],
+   "keys": [],
+   "groups": 0,
+   "colors": []
+  },
+  {
+   "name": "Fur - Sheep",
+   "type": "CURVES",
+   "parent": "sheep.surface",
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.565795361995697,
+    0.5937448740005493,
+    0.12605714797973633
+   ],
+   "modifiers": [
+    "NODES",
+    "NODES",
+    "NODES"
+   ],
+   "materials": [
+    "fur.sheep"
+   ]
+  },
+  {
+   "name": "Area",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Key",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  },
+  {
+   "name": "Area.001",
+   "type": "LIGHT",
+   "parent": null,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "modifiers": []
+  }
+ ]
+}

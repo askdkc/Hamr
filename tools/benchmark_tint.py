@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from hamr.scripts import build_avatar, tint  # noqa: E402
+from astrally.scripts import build_avatar, tint  # noqa: E402
 
 
 def main():

@@ -11,10 +11,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hamr.movie.project import read_json, sha256
-from hamr.production import design, records
-from hamr.production.film import evaluate
-from hamr.production.inspect import next_edit
+from astrally.movie.project import read_json, sha256
+from astrally.production import design, records
+from astrally.production.film import evaluate
+from astrally.production.inspect import next_edit
 
 
 def test_change_only_defective_controls() -> None:
@@ -73,7 +73,7 @@ def test_decode_checks_detect_stuck_clip_jumps_and_corruption() -> None:
 @pytest.mark.skipif(not os.getenv("HAMR_PRODUCTION_JOB"), reason="requires a finished local proof")
 def test_cli_nocturne_evidence(tmp_path: Path) -> None:
     root = Path(os.environ["HAMR_PRODUCTION_JOB"]).resolve()
-    command = [sys.executable, "-B", "-m", "hamr.production"]
+    command = [sys.executable, "-B", "-m", "astrally.production"]
     result = json.loads(subprocess.check_output([*command, "verify", str(root)]))
     assert result["decoded_frames"] == 60 and not result["publish"]
     brief, entries = records.history(root)

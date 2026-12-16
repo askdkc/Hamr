@@ -10,8 +10,8 @@ From the project root:
 
 ```sh
 audit=.agents/skills/astrally-environment-production/scripts/audit_pair.py
-blender --background baseline.blend --disable-autoexec --python-exit-code 2 --python "$audit" -- capture --frames 1,24,48 --anchor Platform --anchor Pier_A > baseline-capture.log
-blender --background revised.blend --disable-autoexec --python-exit-code 2 --python "$audit" -- capture --frames 1,24,48 --anchor Platform --anchor Pier_A > revised-capture.log
+blender --background baseline.blend --disable-autoexec --python-exit-code 2 --python "$audit" -- --cycles-device METAL capture --frames 1,24,48 --anchor Platform --anchor Pier_A > baseline-capture.log
+blender --background revised.blend --disable-autoexec --python-exit-code 2 --python "$audit" -- --cycles-device METAL capture --frames 1,24,48 --anchor Platform --anchor Pier_A > revised-capture.log
 python3 "$audit" compare baseline-capture.log revised-capture.log
 ```
 

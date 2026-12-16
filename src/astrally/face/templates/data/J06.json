@@ -1,0 +1,67 @@
+{
+  "version": "astrally.face/1",
+  "revision": "1.1.2",
+  "id": "J06",
+  "family": "StudioHead/1",
+  "status": "candidate",
+  "design": {
+    "name": "Kanade",
+    "cheek": 0.009,
+    "jaw": 0.031,
+    "tip": 0.037,
+    "length": 1.02,
+    "nose": 0.82,
+    "center": 0.374,
+    "width": 0.381,
+    "level": 0.009,
+    "opening": 0.248,
+    "slope": -0.044,
+    "roundness": 1.15,
+    "peak": 0.06,
+    "radius": 0.106,
+    "brow": 0.249,
+    "bow": 0.094,
+    "lash": 0.76,
+    "lips": 0.33,
+    "mouth": -0.561,
+    "tint": "966038"
+  },
+  "hair": {
+    "license": "CC0-1.0",
+    "sha256": "4dbe9f0b75184e15b591b94a8879d30cacf04ca91ea598c7b2aacd98217996b7",
+    "hair_srgb": "78412f",
+    "scalp": "Studio Head",
+    "looks": {
+      "A": {
+        "source": "Long Female Hairstyle",
+        "scale": [
+          2.17,
+          2.01,
+          2.1
+        ],
+        "crown_offset": -0.6,
+        "part": 0.36,
+        "length": 0.62,
+        "wave": 0.125,
+        "vertices": 14430
+      },
+      "B": {
+        "source": "Low Poly Short Hairstyle",
+        "scale": [
+          1.24,
+          1.19,
+          1.2
+        ],
+        "crown_offset": 0.27,
+        "part": 0.36,
+        "length": 0.62,
+        "wave": 0.125,
+        "vertices": 13305
+      }
+    }
+  },
+  "source": "660e245812ef56768bc71293bd4c8bc1fd19a63710e16aafc8258a7351cbc35e",
+  "studio": "5712e7246f910f697769ba37aec36da827ef7e9a6d09098052f907bcf7130ea5",
+  "sha256": "358bec4b00f96ec4cc78b0ae6626279ba98d9189a4e18bb479953a0980727c0a",
+  "previous": "9793a1baa252463ba3eab4d0fc192d6d8b742caaebe743bf19c1c7507e24d32d"
+}

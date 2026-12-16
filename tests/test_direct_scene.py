@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from hamr.direct.scene import Scene, example, packet
+from astrally.direct.scene import Scene, example, packet
 
 
 def _scene(**updates: Any) -> Scene:

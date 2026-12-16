@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from hamr.direct.backends import save
-from hamr.movie.project import read_json, sha256
+from astrally.direct.backends import save
+from astrally.movie.project import read_json, sha256
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_DIRECT_PAIR") != "1",

@@ -15,9 +15,9 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from PIL import Image
 
-from hamr.core.texture_procedural import ProceduralTexturePipeline
-from hamr.core.textures import generate_gradient_texture, shift_hsv, tint_texture
-from hamr.scripts import tint
+from astrally.core.texture_procedural import ProceduralTexturePipeline
+from astrally.core.textures import generate_gradient_texture, shift_hsv, tint_texture
+from astrally.scripts import tint
 
 
 class Pixels:

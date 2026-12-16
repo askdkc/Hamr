@@ -20,7 +20,7 @@ ffprobe. Use a new output directory for a new take.
 make -C native/hamr-shot
 bin=native/hamr-shot/build/hamr-shot
 "$bin" --help
-dir=$(mktemp -d /tmp/hamr-lake.XXXXXX)
+dir=$(mktemp -d /tmp/astrally-lake.XXXXXX)
 "$bin" --out "$dir/frames" --width 768 --height 432 --fps 24 \
   --start 0 --count 72 --seed 7 --camera locked --wind 1.15 \
   --yaw 0 --pitch -2 --fov 38
@@ -56,11 +56,11 @@ toolchain for its character shots. The second identical render reuses the
 existing candidate. This command does not approve or publish a film.
 
 ```sh
-work=$(mktemp -d /tmp/hamr-native-project.XXXXXX)
-.venv/bin/python -m hamr.movie demo examples/tidegate.movie.json "$work/demo" \
+work=$(mktemp -d /tmp/astrally-native-project.XXXXXX)
+.venv/bin/python -m astrally.movie demo examples/tidegate.movie.json "$work/demo" \
   --character examples/tsubaki.yaml
-.venv/bin/python -m hamr.movie render "$work/demo/movie.json" --shot lake
-.venv/bin/python -m hamr.movie render "$work/demo/movie.json" --shot lake
+.venv/bin/python -m astrally.movie render "$work/demo/movie.json" --shot lake
+.venv/bin/python -m astrally.movie render "$work/demo/movie.json" --shot lake
 ```
 
 ## Frame contract
@@ -162,7 +162,7 @@ a slower passage of time.
 ```sh
 make -C native/hamr-shot
 bin=native/hamr-shot/build/hamr-shot
-take=$(mktemp -d /tmp/hamr-shared.XXXXXX)
+take=$(mktemp -d /tmp/astrally-shared.XXXXXX)
 "$bin" --scenario lake-v2 --out "$take/frames" --width 640 --height 360 \
   --fps 24 --count 96 --seed 7 --camera locked --wind 1.15 --sun-rate -3.4 \
   --trace jsonl > "$take/state.jsonl"
@@ -268,11 +268,11 @@ master is a technical check with audio and carries no approval decision.
 ```sh
 ffmpeg -nostdin -v error -xerror -n -threads 1 -framerate 24 -start_number 24 \
   -i "$take/frames/frame-%06d.ppm" -frames:v 48 -an -c:v libx264 -qp 0 -g 1 \
-  -pix_fmt yuv420p -threads 1 "$take/shot.mov"
+  -pix_fmt yuv444p -threads 1 "$take/shot.mov"
 .venv/bin/python -B - "$take" <<'PY'
 from pathlib import Path
 import sys
-from hamr.movie import audio, media
+from astrally.movie import audio, media
 
 root = Path(sys.argv[1])
 audio.demo_score(root)

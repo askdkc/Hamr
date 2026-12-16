@@ -15,10 +15,11 @@ model, texture, soundtrack or reference image is required for this scene.
 
 From the installed Astrally CLI, choose fresh output paths. Rendering requires
 Blender with Cycles Metal, FFmpeg and ffprobe. The tested setup uses Blender 5.3
-on Apple silicon. The compositor uses CPU bloom and the demo uses denoising.
+on Apple silicon. The compositor requests GPU bloom and the demo uses denoising.
 
 ```sh
 astrally world studio new my-study
+astrally world cues my-study/world.json
 astrally world studio proof my-study/world.json my-study/directions.json light-table
 open light-table/index.html
 ```
@@ -37,6 +38,8 @@ the image timecode identifies the actual proof frame.
 | C | Compare with another direction |
 | G | Toggle thirds and a 5% inset |
 | Direction notes | Keep separate notes for each look until the page closes |
+| Insert shot and frame | Append the current proof image's shot ID and frame to the notes |
+| Beat | Jump to the chosen moment in the light table or pause there in the screening room |
 | Save direction | Export the active look and notes as a small JSON file |
 
 For the default lamp settings, select **Vesper**. Use the file saved by the
@@ -104,13 +107,18 @@ astrally world schema
   A lamp gain multiplies power. Lamp and sky colors are linear RGB from 0 to 1.
   `sky_gain`, `exposure`, `bloom` and `contrast` vary the environment or finish.
   Geometry, camera, framing, score, shot membership and clock stay shared.
-- The table renders the first, middle and last frames of each half-open shot.
+- The table renders the first, middle and last frames of each half-open shot
+  plus its [story beat](WorldHarness.md) if distinct. Gold labels mark beats.
+  Solstice adds frame 26 to the macro shot. The wide shot's beat at 36
+  coincides with the first frame and the glass strike at sample 72,000.
   A two-frame shot yields two images. Optional `divisor` values 1 through 4
   must preserve exact aspect and even dimensions of at least 64 pixels per side.
   For example, 480 × 270 supports 3 and rejects 2. The proof has a 160 million
   pixel budget across all samples in time and looks. The chosen take restores
   source dimensions and sampling quality. A sparse proof cannot establish
   temporal stability. Inspect the decoded take before making a judgment.
+  With a beat region, `take` and `verify` report exact repeated crops in
+  the MOV master under `region_holds`.
 - A fresh table snapshots the declared mesh and texture assets by digest. If
   supplied, a locked board is checked and its digest retained. The board itself
   stays in the source project. A selection pins the table, render inputs and
@@ -130,7 +138,10 @@ astrally world schema
   rotations around shared pivots. Gear contact and gravitational physics are
   outside this model.
 - A camera with a positive `f_stop` accepts `focus_m` and `end_focus_m`.
-  `ease: true` uses quintic interpolation on position, aim and focus. Shot
+  For [pans and optical zooms](WorldHarness.md#camera-motion-and-depth),
+  set `target_end` and `end_lens_mm` as needed. The lens readout follows the
+  edit frame. `ease: true` uses quintic interpolation on position, aim,
+  focal length and focus. Shot
   endpoints land on the first and last visible frames. A shot starting at 36
   begins at Blender frame 37 because the world clock starts at zero.
 - The optional `score` contains up to 96 notes on that same clock. A note like

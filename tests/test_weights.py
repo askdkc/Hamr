@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.weights — Weight Paint Engine.
+Tests for astrally.rigs.weights — Weight Paint Engine.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.rigs.weights import (
+from astrally.rigs.weights import (
     SMOOTH_REGIONS,
     WeightPaintEngine,
     WeightPaintReport,
@@ -18,7 +18,6 @@ from hamr.rigs.weights import (
     compute_quality_score,
     smooth_weight_map,
 )
-
 
 # ══════════════════════════════════════════════════════════════════════
 # Pure-Python tests — compute_quality_score
@@ -194,7 +193,7 @@ class TestSmoothWeightMap:
         """Radius 0 means no blending — weights should stay the same."""
         weights = [0.0, 1.0, 0.5, 0.2, 0.8]
         result = smooth_weight_map(weights, iterations=3, radius=0.0)
-        for orig, smoothed in zip(weights, result):
+        for orig, smoothed in zip(weights, result, strict=True):
             assert abs(orig - smoothed) < 0.001
 
     def test_radius_one_averages_with_neighbours(self):
@@ -276,7 +275,7 @@ class TestNormalizeLogic:
         """Weights already summing to 1.0 → unchanged."""
         weights = [0.5, 0.3, 0.2]
         normalized = self._normalize_vertex_weights(weights)
-        for orig, norm in zip(weights, normalized):
+        for orig, norm in zip(weights, normalized, strict=True):
             assert abs(orig - norm) < 0.001
 
     def test_normalize_overweighted(self):

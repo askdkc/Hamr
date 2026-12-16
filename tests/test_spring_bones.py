@@ -1,5 +1,5 @@
 """
-Tests for hamr.rigs.spring_bones — VRM 1.0 Spring Bone Configuration.
+Tests for astrally.rigs.spring_bones — VRM 1.0 Spring Bone Configuration.
 
 Pure-Python tests run without Blender.
 Blender-dependent tests are marked with @pytest.mark.blender.
@@ -9,20 +9,19 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.rigs.spring_bones import (
-    SpringBoneGroup,
-    SpringBoneCollider,
-    HAIR_SPRING_PRESETS,
+from astrally.core.models import BreastPhysicsSpec, HairPhysicsSpec
+from astrally.rigs.spring_bones import (
     BREAST_SPRING_PRESETS,
     CLOTHING_SPRING_PRESETS,
     DEFAULT_COLLIDERS,
-    configure_hair_spring,
+    HAIR_SPRING_PRESETS,
+    SpringBoneCollider,
+    SpringBoneGroup,
+    apply_spring_bones,
     configure_breast_spring,
     configure_clothing_spring,
-    apply_spring_bones,
+    configure_hair_spring,
 )
-from hamr.core.models import HairPhysicsSpec, BreastPhysicsSpec
-
 
 # ══════════════════════════════════════════════════════════════════════
 # SpringBoneGroup dataclass tests
@@ -327,7 +326,7 @@ class TestConfigureBreastSpring:
         assert group.center == "spine_01"
         assert len(group.bone_chains) >= 2
 
-    def test_with_BreastPhysicsSpec(self):
+    def test_with_breast_physics_spec(self):
         """BreastPhysicsSpec maps to spring parameters."""
         spec = BreastPhysicsSpec(stiffness=0.4, drag=0.5)
         group = configure_breast_spring(spec)
@@ -413,7 +412,7 @@ class TestApplySpringBonesBlender:
     def test_raises_without_bpy(self):
         """apply_spring_bones raises RuntimeError without bpy."""
         # This test only passes outside Blender
-        from hamr.rigs.spring_bones import BLENDER_AVAILABLE
+        from astrally.rigs.spring_bones import BLENDER_AVAILABLE
         if not BLENDER_AVAILABLE:
             with pytest.raises(RuntimeError, match="bpy not available"):
                 apply_spring_bones("armature", [], [])

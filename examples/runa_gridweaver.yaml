@@ -2,7 +2,7 @@
 # Hamr Example Spec — Runa Gridweaver
 # =============================================================================
 # Full character specification demonstrating all features.
-# Run with: hamr build examples/runa_gridweaver.yaml --out output/
+# Run with: astrally build examples/runa_gridweaver.yaml --out output/
 #
 # Every vertex, every slider, every algorithm is yours.
 # =============================================================================

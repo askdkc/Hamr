@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from hamr.surface.metal_curves import HAIR_CONFIG, HairStyle, measured_energy, render_strands
+from astrally.surface.metal_curves import HAIR_CONFIG, HairStyle, measured_energy, render_strands
 
 GPU = pytest.mark.skipif(os.getenv("ASTRALLY_TEST_METAL_CURVES") != "1", reason="needs Metal GPU")
 
@@ -155,3 +155,32 @@ def test_inter_fibre_rays_reduce_direct_and_restore_indirect_without_changing_ge
     assert np.max(bounce[..., :3] - shadow[..., :3]) > 1e-5
     assert np.array_equal(one_shadow, one_bounce)
     assert np.all(black[..., :3] == 0)
+
+
+def test_multiple_bounce_wire_mode():
+    config = HairStyle(transport="path", transport_rays=32)
+    assert HAIR_CONFIG.unpack(config.encoded())[-2:] == (3, 32)
+
+
+@GPU
+def test_curve_path_visibility_positive_contribution_and_repeatability(tmp_path):
+    strand = np.array([[-0.004, y, 0.0, 0.004] for y in (-0.04, 0, 0.04)])
+    base = HairStyle(light_direction=(0.53, 0.08, -0.84), longitudinal=0.43, azimuthal=0.55)
+    geometry = np.stack([strand, strand + [0.007, 0, -0.009, 0]])
+
+    def trace(name, mode, power=1.0):
+        dest = tmp_path / name
+        hair = replace(base, transport=mode, light_power=power)
+        proof = render_strands(geometry, np.array([81, 56]), dest, width=96, height=96, hair=hair)
+        raw = np.fromfile(dest / "radiance.rgba32le", dtype="<f4").reshape(-1, 4)
+        return proof, raw
+
+    shadow, a = trace("shadow", "shadow")
+    path, b = trace("path", "path")
+    _, c = trace("repeat", "path")
+    _, zero = trace("zero", "path", 0.0)
+    assert path["max_inter_fibre_bounces"] == 4
+    assert path["strand_id_raster_sha256"] == shadow["strand_id_raster_sha256"]
+    assert np.array_equal(b, c)
+    assert (b >= a - 1e-6).all() and (b > a + 1e-5).any()
+    assert not zero[:, :3].any()

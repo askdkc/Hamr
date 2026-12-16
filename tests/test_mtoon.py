@@ -8,19 +8,18 @@ from __future__ import annotations
 
 import pytest
 
-from hamr.materials.mtoon import (
-    MToonConfig,
+from astrally.materials.mtoon import (
     PRESET_MTOON_CONFIGS,
-    validate_mtoon_config,
-    mtoon_config_to_vrm_properties,
-    mtoon_config_to_glTF_material,
+    VALID_CULL_MODES,
+    VALID_RENDER_MODES,
+    MToonConfig,
+    blend_mtoon_configs,
     create_mtoon_preset,
     list_mtoon_presets,
-    blend_mtoon_configs,
-    VALID_RENDER_MODES,
-    VALID_CULL_MODES,
+    mtoon_config_to_glTF_material,
+    mtoon_config_to_vrm_properties,
+    validate_mtoon_config,
 )
-
 
 # ═══════════════════════════════════════════════════════════════
 # MToonConfig defaults
@@ -239,7 +238,11 @@ class TestMToonToVRMProperties:
         assert result["emission"]["intensity"] == 2.0
 
     def test_render_mode_mapping(self):
-        for mode, expected in [("opaque", "Opaque"), ("cutout", "Cutout"), ("transparent", "Transparent")]:
+        for mode, expected in [
+            ("opaque", "Opaque"),
+            ("cutout", "Cutout"),
+            ("transparent", "Transparent"),
+        ]:
             cfg = MToonConfig(render_mode=mode)
             result = mtoon_config_to_vrm_properties(cfg)
             assert result["renderMode"] == expected
@@ -445,6 +448,7 @@ class TestCreateMToonPreset:
     def test_create_does_not_mutate_preset(self):
         original_toony = PRESET_MTOON_CONFIGS["anime_skin"].lit_shade_toony
         cfg = create_mtoon_preset("anime_skin", lit_shade_toony=0.3)
+        assert cfg.lit_shade_toony == 0.3
         assert PRESET_MTOON_CONFIGS["anime_skin"].lit_shade_toony == original_toony
 
     def test_unknown_preset_raises(self):

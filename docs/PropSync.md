@@ -1,6 +1,6 @@
 # Sound cues for whole Blender objects
 
-`python -m hamr.movie.props` renders a finished object, its complete hierarchy or a collection as a named entity. It calculates poses and sound events from the same description. A single mesh works. No part names, rig or model edits are required. Moving one entity's `start` changes that entity's visual timing and its cues together.
+`python -m astrally.movie.props` renders a finished object, its complete hierarchy or a collection as a named entity. It calculates poses and sound events from the same description. A single mesh works. No part names, rig or model edits are required. Moving one entity's `start` changes that entity's visual timing and its cues together.
 
 ## Run locally
 
@@ -9,12 +9,12 @@ Run in the checkout with the Hamr Python environment active. Use a trusted local
 ```sh
 source .venv/bin/activate
 P=output/my-prop-test
-python -m hamr.movie.props demo "$P"
-python -m hamr.movie.props plan "$P/scene.json" --start 16 --count 1
-python -m hamr.movie.props render "$P/scene.json" "$P/base"
-python -m hamr.movie.props.check_demo "$P/base/master.mov"
-python -m hamr.movie.props.check_demo "$P/base/preview.mp4"
-python -m hamr.movie.props render "$P/scene.json" "$P/seek" --start 16 --count 5
+python -m astrally.movie.props demo "$P"
+python -m astrally.movie.props plan "$P/scene.json" --start 16 --count 1
+python -m astrally.movie.props render "$P/scene.json" "$P/base"
+python -m astrally.movie.props.check_demo "$P/base/master.mov"
+python -m astrally.movie.props.check_demo "$P/base/preview.mp4"
+python -m astrally.movie.props render "$P/scene.json" "$P/seek" --start 16 --count 5
 ```
 
 The demo builds an editable `stage.blend`, a generated wood tap in `tap.wav` and the complete `scene.json`. Amber is one solid star mesh. Teal is one collection containing the entire bell. The renderer has no fixture-specific object names. The demo's stationary holds and pauses produce expected freeze and silence flags in Movie diagnostics.
@@ -31,15 +31,15 @@ scene["entities"][0]["start"] += 6
 with (p / "shifted.json").open("x") as f:
     json.dump(scene, f, indent=2)
 PY
-python -m hamr.movie.props render "$P/shifted.json" "$P/shifted"
-python -m hamr.movie.props.check_demo "$P/shifted/master.mov"
+python -m astrally.movie.props render "$P/shifted.json" "$P/shifted"
+python -m astrally.movie.props.check_demo "$P/shifted/master.mov"
 ```
 
 The first halfway crossing moves from frame 16 to 22, and the first PCM strike moves from sample 32,000 to 44,000. The bell keeps its original timing. Frame and sample indices start at zero. The demo checks use the PCM master for exact samples because AAC compression can introduce pre-echo.
 
 ## Use an existing prop
 
-Place this JSON beside your own `studio.blend` and `click.wav`. Supply an active camera, visible local object named `Case`, and suitable lighting in the scene. Run `python -m hamr.movie.props render /path/to/scene.json /path/to/new-take`. Skip the demo generator for your own scenes.
+Place this JSON beside your own `studio.blend` and `click.wav`. Supply an active camera, visible local object named `Case`, and suitable lighting in the scene. Run `python -m astrally.movie.props render /path/to/scene.json /path/to/new-take`. Skip the demo generator for your own scenes.
 
 ```json
 {
@@ -83,9 +83,9 @@ The compiler inverts the interpolation for distance crossings, including subfram
 
 * `plan` reads the JSON and emits absolute poses and onsets. `render` also validates assets and resolves names in Blender. It never saves the source scene. Blender frame 1 corresponds to movie frame 0.
 * Each object target includes its descendants. Each collection includes nested objects. A translation is applied once to each root. The adapter rejects overlapping targets, split hierarchies, attached lights or cameras, linked objects, object animation and constraints. Supply visible, static props with a stable camera and deterministic materials. There is no visibility, collision or physics inference, rotation track, or extraction of existing animation curves.
-* CPU Cycles renders numbered PNGs. Use even dimensions of 16–4096 pixels, `samples` of 1–128 per pixel, 1–60 integer fps, 8–96 kHz, at most 3,600 frames, 120 seconds and 10,000 triggers. The full duration must end on an integer sample. The smoke test used four CPU threads. Reproducibility is checked within the same toolchain.
+* Cycles renders numbered PNGs with explicit Metal selection by default on macOS. Use even dimensions of 16–4096 pixels, `samples` of 1–128 per pixel, 1–60 integer fps, 8–96 kHz, at most 3,600 frames, 120 seconds and 10,000 triggers. The full duration must end on an integer sample. The smoke test used four CPU threads. Reproducibility is checked within the same toolchain.
 * `timeline.json` records inputs, sampling boundaries, poses and events. `report.json` records decoded timing and checksums. `shot.mov` is a silent Movie-compatible H.264 clip. `effects.wav` is an aligned standalone master or effect stem. Hamr Movie's WAV validator, assembler and decoded verifier check `master.mov`. `preview.mp4` is a compressed viewing copy. A slice lasting a fractional number of samples keeps the silent clip and exact PCM interval separately.
-* This is a local shot producer under `hamr.movie.props`. When integrating into a larger edit, use `shot.mov` as the silent source and align the WAV on the project master clock. The producer does not approve a take or edit an existing project.
+* This is a local shot producer under `astrally.movie.props`. When integrating into a larger edit, use `shot.mov` as the silent source and align the WAV on the project master clock. The producer does not approve a take or edit an existing project.
 
 ## Regression checks
 
