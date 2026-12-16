@@ -18,7 +18,7 @@ from pydantic import Field, FiniteFloat
 from astrally.movie.project import Name, Record, Text, fingerprint, read_json, sha256
 
 from .backends import Data, save
-from .patches import Patch, grasp, validate_patches
+from .patches import Grip, Patch, grasp, validate_patches
 from .pose import Frame, Positive, Track, sample, validate_curve
 from .smooth import read_edit
 from .timeline import MOTION_HZ, Timeline
@@ -79,6 +79,7 @@ class Contact(Record):
     start: Frame
     end: int = Field(alias="endExclusive")
     tolerance_m: Positive
+    landing: Name | None = None
 
 
 class Accent(Record):
@@ -154,6 +155,7 @@ def _validate(scene: World) -> None:
         if str(int(cue)) != cue or not scene.start <= int(cue) < scene.end:
             raise ValueError(f"Invalid event frame: {cue}")
     validate_patches(scene)
+    landings = set()
     for contact in scene.contacts:
         if (
             not scene.start <= contact.start < contact.end <= scene.end
@@ -161,6 +163,18 @@ def _validate(scene: World) -> None:
             or {contact.joint, contact.target} - scene.nodes.keys()
         ):
             raise ValueError(f"Invalid contact: {contact.joint} / {contact.target}")
+        if contact.landing:
+            owners = [k for k, actor in scene.characters.items() if contact.joint in actor.joints]
+            if len(owners) != 1 or contact.landing in landings:
+                raise ValueError(f"Expected a unique landing ID and character: {contact.landing}")
+            if any(
+                other is not contact
+                and other.joint == contact.joint
+                and other.start <= contact.start < other.end
+                for other in scene.contacts
+            ):
+                raise ValueError(f"Overlapping support at landing {contact.landing}")
+            landings.add(contact.landing)
     for name, actor in scene.characters.items():
         joints = set(actor.joints)
         if (
@@ -294,6 +308,23 @@ def _stage(scene: World) -> list[Data]:
             )
         )
     return rows
+
+
+def _landings(scene: World, rows: list[Data]) -> Data:
+    """Capture the checked joint once, before subsampling or applying drawing offsets."""
+    events = {}
+    for pair in scene.contacts:
+        if pair.landing:
+            node = rows[pair.start - scene.start]["nodes"][pair.joint]
+            events[pair.landing] = dict(
+                character=next(k for k, a in scene.characters.items() if pair.joint in a.joints),
+                joint=pair.joint,
+                target=pair.target,
+                frame=pair.start,
+                fps=scene.fps,
+                position_m=[axis[3] for axis in node],
+            )
+    return events
 
 
 def _registration(row: Data, source: Data, key: str) -> list[float]:
@@ -430,7 +461,7 @@ def compile_scene(scene: World, clock: Timeline) -> None:
     for node in scene.nodes.values():
         clock.tracks([*node.position, node.yaw, node.rotation])
     scene.events = {str(clock.tick(int(n))): event for n, event in scene.events.items()}
-    spans = list(scene.contacts)
+    spans: list[Contact | Grip | Accent] = list(scene.contacts)
     spans.extend(p.grip for p in scene.patches if p.grip)
     for actor in scene.characters.values():
         if actor.cadence:
@@ -445,7 +476,7 @@ def compile_scene(scene: World, clock: Timeline) -> None:
     scene.start, scene.end, scene.fps = clock.tick(scene.start), clock.tick(scene.end), MOTION_HZ
 
 
-def _deliver(rows, actors, work, timeline):
+def _deliver(rows: list[Data], actors: Data, work: Path, timeline: Timeline) -> list[Data]:
     result = []
     for i in range(0, len(rows), timeline.stride):
         row = rows[i]
@@ -494,6 +525,7 @@ def command(args: argparse.Namespace) -> Data:
     with TemporaryDirectory(dir=args.out.parent) as temp:
         work = Path(temp)
         rows = _stage(scene)
+        landings = _landings(scene, rows)
         actors = _compose(scene, rows, work, args, inputs)
         if timeline:
             rows = _deliver(rows, actors, work, timeline)
@@ -521,6 +553,8 @@ def command(args: argparse.Namespace) -> Data:
             dict(
                 **summary,
                 frames=rows,
+                landings=landings,
+                landings_sha256=fingerprint(landings),
                 characters=actors,
                 edit=edit,
                 recipe=recipe,
