@@ -214,6 +214,12 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     smooth.add_argument("--protect", type=Path, help="Grayscale masks, white protects ink")
     smooth.add_argument("--audio", type=Path, help="Exact-duration 16-bit PCM WAV for this range")
     _shutter(smooth, 90)
+    vfx = ops.add_parser("check-vfx", help="Compare native 60/120 fps takes")
+    vfx.set_defaults(func=main)
+    vfx.add_argument("take60", type=Path)
+    vfx.add_argument("take120", type=Path)
+    vfx.add_argument("--png", action="store_true", help="Use plain frame-NNNNNN.png directories")
+    vfx.add_argument("--max-pulse", type=float, help="Maximum local luma pulse in 8-bit codes")
     sandbox = ops.add_parser("sandbox", help="Author a local C++ / Metal scene or effect")
     actions = sandbox.add_subparsers(dest="action", required=True)
     for name in ("init", "run"):
@@ -225,7 +231,7 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
             action.add_argument("--rig", type=Path, help="ozz joint tracks and vertex weights")
             action.add_argument(
                 "--template",
-                choices=("default", "ocean", "ozz", "night-shift", "cpp-3d-styles"),
+                choices=("default", "ocean", "vfx", "ozz", "night-shift", "cpp-3d-styles"),
                 default="default",
             )
         if name == "run":
@@ -363,6 +369,12 @@ def main(args: argparse.Namespace) -> int:
             from . import preview
 
             result = preview.export(args.recipe.resolve(strict=True), args.out, args.three)
+        elif op == "check-vfx":
+            from . import vfx
+
+            result = vfx.check(args.take60, args.take120, args.max_pulse, png=args.png)
+            print(json.dumps(result, indent=2))
+            return 0 if result["within_limits"] else 1
         elif op == "sandbox":
             from . import sandbox
 

@@ -360,6 +360,7 @@ def test_context_rejects_changed_revision(monkeypatch):
 
 def test_guide_search():
     root = production_root()
+    assert "check-vfx" in guide_lookup(root, "vfx", "")
     hits = json.loads(guide_lookup(root, "", "Blender"))
     assert hits["total"] > 8 and len(hits["matches"]) == 8
     assert len({h["name"] for h in hits["matches"]}) == 8

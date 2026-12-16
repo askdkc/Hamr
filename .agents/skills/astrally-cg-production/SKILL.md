@@ -110,6 +110,14 @@ For every new or revised film, animation or walkthrough, follow the mandatory [c
 
 For a new production brief, start with [Astra’s image-board workflow](../astrally-image-board/SKILL.md) before building shot assets. Keep any supplied source art as a separate fidelity target. This is not required for isolated diagnostics of an existing take.
 
+## VFX for CG Movie and JAPANIMATION
+
+Use the [VFX checklist](references/vfx.md) for every shot. Compare the art with
+`scene_skills.vfx.shots`, add missing cues and record the implementation or reason
+for each omission. Check light, water, clouds, fog, smoke and particles in the world
+and composite. Inspect both native 60/120 fps tests and the delivery cadence.
+See [Metal VFX and time checks](../../../docs/DirectRendering.md#vfx).
+
 ## Photoreal CG creation workflow
 
 Apply the [shared photoreal prompt](../../../docs/PhotorealWalkthrough.md#実写調cgの共通プロンプト)

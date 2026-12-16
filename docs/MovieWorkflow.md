@@ -50,6 +50,11 @@ astrally agent run --task "$(cat camera-brief.md)" -- PROGRAM ARG
 
 ### 制作への引き継ぎ
 
+- **CG MovieのVFX**　カットごとに `scene_skills.vfx.shots` の候補を承認画と照合し、
+  [VFX確認票](../.agents/skills/astrally-cg-production/references/vfx.md)に適用箇所と省いた理由を記録します。
+  光源と影、水面の反射・屈折、雲・霧・煙、飛沫を同じ世界と時計で計算し、撮影前後を比較します。
+  [ネイティブ60・120fpsの時間検査](DirectRendering.md#vfx)では照明と反射の追従、明滅、残像を確認します。
+  納品fpsは監督の指定を維持します。
 - [アートワーク](ImageBoard.md#required-artwork)を確認し、各絵の演出と残す細部を `direction` と `preserve` に記録します。
   [カメラの検証](WorldHarness.md#camera-motion-and-depth)では、手前・主役・奥の目印をカットの全区間で追います。
 - 元映像の途中から再現する場合は、対象区間を切り出して承認を受け、先頭がフレーム0になるように固定します。

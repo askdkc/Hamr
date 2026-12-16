@@ -28,12 +28,12 @@ SOURCES = {
 
 class Job(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    width: int = Field(960, ge=16, le=4096)
-    height: int = Field(540, ge=16, le=4096)
-    fps: int = Field(24, ge=1, le=120)
-    start: int = Field(0, ge=0, le=999999)
-    count: int = Field(1, ge=1, le=600)
-    sigma: float = Field(6.0, ge=0.5, le=64)
+    width: int = Field(default=960, ge=16, le=4096)
+    height: int = Field(default=540, ge=16, le=4096)
+    fps: int = Field(default=24, ge=1, le=120)
+    start: int = Field(default=0, ge=0, le=999999)
+    count: int = Field(default=1, ge=1, le=600)
+    sigma: float = Field(default=6.0, ge=0.5, le=64)
 
     @model_validator(mode="after")
     def bounds(self) -> Job:
@@ -53,7 +53,10 @@ def init(
         validate_pair(mesh, rig)
     sources = SOURCES.copy()
     job = Job()
-    if template == "ocean":
+    if template == "vfx":
+        sources.update({"scene.cpp": "vfx.cpp", "scene.metal": "vfx.metal"})
+        job = Job(width=640, height=360, fps=60, count=60, sigma=4)
+    elif template == "ocean":
         sources.update({"scene.cpp": "ocean.cpp", "scene.metal": "ocean.metal"})
         job = Job(count=48, sigma=5)
     elif template in ("night-shift", "cpp-3d-styles"):
@@ -148,7 +151,8 @@ def command(args: argparse.Namespace) -> Data:
 
         edit = style_edit.load(source)
         job = edit.select(job, shot, frame)
-    inputs, frames = {}, {}
+    inputs: dict[str, str] = {}
+    frames: dict[str, str] = {}
     with TemporaryDirectory(prefix="astrally-metal-") as temp:
         work = Path(temp)
         for name in files:

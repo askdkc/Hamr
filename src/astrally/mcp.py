@@ -65,6 +65,7 @@ def context_page(cursor: str, size: int) -> dict:
 
 def guide_lookup(root: Path, name: str, query: str) -> str:
     paths = skill_paths(root)
+    paths["vfx"] = paths["astrally-cg-production"].parent / "references/vfx.md"
     for guide in ("character-modeling", "character-prompt"):
         paths[guide] = root / japanimation.REFERENCES / f"{guide}.md"
     paths.update({key: root / "docs" / file for key, file in PROMPTS.items()})

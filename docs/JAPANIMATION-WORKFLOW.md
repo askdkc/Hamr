@@ -9,6 +9,16 @@
 
 彩色、撮影、本編集、字幕、音声ステム、納品検査、面接触は[仕上げの実行手順](Finishing.md)を参照。
 
+## 光・水・雲のVFX
+
+カットごとに `astrally docs japanimation --plan vfx` を主場面の作業票に加える。
+例えば `--plan ocean fog vfx` で海、霧、光の指示をまとめられる。
+[共通のVFX確認票](../.agents/skills/astrally-cg-production/references/vfx.md)で
+絵にある光源、反射面、雲、煙、飛沫を拾い、人物との前後関係、影の受け面、保護する線を指定する。
+人物が止めでも、光や波を含む背景はCG側で時刻ごとに描画する。
+[60・120fpsの時間検査](DirectRendering.md#vfx)を行い、合成後は目と輪郭に光が漏れないか、
+接触と波紋の時刻が合うかを納品fpsで確認する。
+
 ## 監督とAstraの分担
 
 **人間の監督が作品の目標を決め、完成した映像を最終承認する。** Astraは監督の意図に沿って制作し、

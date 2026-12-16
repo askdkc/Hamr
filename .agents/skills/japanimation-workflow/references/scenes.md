@@ -499,6 +499,16 @@
 
 ## 天候・水・火・光
 
+### vfx
+
+**光・水・雲と大気のVFX**
+
+- 検索　VFX 特殊効果 レンダリングエフェクト 光 水面 雲 霧 煙 光芒 ブルーム グレア フレア キラキラ 集光 コースティクス ボリューム 大気散乱 粒子
+- 作画　線、目、手、接触点の保護マスクと人物の止めを指定。効果の発生源と前後関係をCGに渡す。
+- 撮影　承認画から該当する効果を拾う。照明と影、水面の反射・屈折と集光、雲の密度と散乱、飛沫を同じ時計で計算し、HDR合成で光のにじみを調整する。Metalの試験は astrally direct sandbox init PROJECT --template vfx を使う。
+- 再検査　処理前後の遮蔽、白飛び、線を比較する。astrally direct check-vfx TAKE60 TAKE120 で60fpsと120fpsの共通時刻と局所的な明滅を調べ、合成を通して再生する。
+- 技法　[rim](techniques.md#rim) [shadow](techniques.md#shadow) [water](techniques.md#water) [air](techniques.md#air) [vapor](techniques.md#vapor) [drift](techniques.md#drift) [matte](techniques.md#matte)
+
 ### rain
 
 **降り始めから本降りへ**

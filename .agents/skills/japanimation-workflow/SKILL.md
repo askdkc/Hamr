@@ -33,6 +33,14 @@ review. Give reviewers the actual media. Keep working notes out of blind review.
 Test engine fixes on copies before adopting them in a cut. Save validated
 methods with reusable assets, guides, regression cases or benchmarks.
 
+## VFX handoff
+
+Use `astrally docs japanimation --plan vfx` and the shared
+[VFX checklist](../astrally-cg-production/references/vfx.md) on every cut.
+Assign light, water, clouds, mist, smoke and particles to CG and compositing.
+Protect ink and eyes. Test the world clock at native 60/120 fps independently
+of character holds, then verify the composite at the approved delivery fps.
+
 ## Anime character modeling basics
 
 To generate an anime character, start with

@@ -141,6 +141,79 @@ The example `rig.json` illustrates the `astrally.ozz/1` input.
   exclude CPU pose sampling, compilation and export. Follow the shot clock,
   comparison and independent review rules before advancing.
 
+## VFX
+
+Start each CG Movie or JAPANIMATION shot with the
+[VFX checklist](../.agents/skills/astrally-cg-production/references/vfx.md).
+`astrally docs scene --task "雲間から差す光と水面の飛沫"` suggests passes.
+The same per-shot suggestions travel in `scene_skills.vfx` with agent, board,
+world and movie handoffs. Confirm them against the art even when no cue matched.
+Keep approved projects and delivery fps unchanged.
+
+### Shallow water and atmosphere on Metal
+
+After reviewing the generated sources, run a matched pair on Apple silicon.
+The default project covers one second at 640 × 360. Use new directories.
+
+```sh
+astrally direct sandbox init shots/coast --template vfx
+# Review scene.cpp, scene.metal, passes.mm, host.mm and job.json before running.
+astrally direct sandbox run shots/coast takes/coast60 --trust-source
+# In shots/coast/job.json double fps, start and count to 120, 0 and 120.
+astrally direct sandbox run shots/coast takes/coast120 --trust-source
+astrally direct check-vfx takes/coast60 takes/coast120
+```
+
+Use the constants in `scene.cpp` to compare individual effects at the same time.
+Set gains to zero to isolate a layer. Keep the sun above the horizon and in
+front of the camera. The C++ clock evaluates waves, wind and droplets from
+absolute time so a seek can reproduce the same frame. The Metal passes use
+
+- **Light and air** — an analytic sky, a moving 3D noise field, cloud ray
+  marching, fog with shafts and cloud shadows. `smoke` defaults to zero.
+- **Water and particles** — filtered wave normals, Fresnel reflection, sun
+  glints, refraction to a shallow bed and an estimate of caustic intensity
+  from the area of a refracted beam. Ballistic droplets generate expanding
+  rings at their computed impact points. Water uses four samples per pixel.
+- **Camera** — source visibility for glare, a lens ghost, a linear RGBA16F
+  bright pass, MPS bloom, exposure and tone mapping to an 8-bit preview.
+
+This fixed-camera background study has no plate input or scene depth from
+other assets. Match the production camera, geometry and light before use.
+Use the shared world for interacting surfaces, fluid simulation, GI and
+material scattering. Keep linear EXRs for HDR finishing. For existing
+renders and cels, use [finish render](Finishing.md#編集と撮影) with depth,
+light and protection masks. Check `bloom`, `rays`, `flare`, `fog`, `focus`,
+`motion` and `grade` separately and avoid applying the same effect twice.
+
+### Inspect temporal consistency
+
+Compare a single cut before shutter processing. Use at least three frames
+at 60 fps. For sandbox pairs the job limit allows five seconds at 120 fps.
+For longer cuts use continuous PNG exports. Keep the seed, camera, sources,
+size, sigma and interval fixed. The checker validates the sandbox source and
+frame hashes. For Blender or finished shots use the following command.
+
+```sh
+astrally direct check-vfx frames60 frames120 --png
+```
+
+Supply contiguous 8-bit RGB or RGBA `frame-NNNNNN.png` sequences, with
+twice the start and count at 120 fps. PNG mode records sequence fingerprints.
+Verify source identity and native rates separately. Compare opaque images
+for the luma check. Do not interpolate or duplicate frames to create a pair.
+
+The command compares RGBA at every common timestamp and reports the 60 fps
+indices of mismatches. For each rate, it also measures the absolute difference
+between each interior frame's luma and the midpoint of its two neighbors.
+It reports the highest 16 × 16 tile mean in 8-bit codes, its top-left pixel
+and absolute frame, and any repeated luma frames. This includes odd 120 fps
+frames. Motion and intentional flashes can raise this value. Inspect the
+indicated patch and both neighbors, then play the complete cut at each rate.
+Use `--max-pulse N` with a limit chosen for the shot to flag all frames
+over that limit. Common-time mismatches or exceeded limits return exit code 1.
+Without a limit the luma readings are diagnostic. Review remains pending.
+
 ## Ocean wave template
 
 Use the ocean template for a procedural open sea on Apple silicon.
