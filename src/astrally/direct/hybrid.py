@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
 import numpy as np
 from PIL import Image, ImageChops
@@ -18,6 +18,7 @@ from pydantic import Field, FiniteFloat
 
 from astrally.movie.project import Record, Sha, Text, fingerprint, read_json, sha256
 
+from . import landing
 from .backends import Data, save
 from .lighting import InkLight
 from .rife import _png
@@ -40,6 +41,8 @@ class Layer(Record):
 
 class Recipe(Record):
     layout: Text
+    inputs: Text | None = None
+    water: landing.Water | None = None
     world: Text | None = None
     characters: dict[Text, Layer]
 
@@ -99,7 +102,7 @@ def _draw(
     passes: dict[str, Path],
     lighting: InkLight | None = None,
 ) -> None:
-    def shade(color, box):
+    def shade(color: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
         if "normals" in passes:
             if lighting is None:
                 raise ValueError("A normal pass requires plate lighting")
@@ -131,7 +134,7 @@ def _draw(
         if "matte" in passes:
             visible = _png(passes["matte"], plate.size).convert("L")
         else:
-            z = projection.z
+            z: float | np.ndarray = projection.z
             if "temporal" in passes:
                 with np.load(passes["temporal"], allow_pickle=False) as data:
                     depths = data["depth_m"]
@@ -204,6 +207,7 @@ def _render(
     output: Path,
     size: tuple[int, int],
     layers: list[tuple[Path, Layer, Projection, dict[str, Path], InkLight | None]],
+    water: tuple | None = None,
 ) -> None:
     plate = _png(folder / name, size)
     if plate.mode != "RGB":
@@ -211,6 +215,8 @@ def _render(
     depth = np.load((folder / name).with_suffix(".npy"), allow_pickle=False, mmap_mode="r")
     if depth.shape != size[::-1] or depth.dtype != np.float32 or not np.isfinite(depth).all():
         raise ValueError(f"Invalid depth: {name}")
+    if water:
+        landing.draw(plate, depth, *water)
     for args in layers:
         _draw(plate, depth, *args)
     plate.save(output, compress_level=1)
@@ -243,12 +249,12 @@ def _reports(root: Path, recipe: Recipe, layout: Layout, edit: Data) -> dict[str
 
 def _world_pin(
     root: Path, recipe: Recipe, layout: Layout, edit: Data, reports: dict[str, Data]
-) -> tuple[str | None, list[Data]]:
+) -> tuple[str | None, list[Data], Data, list[float]]:
     """Check the world handoff before rendering, including every held exposure."""
     if not recipe.world:
         if any(r.get("world_sha256") for r in reports.values()):
             raise ValueError("Projected characters require the bound world")
-        return None, []
+        return None, [], {}, []
     folder = root / recipe.world
     path = folder / "report.json"
     digest = sha256(path)
@@ -309,6 +315,14 @@ def _world_pin(
                 raise ValueError("World and drawing ticks differ")
         if frame["frame"] != number or frame["camera"]["name"] != plate.camera:
             raise ValueError(f"World camera or frame mismatch at {number}")
+        if recipe.water and plate.calibration:
+            # World (X,Y,Z) maps to Blender (X,-Z,Y).
+            projection = np.asarray(plate.calibration.projection)[:, [0, 2, 1, 3]]
+            projection[:, 2] *= -1
+            if not plate.calibration.perspective or not np.allclose(
+                projection, frame["projection"], rtol=1e-5, atol=1e-3
+            ):
+                raise ValueError(f"Water camera calibration mismatch at {number}")
         for key, report in reports.items():
             ref = frame["characters"][key]
             proxy = plate.proxies[key]
@@ -335,7 +349,14 @@ def _world_pin(
             ):
                 raise ValueError(f"World exposure mismatch for {key} at {number}")
     _check(path, digest)
-    return digest, frames
+    events = world.get("landings", {})
+    if ("landings" in world or "landings_sha256" in world) and (
+        fingerprint(events) != world.get("landings_sha256")
+    ):
+        raise ValueError("Changed world landings")
+    if recipe.water and fingerprint(world["recipe"]) != world["recipe_fingerprint"]:
+        raise ValueError("Changed world recipe")
+    return digest, frames, events, world["recipe"]["gravity"] if recipe.water else []
 
 
 def _reuse(previous: Path | None, old: Data, target: Path, signature: str) -> bool:
@@ -348,6 +369,16 @@ def _reuse(previous: Path | None, old: Data, target: Path, signature: str) -> bo
     return bool(sha256(target) == old["sha256"])
 
 
+class FrameJob(NamedTuple):
+    name: str
+    draws: list
+    sources: Data
+    signature: str
+    water: tuple | None
+    states: Data
+    inputs: dict[Path, str]
+
+
 def command(args: argparse.Namespace) -> Data:
     begin = perf_counter()
     root = args.recipe.parent
@@ -356,7 +387,16 @@ def command(args: argparse.Namespace) -> Data:
     layout = Layout.model_validate(read_json(folder / "layout.json"))
     if len(layout.frames) != layout.end - layout.start:
         raise ValueError("Layout range mismatch")
-    if args.out.exists() or args.out.is_symlink():
+    locking = getattr(args, "lock_inputs", False)
+    lock = root / recipe.inputs if recipe.inputs else None
+    if locking:
+        if not lock or args.out or args.reuse:
+            raise ValueError("Set inputs in hybrid.json and omit out and --reuse when locking")
+        if lock.exists() or lock.is_symlink():
+            raise FileExistsError("Use a new hybrid inputs file")
+    elif not args.out:
+        raise ValueError("Expected a new take directory")
+    elif args.out.exists() or args.out.is_symlink():
         raise FileExistsError("Use a new take directory")
     clock = args.edit, args.project, layout.start, layout.end
     edit_fps = layout.fps
@@ -369,7 +409,171 @@ def command(args: argparse.Namespace) -> Data:
     if edit and edit["fps"] != edit_fps:
         raise ValueError("Layout and edit fps differ")
     reports = _reports(root, recipe, layout, edit)
-    world_pin, world_rows = _world_pin(root, recipe, layout, edit, reports)
+    world_pin, world_rows, events, gravity = _world_pin(root, recipe, layout, edit, reports)
+    size = layout.size[0], layout.size[1]
+    sound = None
+    wet = {}
+    if recipe.water:
+        if not lock or not events:
+            raise ValueError("Water requires locked inputs and world landings")
+        wet = landing.select(recipe.water, events)
+        sound = root / recipe.water.sound
+    snapshot: Data = dict(
+        version="astrally.hybrid-inputs/1",
+        recipe=fingerprint(recipe.model_dump()),
+        layout=fingerprint(layout.model_dump(by_alias=True)),
+        world=world_pin,
+        characters={k: fingerprint(r) for k, r in reports.items()},
+        sound=sha256(sound) if sound else None,
+    )
+    if lock and not locking:
+        lock_digest = sha256(lock)
+        expected = read_json(lock)
+        if any(expected.get(k) != v for k, v in snapshot.items()):
+            raise ValueError("Stale hybrid inputs: recipe, layout, world, characters or sound")
+
+    if sound:
+        _check(sound, snapshot["sound"])
+        landing.validate_sound(sound, len(layout.frames), layout.fps)
+
+    def prepare(index: int) -> FrameJob:
+        inputs: dict[Path, str] = {}
+
+        def pin(path: Path, digest: str) -> None:
+            if inputs.setdefault(path, digest) != digest:
+                raise ValueError(f"Conflicting hybrid input hashes: {path}")
+
+        plate = layout.frames[index]
+        number = index + layout.start
+        if plate.frame != number or plate.proxies.keys() != recipe.characters.keys():
+            raise ValueError(f"Missing or misregistered proxy at {number}")
+        name = f"frame-{number:06d}.png"
+        inputs[folder / name] = plate.beauty
+        inputs[(folder / name).with_suffix(".npy")] = plate.depth
+        draws = []
+        sources = {}
+        order = sorted(plate.proxies, key=lambda k: (-plate.proxies[k].z, k))
+        for key in order:
+            layer = recipe.characters[key]
+            row = reports[key]["frames"][index]
+            if row["frame"] != number:
+                raise ValueError(f"Misregistered cel at {number}")
+            path = root / layer.take / "frames" / name
+            pin(path, row["sha256"])
+            passes = {
+                k: root / v / name
+                for k, v in (
+                    ("matte", layer.matte),
+                    ("light", layer.light),
+                    ("shadow", layer.shadow),
+                    ("normals", layer.normals),
+                )
+                if v
+            }
+            if layer.high_res and not layer.max_scale:
+                raise ValueError("high_res requires max_scale")
+            if layer.max_scale and reports[key].get("world_sha256"):
+                raise ValueError("Screen-space takes require native plate resolution")
+            if (
+                layer.high_res
+                and layer.max_scale
+                and plate.proxies[key].pixels_per_unit / layer.pixels_per_unit > layer.max_scale
+            ):
+                passes["high_res"] = root / layer.high_res / name
+            hashes = {}
+            for kind, pass_path in passes.items():
+                hashes[kind] = sha256(pass_path)
+                pin(pass_path, hashes[kind])
+                if locking:
+                    _png(pass_path, None if kind == "high_res" else size)
+            sources[key] = {
+                "cel": row["sha256"],
+                "kind": row["kind"],
+                "passes": hashes,
+                "max_scale": layer.max_scale,
+                "anchor": layer.anchor,
+                "pixels_per_unit": layer.pixels_per_unit,
+            }
+            proxy = plate.proxies[key]
+            if world_rows:
+                ref = world_rows[index]["characters"][key]
+                dx, dy = ref["registration_px"]
+                sources[key]["registration_px"] = [dx, dy]
+                proxy = proxy.model_copy(update={"x": proxy.x + dx, "y": proxy.y + dy})
+            if reports[key].get("world_sha256"):
+                sources[key]["screen_space"] = True
+                passes["screen"] = path
+                if "passes_sha256" in row and plate.lighting and not layer.normals:
+                    buffer = root / layer.take / "passes" / Path(name).with_suffix(".npz")
+                    sources[key]["fields"] = inputs[buffer] = row["passes_sha256"]
+                    passes["fields"] = buffer
+                if "temporal" in row:
+                    buffer = root / layer.take / "temporal" / Path(name).with_suffix(".npz")
+                    sources[key]["temporal"] = inputs[buffer] = row["temporal"]["sha256"]
+                    passes["temporal"] = buffer
+            draws.append((path, layer, proxy, passes, plate.lighting))
+        # Calibration is for view reconstruction. Preserve legacy composite cache keys.
+        registration = plate.model_dump(exclude={"calibration"})
+        params = ["hybrid/2", layout.size, registration, sources]
+        water = None
+        states = {}
+        if recipe.water:
+            path = root / recipe.water.mask / name
+            pin(path, sha256(path))
+            if locking:
+                _png(path, size)
+            row = world_rows[index]
+            states = landing.active(wet, number, layout.fps, recipe.water)
+            water = path, row, wet, states, gravity
+            params.append(
+                [
+                    "water/1",
+                    inputs[path],
+                    row["projection"],
+                    gravity,
+                    states,
+                    {k: wet[k] for k in states},
+                ]
+            )
+        for path, expected in inputs.items():
+            _check(path, expected)
+        return FrameJob(name, draws, sources, fingerprint(params), water, states, inputs)
+
+    def verify_sources() -> None:
+        if (
+            Recipe.model_validate(read_json(args.recipe)) != recipe
+            or Layout.model_validate(read_json(folder / "layout.json")) != layout
+            or _reports(root, recipe, layout, edit) != reports
+            or _world_pin(root, recipe, layout, edit, reports)[0] != world_pin
+            or (args.edit and read_edit(*clock, include_cast=True) != edit)
+        ):
+            raise ValueError("Inputs changed during compositing")
+        if sound:
+            _check(sound, snapshot["sound"])
+        if lock and not locking:
+            _check(lock, lock_digest)
+
+    # Complete the entire cut before touching the cache or drawing a single frame.
+    workers = min(len(layout.frames), 4, max(1, 34_000_000 // (size[0] * size[1])))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        jobs = list(pool.map(prepare, range(len(layout.frames))))
+    snapshot["frames"] = [
+        dict(frame=plate.frame, files={os.path.relpath(p, root): h for p, h in job.inputs.items()})
+        for plate, job in zip(layout.frames, jobs, strict=True)
+    ]
+    verify_sources()
+    if locking and lock:
+        save(lock, snapshot)
+        return dict(inputs=str(lock), sha256=sha256(lock), frames=len(jobs), review="pending")
+    if lock and expected != snapshot:
+        for row, pinned in zip(snapshot["frames"], expected["frames"], strict=True):
+            if row != pinned:
+                changed = [p for p, h in row["files"].items() if pinned["files"].get(p) != h]
+                raise ValueError(
+                    f"Stale or misregistered hybrid inputs at frame {row['frame']}: {changed}"
+                )
+        raise ValueError("Unexpected hybrid input manifest")
+
     previous = {}
     if args.reuse:
         previous = {row["frame"]: row for row in read_json(args.reuse / "report.json")["frames"]}
@@ -379,115 +583,44 @@ def command(args: argparse.Namespace) -> Data:
         frames = work / "frames"
         frames.mkdir()
 
-        def composite(index: int) -> tuple[Data, dict[Path, str]]:
-            inputs: dict[Path, str] = {}
-            plate = layout.frames[index]
+        audio = None
+        if sound:
+            audio = landing.stem(
+                sound, work / "steps.wav", wet, layout.start, layout.end, layout.fps
+            )
+
+        def composite(index: int) -> Data:
+            job = jobs[index]
             number = index + layout.start
-            if plate.frame != number or plate.proxies.keys() != recipe.characters.keys():
-                raise ValueError(f"Missing or misregistered proxy at {number}")
-            name = f"frame-{number:06d}.png"
-            target = frames / name
-            inputs[folder / name] = plate.beauty
-            inputs[(folder / name).with_suffix(".npy")] = plate.depth
-            draws = []
-            sources = {}
-            order = sorted(plate.proxies, key=lambda k: (-plate.proxies[k].z, k))
-            for key in order:
-                layer = recipe.characters[key]
-                row = reports[key]["frames"][index]
-                if row["frame"] != number:
-                    raise ValueError(f"Misregistered cel at {number}")
-                path = root / layer.take / "frames" / name
-                inputs[path] = row["sha256"]
-                passes = {
-                    k: root / v / name
-                    for k, v in (
-                        ("matte", layer.matte),
-                        ("light", layer.light),
-                        ("shadow", layer.shadow),
-                        ("normals", layer.normals),
-                    )
-                    if v
-                }
-                if layer.high_res and not layer.max_scale:
-                    raise ValueError("high_res requires max_scale")
-                if layer.max_scale and reports[key].get("world_sha256"):
-                    raise ValueError("Screen-space takes require native plate resolution")
-                if (
-                    layer.high_res
-                    and plate.proxies[key].pixels_per_unit / layer.pixels_per_unit > layer.max_scale
-                ):
-                    passes["high_res"] = root / layer.high_res / name
-                hashes = {k: sha256(p) for k, p in passes.items()}
-                inputs.update({p: hashes[k] for k, p in passes.items()})
-                sources[key] = {
-                    "cel": row["sha256"],
-                    "kind": row["kind"],
-                    "passes": hashes,
-                    "max_scale": layer.max_scale,
-                    "anchor": layer.anchor,
-                    "pixels_per_unit": layer.pixels_per_unit,
-                }
-                proxy = plate.proxies[key]
-                if world_rows:
-                    ref = world_rows[index]["characters"][key]
-                    dx, dy = ref["registration_px"]
-                    sources[key]["registration_px"] = [dx, dy]
-                    proxy = proxy.model_copy(update={"x": proxy.x + dx, "y": proxy.y + dy})
-                if reports[key].get("world_sha256"):
-                    sources[key]["screen_space"] = True
-                    passes["screen"] = path
-                    if "passes_sha256" in row and plate.lighting and not layer.normals:
-                        buffer = root / layer.take / "passes" / Path(name).with_suffix(".npz")
-                        sources[key]["fields"] = inputs[buffer] = row["passes_sha256"]
-                        passes["fields"] = buffer
-                    if "temporal" in row:
-                        buffer = root / layer.take / "temporal" / Path(name).with_suffix(".npz")
-                        sources[key]["temporal"] = inputs[buffer] = row["temporal"]["sha256"]
-                        passes["temporal"] = buffer
-                draws.append((path, layer, proxy, passes, plate.lighting))
-            # Calibration is for view reconstruction. Preserve legacy composite cache keys.
-            registration = plate.model_dump(exclude={"calibration"})
-            signature = fingerprint(["hybrid/2", layout.size, registration, sources])
-            reused = _reuse(args.reuse, previous.get(number, {}), target, signature)
+            target = frames / job.name
+            reused = _reuse(args.reuse, previous.get(number, {}), target, job.signature)
             if not reused:
-                _render(folder, name, target, (layout.size[0], layout.size[1]), draws)
-            return {
-                "frame": number,
-                "signature": signature,
-                "sources": sources,
-                "sha256": sha256(target),
-                "reused": reused,
-            }, inputs
+                _render(folder, job.name, target, size, job.draws, job.water)
+            return dict(
+                frame=number,
+                signature=job.signature,
+                sources=job.sources,
+                sha256=sha256(target),
+                reused=reused,
+                **({"water": job.states} if job.water else {}),
+            )
 
-        # Decode and encode independent frames in parallel. Keep the number of live
-        # full-resolution plates bounded, including the 8K review path.
-        pixels = layout.size[0] * layout.size[1]
-        workers = min(len(layout.frames), 4, max(1, 34_000_000 // pixels))
-        rows: list[Data] = []
-
-        def verify_inputs(inputs: dict[Path, str]) -> None:
-            for path, expected in inputs.items():
-                _check(path, expected)
+        def verify_inputs(job: FrameJob) -> None:
+            for path, digest in job.inputs.items():
+                _check(path, digest)
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(composite, range(len(layout.frames))))
-            rows = [row for row, _ in results]
-            list(pool.map(verify_inputs, (inputs for _, inputs in results)))
-        if (
-            Recipe.model_validate(read_json(args.recipe)) != recipe
-            or Layout.model_validate(read_json(folder / "layout.json")) != layout
-            or _reports(root, recipe, layout, edit) != reports
-            or _world_pin(root, recipe, layout, edit, reports)[0] != world_pin
-            or (args.edit and read_edit(*clock, include_cast=True) != edit)
-        ):
-            raise ValueError("Inputs changed during compositing")
+            rows = list(pool.map(composite, range(len(jobs))))
+            list(pool.map(verify_inputs, jobs))
+        verify_sources()
         cuts = next(iter(reports.values()))["cuts"] if reports else edit.get("cuts", [])
         summary = dict(
             fps=layout.fps,
             start=layout.start,
             endExclusive=layout.end,
             cuts=cuts,
+            input_status="locked" if lock else "legacy-unlocked",
+            inputs_sha256=lock_digest if lock else None,
             reused=sum(row["reused"] for row in rows),
             review="pending",
             seconds=perf_counter() - begin,
@@ -499,6 +632,8 @@ def command(args: argparse.Namespace) -> Data:
                 frames=rows,
                 recipe=recipe.model_dump(),
                 world_sha256=world_pin,
+                landings=events,
+                steps=audio,
                 layout_sha256=sha256(folder / "layout.json"),
                 scene_sha256=layout.scene_sha256,
                 characters={k: fingerprint(report) for k, report in reports.items()},

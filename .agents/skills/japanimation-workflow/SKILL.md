@@ -115,6 +115,10 @@ Keep acting cadence separate from full-rate physics, camera and background.
 Carry the generated timing sheet into in-betweening and the matching `world`
 directory into hybrid registration. Trace faults back to physics, registration,
 drawing or lighting before repairing the responsible layer and replaying the cut.
+For footfalls, assign a stable `contacts[].landing` ID only at support onset.
+Use the [world event](../../../docs/JAPANIMATION-WORKFLOW.md#接地イベントで水面と足音を合わせる)
+for reflection distortion, ripples, spray and the 48 kHz step stem. Check the
+frame before impact, onset, travel and decay against the sound and moving camera.
 Preserve prior projects and pins. Simulation results never grant visual approval.
 
 ## Character drawing and photography
@@ -185,7 +189,12 @@ Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
    For measured tracks, use [check_spacing.py](scripts/check_spacing.py) to locate deviations.
    Preserve intentional accents. Review flagged intervals and boundaries at speed even when
    the measurements meet the chosen limits.
-4. Run `astrally direct hybrid hybrid.json NEW_TAKE` for the registered review composite.
+4. At handoff verify the frame content and set a fresh `inputs` path in hybrid.json.
+   Run `astrally direct hybrid hybrid.json --lock-inputs` before transferring passes.
+   Run `astrally direct hybrid hybrid.json NEW_TAKE` for the registered review composite.
+   Check `input_status` and stop on stale or shifted passes, including on reuse.
+   Keep fixed edit-time comparisons. Also use `direct cut-report` with `phases`
+   and separate face, sleeve and hand regions to compare the same action phase.
    Prefer `--batch` for compatible RIFE-Metal builds. Use `--reuse PREVIOUS_TAKE` on
    inbetween and hybrid revisions, then review the complete result.
    Match the reviewed cels to the CG camera, edit clock, ground and prop contacts,

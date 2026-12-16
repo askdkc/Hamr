@@ -205,7 +205,10 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     hybrid = ops.add_parser("hybrid", help="Composite registered RGBA takes with Cycles plates")
     hybrid.set_defaults(func=main)
     hybrid.add_argument("recipe", type=Path, help="Japanimation hybrid.json")
-    hybrid.add_argument("out", type=Path, help="New review take directory")
+    hybrid.add_argument("out", type=Path, nargs="?", help="New review take directory")
+    hybrid.add_argument(
+        "--lock-inputs", action="store_true", help="Record reviewed inputs without compositing"
+    )
     hybrid.add_argument("--edit", type=Path, help="Pinned Japanimation cut.json")
     hybrid.add_argument("--project", type=Path, default=Path.cwd(), help="Camera and pin root")
     hybrid.add_argument("--reuse", type=Path, help="Recheck and reuse unchanged frames from a take")

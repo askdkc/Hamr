@@ -257,9 +257,9 @@
 
 **物理世界で芝居を確かめてから原画を描く**
 
-- 検索　物理世界 世界主導 世界モデル 物理シミュレーション 世界状態 world-first JEPA 接地拘束 走りながら振り返る
+- 検索　物理世界 世界主導 世界モデル 物理シミュレーション 世界状態 接地イベント world-first JEPA 接地拘束 走りながら振り返る
 - 作画　設定画の承認後、脚本の意図に沿って重心、支持足、首、毛束と衣服を動かす。カメラを選び、投影を基にAstraが表情と線を描く。誇張する点と理由を記録する。
-- 撮影　astrally direct world world.json NEW_TAKE --guides で毎コマの状態を確認。カメラの変更には --reuse を使う。人物別の混合打ちと世界の時刻を分け、合成時に world を照合する。
+- 撮影　astrally direct world world.json NEW_TAKE --guides で毎コマの状態を確認。カメラの変更には --reuse を使う。支持開始に landing ID を付け、人物別の混合打ちと世界の時刻を分け、合成時に world を照合する。
 - 再検査　接地のずれは骨格と拘束、毛束の消失はIDと作画、影のずれは光と代理形状を先に調べる。該当工程を直し、同じ時刻と全区間で再確認する。
 - 技法　[guide](techniques.md#guide) [step](techniques.md#step) [turn](techniques.md#turn) [hair-dynamics](techniques.md#hair-dynamics) [mixed-exposure](techniques.md#mixed-exposure) [register](techniques.md#register)
 
@@ -267,10 +267,10 @@
 
 **2Dセルと不可視プロキシで撮影する**
 
-- 検索　hybrid ハイブリッド 不可視プロキシ 3Dプロキシ 2Dセル 3DCG合成 2コマ打ち 3コマ打ち 接地影 深度 OpenEXR Cycles
+- 検索　hybrid ハイブリッド 不可視プロキシ 3Dプロキシ 2Dセル 3DCG合成 古いマスク 1コマずれ 原画比較 同位相 2コマ打ち 3コマ打ち 接地影 深度 OpenEXR Cycles
 - 作画　承認したアートワークと投影ガイドから人物別に原画と理想形を描く。中割りは透過セルだけに適用し、人物別に1〜3コマ打ちを選ぶ。
-- 撮影　Blenderで人物の代理形状をカメラから隠し、影と反射を残す。毎コマの投影と奥行きを使って astrally direct hybrid hybrid.json NEW_TAKE で合成する。
-- 再検査　同じセルの表示中も足と床の接点、前景の遮蔽、影の向きを追う。顔の回り込みには追加原画、手と道具の交差には専用マスクを用意する。
+- 撮影　Blenderで人物の代理形状をカメラから隠し、影と反射を残す。素材を確認して astrally direct hybrid hybrid.json --lock-inputs で固定。毎コマの投影と奥行きを使って astrally direct hybrid hybrid.json NEW_TAKE で合成する。
+- 再検査　同じセルの表示中も足と床の接点、前景の遮蔽、影の向きを追う。direct cut-report の phases で顔・袖・手を同位相でも比較する。顔の回り込みには追加原画、手と道具の交差には専用マスクを用意する。
 - 技法　[guide](techniques.md#guide) [register](techniques.md#register) [book](techniques.md#book) [multi](techniques.md#multi) [palette](techniques.md#palette)
 
 ### rife
@@ -523,10 +523,10 @@
 
 **水たまりを踏む**
 
-- 検索　水たまり 水溜まり 水跳ね 波紋 濡れた路面
+- 検索　水たまり 水溜まり 水跳ね 波紋 濡れた路面 接地イベント 足音
 - 作画　靴が触れる形から水の押し出し、飛沫の頂点、波紋が広がる順を描く。
-- 撮影　靴底を水面に登録。反射を波で崩し、飛沫を靴の前と後ろへ振り分ける。
-- 再検査　輪が足と一緒に移動したら波源を地面に固定。接地前の飛沫は発生を遅らせる。
+- 撮影　靴底の landing ID を hybrid の water.landings に渡す。同じ世界座標と時刻で反射・波紋・飛沫・足音を合わせ、飛沫を靴の前と後ろへ振り分ける。
+- 再検査　輪が足と一緒に移動したら波源を地面に固定。飛沫や足音が早ければ支持開始と steps.onsets を確認する。
 - 技法　[step](techniques.md#step) [water](techniques.md#water) [rainfx](techniques.md#rainfx)
 
 ### snow

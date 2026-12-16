@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from astrally.movie.audio import wav_layout
-from astrally.movie.project import Record, Text, sha256
+from astrally.movie.audio import Layout, wav_layout
+from astrally.movie.project import Name, Record, Text, sha256
 
 from .backends import Data
 from .pose import Positive
@@ -21,10 +21,25 @@ RATE = 48_000
 
 
 class Water(Record):
+    landings: list[Name] = Field(min_length=1)
     mask: Text
     sound: Text
     speed_m_s: Positive = Field(default=0.72, le=20)
     lifetime_s: Positive = Field(default=0.8, le=10)
+
+
+def select(water: Water, events: Data) -> Data:
+    keys = set(water.landings)
+    if len(keys) != len(water.landings) or keys - events.keys():
+        raise ValueError("Expected distinct world landing IDs for water")
+    return {k: events[k] for k in water.landings}
+
+
+def validate_sound(path: Path, frames: int, fps: int) -> Layout:
+    layout = wav_layout(path)
+    if layout.rate != RATE or frames * RATE % fps:
+        raise ValueError("Expected a 48 kHz landing sound and an exact sample duration")
+    return layout
 
 
 def active(events: Data, frame: int, fps: int, water: Water) -> Data:
@@ -54,7 +69,7 @@ def _ripple(
         inverse = np.linalg.inv(plane)
     except np.linalg.LinAlgError as exc:
         raise ValueError("Water plane passes through the camera") from exc
-    height, width = mask.shape
+    height = mask.shape[0]
     radius = state["radius_m"]
     strength = state["strength"]
     source = rgb.copy()
@@ -84,16 +99,18 @@ def _spray(
     center: list[float],
     age: float,
     focal: float,
+    gravity: list[float],
 ) -> None:
     # Stable particle IDs. Project the same ballistic trajectories for every camera.
     height, width = depth.shape
     for i in range(18):
-        dy = age * (1.0 + 0.22 * (i % 5) - 4.905 * age)
+        dy = age * (1.0 + 0.22 * (i % 5) + 0.5 * gravity[1] * age)
         if dy <= 0:
             continue
         radius = (0.38 + 0.07 * (i % 7)) * age
         angle = i * 2.39996
         point = center + np.array([radius * math.cos(angle), dy, radius * math.sin(angle)])
+        point[[0, 2]] += 0.5 * age**2 * np.array([gravity[0], gravity[2]])
         u, v, z = matrix[:, :3] @ point + matrix[:, 3]
         if z <= 1e-6:
             continue
@@ -110,7 +127,13 @@ def _spray(
 
 
 def draw(
-    plate: Image.Image, depth: np.ndarray, mask_path: Path, row: Data, events: Data, states: Data
+    plate: Image.Image,
+    depth: np.ndarray,
+    mask_path: Path,
+    row: Data,
+    events: Data,
+    states: Data,
+    gravity: list[float],
 ) -> None:
     if not states:
         return
@@ -121,15 +144,19 @@ def draw(
         _ripple(rgb, mask, matrix, events[key]["position_m"], state)
     for key, state in states.items():
         _spray(
-            rgb, depth, matrix, events[key]["position_m"], state["age_s"], row["camera"]["focal_px"]
+            rgb,
+            depth,
+            matrix,
+            events[key]["position_m"],
+            state["age_s"],
+            row["camera"]["focal_px"],
+            gravity,
         )
     plate.paste(Image.fromarray(rgb))
 
 
 def stem(source: Path, out: Path, events: Data, start: int, end: int, fps: int) -> Data:
-    channels, rate, count, offset = wav_layout(source)
-    if rate != RATE:
-        raise ValueError("Expected a 48 kHz landing sound")
+    channels, _, count, offset = validate_sound(source, end - start, fps)
     sound = np.memmap(source, dtype="<i2", mode="r", offset=offset, shape=(count, channels))
     first, stop = start * RATE // fps, end * RATE // fps
     cues = {key: event["frame"] * RATE // event["fps"] - first for key, event in events.items()}

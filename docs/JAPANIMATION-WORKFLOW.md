@@ -174,10 +174,12 @@ JEPAの世界モデルから着想を得た制作手順で、新しいモデル�
    独立審査を経て、各カットの絵を含む[ロック済みのボード全体に監督のGOを得る](WorldHarness.md#1-astra-makes-the-artboard-and-the-user-gives-go)。
 2. **物理世界**　Blenderで空間、[人物とリグ](#3dキャラクターの生成と動作確認)、光源、材質、遮蔽物を用意する。寸法で決まる小物はScultaから取り込む。
 3. **動作と接触**　承認した骨格の軌道、重心、支持足、手と道具の接点を共通の時刻で確認する。
+   [接地イベント](#接地イベントで水面と足音を合わせる)を撮影と音に渡す。
    必要に応じてC++の骨格処理、Metal、Blenderの物理計算を使う。毛束と布は頭や胴体の動きに追従させる。
 4. **カメラと演出**　同じ世界を別の角度から撮る。目線、画角、光、シルエット、動きの極が伝わる案を選ぶ。
 5. **Astraの原画**　投影ガイドを下敷きに表情、線、髪のまとまりを描く。タメや誇張は範囲と理由を記録し、承認した理想形を保護する。
 6. **中割りと撮影**　人物別に手描きまたはRIFE（Metal／MLX）で試写する。背景はCyclesで撮り、毎コマの深度、影と反射を合わせる。
+   [合成前に全素材を照合する](#合成前に全素材を照合する)。[原画は顔・袖・手を分けて同じ動作の位相でも比べる](#顔袖手を同じ動作の位相で比べる)。
 7. **検証**　物理状態、投影とセルの対応、合成、音付き再生の順に照合する。監督への初回提示前に[Astraが全編を確認し、修正して再出力する](#初回動画の確認と再出力)。
 
 ### Native performance
@@ -306,6 +308,42 @@ astrally direct inbetween keys/lead takes/lead --character lead --fps 60 --timin
   止め絵では表示元の支持点を今の投影位置に移す。複数の接点が平行移動で合わなければ原画を追加する。
   セルの見当と接点はガイドに合わせておく。実際の線の位置やカメラ全体の一致は目視で確認する。
 
+### 接地イベントで水面と足音を合わせる
+
+水たまりを踏むときは、上の `world.json` の該当する `contacts` に一意な `landing` を加える。
+次の例では足が触れるのは1コマ目。0コマ目からの止め絵でも接地の時計は進む。
+
+```json
+{"joint":"foot","target":"mark","start":1,"endExclusive":5,"tolerance_m":0.001,"landing":"left-01"}
+```
+
+`direct world` は接触誤差を検査し、支持区間の先頭で足の関節の世界座標を一度だけ採る。
+`report.json` の `landings.left-01` は人物、関節、接触先、絶対時刻（`frame / fps` 秒）、`position_m` を持つ。
+ネイティブ時は間引き前の120 Hzで記録する。区間の分割、既に接地した状態でのカットイン、手の拘束には新しいIDを付けない。
+改訂時は同じ一歩に同じIDを引き継ぎ、別の足には別のIDを使う。
+
+水面の反射を含むCG背景を用意し、同じカメラで見える水面だけを白にした全画面RGB連番を書き出す。
+同じカットの `hybrid.json` に次の項目を加える。乾いた場所の接地は `water.landings` から外す。
+
+```json
+{
+  "world": "takes/stage01",
+  "inputs": "comp01.inputs.json",
+  "water": {
+    "landings": ["left-01"], "mask": "passes/water", "sound": "audio/step.wav",
+    "speed_m_s": 0.72, "lifetime_s": 0.8
+  }
+}
+```
+
+- `hybrid` は接地点を通る水平面に波源を固定する。経過秒と伝播速度から半径を求めて反射をずらし、
+  同じ点から世界の重力で飛沫を飛ばす。水面マスクは反射と波紋に使う。飛沫はCG深度で遮蔽し、人物セルの奥に描く。
+  動くカメラでは波紋が足に追随しないか確認する。これは試写用の近似で、前後に分かれる飛沫や流体の本番計算はCGで行う。
+- `sound` は冒頭に無音のない48 kHz、16ビットPCMのモノラルまたはステレオWAV。カット尺が整数サンプルになるようにする。
+  接地が表示コマの間に来ても、足音は元の接地時刻から始める。重なる音は加算し、振幅が範囲を超えたら停止する。
+  `steps.wav` はカットと同尺の足音トラック。合成レポートの `steps.onsets` はカット頭からのサンプル番号、
+  `frames[].water` は各コマの接地ID別の経過秒・半径・強さ。接地直前、瞬間、直後、消えるまでを音付きで再生する。
+
 ### 髪と布を一緒に解く
 
 `characters.lead` に次の設定を加える。頭と胴体のローカル座標で作った既存の毛髪パケットと
@@ -416,6 +454,7 @@ Vectorは作画ガイド用に別途確認する。不可視モデルの動き�
 ```json
 {
   "layout": "takes/world01",
+  "inputs": "comp01.inputs.json",
   "characters": {
     "lead": {"take": "takes/lead01", "anchor": [1024, 1920], "pixels_per_unit": 1000}
   }
@@ -423,6 +462,7 @@ Vectorは作画ガイド用に別途確認する。不可視モデルの動き�
 ```
 
 ```sh
+astrally direct hybrid hybrid.json --lock-inputs
 astrally direct hybrid hybrid.json takes/comp01
 astrally direct smooth takes/comp01/frames takes/play01 --fps 24 --shutter 0
 ```
@@ -437,6 +477,23 @@ astrally direct smooth takes/comp01/frames takes/play01 --fps 24 --shutter 0
 `"light": "passes/lead-light"` はセルの色に乗算する。白は無変化。どちらも全画面の8ビットRGB
 `frame-NNNNNN.png` 連番を使う。試写は表示用PNGで合成する。最終の照明、発光、色調整は
 シーンリニアのEXRと人物の陰影素材で確認する。独立レビューとデコード後の照合は引き続き必要。
+
+### 合成前に全素材を照合する
+
+1. 新規カットは `hybrid.json` の `inputs` に新しい記録先を指定する。書き出し側で人物ID、素材の版、
+   カメラ、fps、コマ番号と内容を照合し、受け渡し時に一度だけ `--lock-inputs` を実行する。原動画付きなら
+   固定時と合成時に同じ `--edit cut.json --project .` を付ける。この操作では合成しない。
+2. 合成時は同じレシピを使う。描画や `--reuse` の前に、レイアウト、世界、人物テイク、音源、全コマの
+   背景・深度・セル・使用する外部パスのSHA-256を照合する。止め絵でも遮蔽、照明、影、法線、水面を毎コマ検査する。
+   不一致なら該当素材の出力元を直す。正しい改訂を確認してから別名で固定し、旧版を保存する。
+3. `input_status` が `locked` であることを確認する。旧レシピの `legacy-unlocked` は外部パスの版が未確認。
+   水面の試写には固定が必須。固定前から中身がずれていた素材はハッシュで判別できないため、受け渡し時の確認を省かない。
+
+足音だけを付けて確認する例（60 fpsの場合）。音楽や台詞がある場合は本編集で同じ位置にミックスする。
+
+```sh
+astrally direct smooth takes/comp01/frames takes/steps01 --fps 60 --shutter 0 --audio takes/comp01/steps.wav
+```
 
 ### 初回制作の時間を測る
 
@@ -841,6 +898,41 @@ astrally direct inbetween keys takes/rife60 --character lead --fps 24 --output-f
 位置、関節角、顔や身体の比率、線の揺れ、接点を追う。測点のCSVがあれば `check_spacing.py` で
 移動量、加速度、ジャーク、基準との差を確かめる。上限は同じ動作と見当で根拠を記せる場合に使う。
 数値の大小と実速での見え方を照合し、急変の理由と再検査結果を作業票に残す。
+
+### 顔・袖・手を同じ動作の位相で比べる
+
+タイミングの差と形の差を切り分ける。原画の座標で `roi` を左上X、Y、幅、高さの順に指定し、
+同じ人物の旧版・新版に対応する動作の節目を `phases` に並べる。次は同じ60 fps、同じ範囲の2テイクを使う
+`checks.json` の例。接地は各テイクの `landings` から自動で引き、振り向きの極はタイムシートから指定する。
+
+```json
+{
+  "cut":"C03", "fps":60, "start":0, "endExclusive":48,
+  "phases":[
+    {"name":"left-01","artwork":10},
+    {"name":"turn","artwork":30,"previous":34,"current":28}
+  ],
+  "artwork":[{"frame":20,"artwork":"keys/turn.png","parts":{
+    "face":{"roi":[820,160,240,280],"layer":"lead/face"},
+    "sleeve":{"roi":[640,450,180,280],"layer":"lead/sleeve"},
+    "hand":{"roi":[590,730,150,160],"layer":"lead/hand"}
+  }}]
+}
+```
+
+```sh
+astrally direct cut-report takes/comp02 --reference takes/comp01 --checks checks.json --out review/c03
+```
+
+節目は各版でカット内の昇順とし、比較する全原画を覆う。接地は最初に表示できるコマを使う。
+節目間では動作の進み具合を揃え、最寄りの実コマを選ぶ。中間なら後のコマを使う。
+上の原画20は接地から振り向きの極までの50％。絵が似ているコマを検索して時刻を変えない。
+
+`report.json` の `artwork` と通常の再生は編集時刻を固定する。`phase_artwork` と `phase-frame-*.png`
+には同位相の比較を別に残す。各部位の切り出し、RGB差、マスクがあれば輪郭の重なりと中心のずれを確認する。
+不透明な合成画は[部位別マスク](SakugaTools.md)を用意する。`masks` を使った版で比較コマが動く場合、
+その部位の `phase_masks` に `previous` または `current` の該当コマ用マスクも指定する。
+原動画との指定時刻の照合と全編再生は別途行う。
 
 ### 撮影前に作画の抜けと重複を調べる
 

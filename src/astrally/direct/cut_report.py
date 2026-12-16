@@ -1,16 +1,17 @@
 """One immutable take, one cut. Keep unavailable checks explicit."""
 
+import argparse
 import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageStat
 from pydantic import Field
 
 from astrally.movie.project import Record, Text, read_json, sha256
 
 from . import cut_art, pan_quality
-from .backends import save
+from .backends import Data, save
 from .rife import _png
 
 
@@ -21,23 +22,24 @@ class Checks(Record):
     end: int = Field(le=1_000_000, alias="endExclusive")
     pan: dict[Text, pan_quality.Pan] = Field(default_factory=dict)
     artwork: list[cut_art.Artwork] = Field(default_factory=list)
+    phases: list[cut_art.Phase] = Field(default_factory=list)
     assets: Text | None = None
     playback: bool = False
 
 
-def _mean(rows, key):
+def _mean(rows: list[Data], key: str) -> float | None:
     values = [row[key] for row in rows if row.get(key) is not None]
     return sum(values) / len(values) if values else None
 
 
-def _pixels(folder, row):
+def _pixels(folder: Path, row: Data) -> Image.Image:
     path = folder / "frames" / f"frame-{row['frame']:06d}.png"
     if sha256(path) != row["sha256"]:
         raise ValueError(f"Changed frame: {path}")
     return _png(path).convert("RGBA").convert("RGBa")
 
 
-def _take(args):
+def _take(args: argparse.Namespace) -> tuple[Data, Data, Data | None, str | None]:
     path = args.take / "report.json"
     digest = sha256(path)
     take = read_json(path)
@@ -63,7 +65,7 @@ def _take(args):
     repeats = []
     duplicates = []
     drawings = set()
-    colors = []
+    colors: list[Data] = []
     previous = None
     for i, row in enumerate(rows):
         frame = row["frame"]
@@ -130,7 +132,7 @@ def _take(args):
     return result, take, ref, ref_digest
 
 
-def command(args):
+def command(args: argparse.Namespace) -> Data:
     if not getattr(args, "checks", None):
         if not args.take or getattr(args, "out", None):
             raise ValueError("Provide a take or use --checks with --out")
@@ -148,7 +150,7 @@ def command(args):
     if plan.playback and (len(frames) != end - start or len(frames) < 2):
         raise ValueError("Playback requires artwork for every frame of a multi-frame cut")
     current = previous = None
-    result = dict(frames=end - start, fps=fps, review="pending")
+    result: Data = dict(frames=end - start, fps=fps, review="pending")
     if args.take:
         for folder in (args.take, args.reference):
             if folder and args.out.resolve().is_relative_to(folder.resolve()):
@@ -186,6 +188,20 @@ def command(args):
             cut_art.compare(root, work, spec, fps, current, previous)
             for spec in sorted(plan.artwork, key=lambda key: key.frame)
         ]
+        if plan.phases:
+            matches = cut_art.match_phases(plan.phases, frames, current, previous)
+            result["phase_artwork"] = [
+                cut_art.compare(root, work, spec, fps, current, previous, matches[spec.frame])
+                for spec in sorted(plan.artwork, key=lambda key: key.frame)
+            ]
+            for fixed, aligned in zip(result["artwork"], result["phase_artwork"], strict=True):
+                if fixed["inputs"]["artwork"] != aligned["inputs"]["artwork"] or any(
+                    part["mask_sources"]["artwork"]
+                    != aligned["parts"][name]["mask_sources"]["artwork"]
+                    for name, part in fixed["parts"].items()
+                    if name != "_focus"
+                ):
+                    raise ValueError("Artwork or mask changed between phase and fixed checks")
         if plan.playback:
             result["playback"] = cut_art.playback(work, result["artwork"], fps)
         if sha256(args.checks) != digest:

@@ -170,10 +170,13 @@ def _validate(scene: World) -> None:
             if any(
                 other is not contact
                 and other.joint == contact.joint
-                and other.start <= contact.start < other.end
+                and (
+                    other.start <= contact.start < other.end
+                    or (other.end == contact.start and other.target == contact.target)
+                )
                 for other in scene.contacts
             ):
-                raise ValueError(f"Overlapping support at landing {contact.landing}")
+                raise ValueError(f"Continuous or overlapping support at landing {contact.landing}")
             landings.add(contact.landing)
     for name, actor in scene.characters.items():
         joints = set(actor.joints)
