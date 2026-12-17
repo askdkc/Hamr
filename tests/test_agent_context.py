@@ -107,3 +107,23 @@ def test_camera_request_template() -> None:
     assert json.loads(cli("--json", *args).stdout) == {"path": str(path), "content": template}
     assert json.loads(cli("--json", *args, "--path").stdout) == {"path": str(path)}
     assert cli("docs", "prompts", "../unknown").returncode == 2
+
+
+@pytest.mark.parametrize("mode", ["astrally-cg-production", "japanimation-workflow"])
+def test_anime_studio_is_routed_from_both_production_modes(mode):
+    studio = "astrally-anime-character-studio"
+    receiver = "import sys;sys.stdout.buffer.write(sys.stdin.buffer.read())"
+    flags = ["--japanimation-character"] if mode == "japanimation-workflow" else []
+    result = cli("agent", "run", *flags, "--task", "Reconstruct a stylized head", "--",
+                 sys.executable, "-c", receiver)
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    skills = payload["agent_context"]["skills"]
+    assert f"../{studio}/SKILL.md" in skills[mode]
+    assert "docs/AnimeCharacterStudio.md" in skills[studio]
+    guide = ROOT / "docs/AnimeCharacterStudio.md"
+    assert guide.is_file()
+    assert "AnimeCharacterStudio" in (ROOT / "setup.py").read_text(encoding="utf-8")
+    assert not (ROOT / ".agents/skills" / studio / "scripts").exists()
+    if flags:
+        assert payload["character_prompt"]

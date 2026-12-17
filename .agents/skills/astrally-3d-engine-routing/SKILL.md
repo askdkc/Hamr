@@ -17,6 +17,7 @@ building. See the [recipe and checks](../../../docs/3D-CREATION-WORKFLOW.md).
 | Measured housings, pipes, stage modules, tableware | Sculta | Sections, holes, thickness, joins and clearance |
 | Buckle, jewelry or rigid prop attached to a character | Sculta blank, Blender attachment and finish | Contact and silhouette through a turn and deep bend |
 | Hero vehicle body, face, body, hair, garments, foliage, terrain | Blender | Approved shapes from opposing views, deformation and silhouette |
+| Hands authored in Humanoit | [Humanoit GLB → editable Blender](../../../docs/HumanoitHands.md) | Reopened finger deformation, opposite-hand isolation, art and grip review |
 | Rig, fluids, volumes, FX, camera, lights and motion | Blender | Playback, occlusion, contacts and temporal stability |
 
 For each part in `surface_plan`, [assign detail at the closest framing](../../../docs/3D-CREATION-WORKFLOW.md#形状と質感を分けて設計する).

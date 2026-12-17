@@ -2,6 +2,7 @@ astrally-3d-engine-routing
 astrally-angelo
 astrally-anime-eyes
 astrally-cg-production
+astrally-anime-character-studio
 astrally-cinematography
 astrally-cinematic-review
 astrally-environment-production

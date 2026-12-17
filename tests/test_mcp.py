@@ -503,6 +503,7 @@ def test_stdio(tmp_path):
             skill = "astrally-image-board"
             assert skill in json.loads(await call("astrally_guide"))
             assert await call("astrally_guide", name=skill) == agent_context()["skills"][skill]
+            assert "カメラだけの一周" in await call("astrally_guide", name="anime-character-studio")
             hits = json.loads(await call("astrally_guide", name=skill, query="ａｓｔｒａｌｌｙ"))
             assert hits["matches"][0]["name"] == skill
             assert "astrally" in hits["matches"][0]["excerpt"].lower()

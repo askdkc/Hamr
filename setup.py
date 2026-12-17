@@ -11,6 +11,7 @@ SKILLS = Path("src/astrally/docs/skills.txt").read_text(encoding="utf-8").splitl
 GUIDES = [
     "3D-CREATION-WORKFLOW",
     "AnimeEyes",
+    "AnimeCharacterStudio",
     "AstrallyCostume",
     "AstrallyStudio",
     "AuthoredShots",
@@ -24,6 +25,7 @@ GUIDES = [
     "FiberProduction",
     "Finishing",
     "ImageBoard",
+    "HumanoitHands",
     "JAPANIMATION-WORKFLOW",
     "Metal",
     "MovieWorkflow",

@@ -43,6 +43,9 @@ of character holds, then verify the composite at the approved delivery fps.
 
 ## Anime character modeling basics
 
+Apply [Anime Character Studio](../astrally-anime-character-studio/SKILL.md) alongside the existing
+character prompt and director gates for matched head views and an editable motion check.
+
 To generate an anime character, start with
 `astrally docs japanimation --plan character-modeling` and the
 [seven steps and video observations](references/character-modeling.md).

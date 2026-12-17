@@ -77,6 +77,10 @@ or a remaining defect blocks completion even when scores pass.
 
 ## Mandatory character reconstruction loop
 
+For stylized characters or heads, apply [Anime Character Studio](../astrally-anime-character-studio/SKILL.md)
+for reference intake, held-out views, and separate camera and acting tests.
+It supplements, not replaces, the gates below.
+
 For a version 3 cast, check [opposing references](../../../docs/ImageBoard.md#reference-preflight)
 before solving. Use approved cameras or infer them with
 `astrally board preflight board.lock.json work/reference`. Resolve conflicts

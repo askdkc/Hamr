@@ -640,6 +640,7 @@ def main() -> int:
     from astrally.face.templates.cli import register as register_faces
     from astrally.finish.cli import register as register_finish
     from astrally.harness.cli import register as register_world
+    from astrally.humanoit import register as register_humanoit
     from astrally.master.cli import register as register_master
     from astrally.model import register as register_model
     from astrally.production.board import register as register_board
@@ -650,6 +651,7 @@ def main() -> int:
     register_creation(subparsers)
     register_model(subparsers)
     register_world(subparsers)
+    register_humanoit(subparsers)
     register_catalog(subparsers)
     register_surface(subparsers)
     register_board(subparsers)

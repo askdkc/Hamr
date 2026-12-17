@@ -66,6 +66,7 @@ def context_page(cursor: str, size: int) -> dict:
 def guide_lookup(root: Path, name: str, query: str) -> str:
     paths = skill_paths(root)
     paths["event-review"] = root / "docs/EventReview.md"
+    paths["anime-character-studio"] = root / "docs/AnimeCharacterStudio.md"
     paths["finishing"] = root / "docs/Finishing.md"
     paths["vfx"] = paths["astrally-cg-production"].parent / "references/vfx.md"
     for guide in ("character-modeling", "character-prompt"):
