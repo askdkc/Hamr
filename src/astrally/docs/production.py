@@ -7,7 +7,11 @@ import json
 import sys
 from pathlib import Path
 
-PROMPTS = {"walkthrough": "PhotorealWalkthrough.md", "camera": "CameraRequest.md"}
+PROMPTS = {
+    "walkthrough": "PhotorealWalkthrough.md",
+    "camera": "CameraRequest.md",
+    "face": "PortraitTurntablePrompt.md",
+}
 
 
 def production_root() -> Path:
@@ -138,7 +142,7 @@ def register(commands: argparse._SubParsersAction) -> None:
         nargs="?",
         choices=PROMPTS,
         default="walkthrough",
-        help="Walkthrough prompts (default) or a Blender camera request template",
+        help="Walkthrough (default), Blender camera, or turntable portrait prompt",
     )
     for command in (skills, prompts):
         command.add_argument("--path", action="store_true", help="Print file paths only")

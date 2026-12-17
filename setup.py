@@ -34,6 +34,7 @@ GUIDES = [
     "PortraitInstructions",
     "PortraitLayers",
     "PortraitTextiles",
+    "PortraitTurntablePrompt",
     "ProceduralWorld",
     "PropSync",
     "ReferenceVideo",

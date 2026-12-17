@@ -77,6 +77,15 @@ or a remaining defect blocks completion even when scores pass.
 
 ## Mandatory character reconstruction loop
 
+For a 3D face/head/bust with an approved real 360° turntable, load
+`astrally docs prompts face` or the [turntable portrait prompt](../../../docs/PortraitTurntablePrompt.md)
+before building the base mesh. Preserve source frames and observed camera
+coverage; save base, face-HD and final-HD revisions. Inspect matched clay
+renders with texture and normal maps disabled. Do not use the turntable
+reconstruction for single images, synthesize missing views, or run external
+model/guide stages without separate approval. The existing portrait route
+and artwork acceptance checks remain applicable.
+
 For stylized characters or heads, apply [Anime Character Studio](../astrally-anime-character-studio/SKILL.md)
 for reference intake, held-out views, and separate camera and acting tests.
 It supplements, not replaces, the gates below.

@@ -4,6 +4,11 @@ A vision-capable author inspects a permitted reference locally and supplies **on
 
 The complete templates are [a reference interpretation](../examples/portrait-reference.yaml) and [an original asymmetrical bob](../examples/portrait-bob.yaml). Neither requires an image file at build time. The reference recipe is a private likeness study of Keqing from Genshin Impact. No reference artwork or game assets are embedded in it. Rights in the character remain with their owner.
 
+For an approved real 360° video of the subject, use the
+[turntable reconstruction prompt](PortraitTurntablePrompt.md)
+(`astrally docs prompts face`). This is a separate reference-driven workflow,
+not a change to the YAML portrait engine.
+
 ## Authoring and generation
 
 Ask the image analyst to identify the visible direction, side of each ornament, jaw width, chin height, eye opening, relative iris size, canthus slope, lash grouping, pigment placement, fringe, crown, length and separate locks. Return only fields supported below. Preserve a short observation for each source. Leave uncertain dimensions at defaults. Do not invent source IDs or label a guessed view as observed.
