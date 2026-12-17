@@ -32,6 +32,16 @@ in the [cut sheet](../japanimation-workflow/references/cut.md).
    motion and detail. Reject lost drawing detail or reduced acting even if the residual falls.
    The 30% reduction is a trial target. Keep visual and independent review pending.
 
+## Annotated face-framing locks
+
+Use the [required cut gate](../../../docs/JAPANIMATION-WORKFLOW.md#hair-lock-gate)
+when review directs attention to specific hair. Use the markup to identify the
+lock in approved art, never as a compositing input. Keep each silhouette, mask-side
+lock and brow fringe individually traceable. Use the existing 3D groom for
+occlusion, contact, twist or view-dependent highlights; retain a 2D comparison as
+2D evidence only. Verify the revealed clean plate, partial-alpha boundary and
+protected-face pixels separately. An unchanged face does not prove clean reveals.
+
 ## Repair the first failing stage
 
 | Observation | Repair |

@@ -174,9 +174,16 @@ Review at 0° before testing 45° and 90°. Never use blur to conceal a defect.
    example. Start from approved joint-local RGBA layers. Sample at delivery fps,
    constrain contacts, check bent ink, review suggested breakdowns and inspect every
    frame before hybrid registration. Count rig output separately from drawings.
-   For hair dynamics, plan `hair motion` and apply [hair coherence](../astrally-hair-coherence/SKILL.md).
-   Check pinned guides with `direct motion --guides-only`, then render the actual layers
-   and compare decoded hair crops with `direct hair-quality` before accepting a revision.
+   **Required hair gate:** For every cut with visible hair, record `static` with a reason
+   or list the moving locks by ID in the cut sheet. For any moving lock, run the
+   [per-lock hair gate](../../../docs/JAPANIMATION-WORKFLOW.md#hair-lock-gate) before
+   accepting the composite. Register the approved art or director's markup; inventory
+   the outer silhouette, mask-side/temple locks, bangs and fine foreground wisps.
+   Missing locks, unverified overlap or unreviewed frames block handoff. Apply
+   [hair coherence](../astrally-hair-coherence/SKILL.md) and plan `hair motion`.
+   Use `direct motion --guides-only` and `direct hair-quality` for painted cels.
+   Route changing depth order, contact or moving reflections through the shared 3D groom;
+   do not accept a 2D cel or a guide-only receipt as proof of 3D motion.
    For a 24 to 60 fps RIFE trial use `--fps 24 --output-fps 60` and check off-grid ideals.
    For automatic in-betweens or higher-fps trials, follow the [RIFE-Metal pass](references/rife.md).
    After key approval, pick the indispensable shapes (理想形) from the approved character
