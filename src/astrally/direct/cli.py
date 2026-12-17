@@ -238,6 +238,22 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     vfx.add_argument("take120", type=Path)
     vfx.add_argument("--png", action="store_true", help="Use plain frame-NNNNNN.png directories")
     vfx.add_argument("--max-pulse", type=float, help="Maximum local luma pulse in 8-bit codes")
+    motion = ops.add_parser(
+        "reference-motion", help="Stage unarmed humanoid reference motion for C++ and Metal"
+    )
+    motion.set_defaults(func=main)
+    motion.add_argument("project", type=Path, help="New ozz project directory")
+    motion.add_argument(
+        "--profile",
+        choices=("weight-shift", "lower-and-rise", "low-settle", "ground-transition"),
+        required=True,
+    )
+    motion.add_argument("--fps", type=int, choices=(24, 30, 60, 120), default=60)
+    motion.add_argument(
+        "--mesh", type=Path, help="Target bind mesh; omit all target inputs for mannequin"
+    )
+    motion.add_argument("--rig", type=Path, help="Unanimated ozz target bind rig and skin weights")
+    motion.add_argument("--joint-map", type=Path, help="Target semantic joint-name to index JSON")
     sandbox = ops.add_parser("sandbox", help="Author a local C++ / Metal scene or effect")
     actions = sandbox.add_subparsers(dest="action", required=True)
     for name in ("init", "run"):
@@ -403,6 +419,10 @@ def main(args: argparse.Namespace) -> int:
             result = vfx.check(args.take60, args.take120, args.max_pulse, png=args.png)
             print(json.dumps(result, indent=2))
             return 0 if result["within_limits"] else 1
+        elif op == "reference-motion":
+            from . import reference_motion
+
+            result = reference_motion.command(args)
         elif op == "sandbox":
             from . import sandbox
 

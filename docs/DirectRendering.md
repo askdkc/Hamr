@@ -470,3 +470,53 @@ See [event review](EventReview.md) for retimed cel changes, coverage gaps and in
 
 For pinned Blender scene, camera, pose and opaque-part comparisons without
 screen-space fitting, see [原画と3Dの複数視点照合](CutAlignment.md).
+
+### Reusable unarmed reference motion
+
+`direct reference-motion` stages editable humanoid tracks from authored still-pose references.
+The stock clips are `weight-shift` (transfer weight with both feet down),
+`lower-and-rise` (lower the body, pause, and rise), and `low-settle`
+(ease into a low stance and hold the end pose in the authored take).
+They are neutral animation blocking, not reconstructed motion capture or a prop action.
+Each profile solves the legs to the bind stance at 120 key samples per second.
+The 60 fps default affects output only, not key time or contact positions.
+
+```sh
+astrally direct reference-motion shots/lower --profile lower-and-rise
+# Inspect the generated native sources before running.
+astrally direct sandbox run shots/lower takes/lower --trust-source
+```
+
+With no target flags the project includes an 18-joint diagnostic mannequin.
+For your own humanoid, supply all three of the existing bind mesh, a fresh
+unanimated ozz rig with weights matching its vertices, and a JSON object mapping
+semantic roles to target joint indices:
+
+```sh
+astrally direct reference-motion shots/human --profile low-settle --fps 60 \
+  --mesh model/mesh.json --rig model/bind-rig.json --joint-map model/joint-map.json
+```
+
+Use the generated mannequin's `joint-map.json` as the schema example.
+The target must be upright, Z-up, facing −Y, in metres, and have the specified
+direct parent chains and an ankle above the sole. An incompatible map or
+unreachable stance fails rather than stretching the limb. Extra unmapped
+joints keep their bind locals. This does not skin an unweighted model or
+replace existing animation. The result stores the original target mesh and
+validated editable `rig.json` plus `reference-motion.json` with their SHA-256
+and contact-check data. Use a fresh output directory for every take.
+
+C++ ozz samples the tracks; Metal skins and renders the target mesh.
+The contact check is skeletal ankle position, not boot-mesh contact, balance,
+hand support, collision against clothing or props, or live motion fidelity.
+Reference-motion projects hold the endpoint when their timeline is extended; other ozz templates keep their original looping behavior.
+
+`ground-transition` is a single empty-handed floorwork take rather than a
+collection of separate actions: weight transfer, lowering, hand support,
+and extension of both legs into a one-hand plank. A rear step establishes
+a split stance before the hand lowers. After the palm is placed the front
+foot can move back while the rear toe remains fixed, then the rear foot can
+adjust after the other foot lands. The side-biased
+review view shows the contact change. Wrist support is a skeletal constraint,
+not full hand-mesh collision or cloth contact. Timing is authored between the
+still references, not measured.

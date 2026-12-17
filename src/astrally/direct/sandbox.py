@@ -43,7 +43,12 @@ class Job(BaseModel):
 
 
 def init(
-    project: Path, template: str = "default", mesh: Path | None = None, rig: Path | None = None
+    project: Path,
+    template: str = "default",
+    mesh: Path | None = None,
+    rig: Path | None = None,
+    *,
+    job_override: Job | None = None,
 ) -> Data:
     if mesh is not None or rig is not None:
         if template != "ozz" or mesh is None or rig is None:
@@ -77,7 +82,7 @@ def init(
     project.mkdir(parents=True, exist_ok=False)
     for name, source in sources.items():
         shutil.copyfile(BASE / source, project / name)
-    save(project / "job.json", job.model_dump())
+    save(project / "job.json", (job_override or job).model_dump())
     edit = ["scene.cpp", "scene.metal", "passes.mm", "job.json"]
     if template == "ozz":
         from . import ozz
