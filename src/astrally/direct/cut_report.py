@@ -10,7 +10,7 @@ from pydantic import Field
 
 from astrally.movie.project import Record, Text, read_json, sha256
 
-from . import blocking_checks, cut_art, pan_quality
+from . import blocking_checks, cut_alignment, cut_art, pan_quality
 from .backends import Data, save
 from .rife import _png
 
@@ -23,6 +23,7 @@ class Checks(Record):
     pan: dict[Text, pan_quality.Pan] = Field(default_factory=dict)
     artwork: list[cut_art.Artwork] = Field(default_factory=list)
     phases: list[cut_art.Phase] = Field(default_factory=list)
+    alignment: cut_alignment.Alignment | None = None
     assets: Text | None = None
     playback: bool = False
     blocking: blocking_checks.Blocking | None = None
@@ -136,7 +137,11 @@ def _take(args: argparse.Namespace) -> tuple[Data, Data, Data | None, str | None
 
 def command(args: argparse.Namespace) -> Data:
     if not getattr(args, "checks", None):
-        if not args.take or getattr(args, "out", None):
+        if (
+            not args.take
+            or getattr(args, "out", None)
+            or getattr(args, "require_alignment_pass", False)
+        ):
             raise ValueError("Provide a take or use --checks with --out")
         return _take(args)[0]
     if not args.out:
@@ -151,16 +156,22 @@ def assess(args: argparse.Namespace, *, validate=None) -> Data:
     plan = Checks.model_validate(read_json(args.checks))
     if validate:
         validate(plan)
-    if not args.out and (plan.artwork or plan.phases or args.take):
+    if getattr(args, "require_alignment_pass", False) and not plan.alignment:
+        raise ValueError("--require-alignment-pass needs an alignment check")
+    if not args.out and (plan.artwork or plan.phases or plan.alignment or args.take):
         raise ValueError("Use --out with a new evidence directory")
     start, end, fps = plan.start, plan.end, plan.fps
     if start >= end or not (
-        plan.pan or plan.artwork or plan.assets or plan.blocking or plan.occlusion
+        plan.pan or plan.artwork or plan.assets or plan.blocking or plan.occlusion or plan.alignment
     ):
         raise ValueError("Expected a nonempty cut and at least one check")
     frames = [key.frame for key in plan.artwork]
     if len(set(frames)) != len(frames) or any(not start <= f < end for f in frames):
         raise ValueError("Expected unique artwork frames inside the cut")
+    if plan.alignment and not start <= plan.alignment.frame < end:
+        raise ValueError("Alignment artwork frame must be inside the cut")
+    if plan.alignment and plan.alignment.time == "phase" and not plan.phases:
+        raise ValueError("Phase alignment needs cut phases")
     if plan.playback and (len(frames) != end - start or len(frames) < 2):
         raise ValueError("Playback requires artwork for every frame of a multi-frame cut")
     current = previous = None
@@ -173,6 +184,8 @@ def assess(args: argparse.Namespace, *, validate=None) -> Data:
         if (take["start"], take["endExclusive"], take["fps"]) != (start, end, fps):
             raise ValueError("Check clock differs from take")
         current = args.take, take
+        if plan.alignment and plan.alignment.character != take.get("character"):
+            raise ValueError("Alignment character differs from the take")
         if ref:
             previous = args.reference, ref
             result["reference_sha256"] = ref_digest
@@ -210,8 +223,12 @@ def assess(args: argparse.Namespace, *, validate=None) -> Data:
             cut_art.compare(root, work, spec, fps, current, previous)
             for spec in sorted(plan.artwork, key=lambda key: key.frame)
         ]
+        matches = {}
         if plan.phases:
-            matches = cut_art.match_phases(plan.phases, frames, current, previous)
+            phase_frames = frames
+            if plan.alignment and plan.alignment.time == "phase":
+                phase_frames = sorted({*frames, plan.alignment.frame})
+            matches = cut_art.match_phases(plan.phases, phase_frames, current, previous)
             result["phase_artwork"] = [
                 cut_art.compare(root, work, spec, fps, current, previous, matches[spec.frame])
                 for spec in sorted(plan.artwork, key=lambda key: key.frame)
@@ -224,6 +241,17 @@ def assess(args: argparse.Namespace, *, validate=None) -> Data:
                     if name != "_focus"
                 ):
                     raise ValueError("Artwork or mask changed between phase and fixed checks")
+        if plan.alignment:
+            key = plan.alignment.frame
+            phase = matches[key] if plan.alignment.time == "phase" else None
+            result["alignment"] = cut_alignment.measure(
+                root,
+                work / "alignment",
+                plan.alignment,
+                fps=fps,
+                frame=phase["frames"]["current"] if phase else key,
+                phase=phase,
+            )
         if plan.playback:
             result["playback"] = cut_art.playback(work, result["artwork"], fps)
         if sha256(args.checks) != digest:

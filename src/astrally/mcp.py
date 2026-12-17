@@ -421,6 +421,8 @@ def cut_summary(root, checks, out):
     path = local(root, checks)
 
     def validate(plan):
+        if plan.alignment:
+            raise ValueError("Use the CLI for strict Blender alignment")
         if plan.assets or plan.pan or plan.playback or plan.phases:
             raise ValueError("Use the CLI for asset registries, video, playback or phase checks")
         if plan.blocking:

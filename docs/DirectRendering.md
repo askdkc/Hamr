@@ -465,3 +465,8 @@ Blender deliberately unavailable. Automated tests leave the visual choice
 to an explicit review of rendered evidence.
 
 See [event review](EventReview.md) for retimed cel changes, coverage gaps and independent playback checks at two frame rates.
+
+## Multi-view artwork alignment
+
+For pinned Blender scene, camera, pose and opaque-part comparisons without
+screen-space fitting, see [原画と3Dの複数視点照合](CutAlignment.md).

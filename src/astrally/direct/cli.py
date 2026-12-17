@@ -56,7 +56,12 @@ def register(sub: argparse._SubParsersAction[Any]) -> None:
     cut.add_argument(
         "--checks",
         type=Path,
-        help="Cut clock, blocking, occlusion, pan, artwork or asset checks (JSON)",
+        help="Cut clock, blocking, occlusion, pan, artwork, alignment or asset checks (JSON)",
+    )
+    cut.add_argument(
+        "--require-alignment-pass",
+        action="store_true",
+        help="Return unsuccessful status if strict alignment does not pass; keep its evidence",
     )
     cut.add_argument("--out", type=Path, help="New evidence directory for --checks")
     cut.add_argument("--reference", type=Path, help="Matching reference take for RGB error")
@@ -365,6 +370,9 @@ def main(args: argparse.Namespace) -> int:
             from . import cut_report
 
             result = cut_report.command(args)
+            if args.require_alignment_pass and result["alignment"]["status"] != "pass":
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+                return 1
         elif op == "temporal-quality":
             from .temporal_quality import measure
 
