@@ -24,6 +24,8 @@ GUIDES = [
     "EyeCatalogMetal",
     "FiberProduction",
     "Finishing",
+    "FootageReconstruction",
+    "CinematicLandscapes",
     "ImageBoard",
     "HumanoitHands",
     "JAPANIMATION-WORKFLOW",
@@ -65,6 +67,7 @@ def production_files():
         Path("examples/fiber/parting.json"),
         Path("examples/fiber/study.py"),
         Path("examples/procedural/sections.json"),
+        Path("examples/procedural/cinematic-district.json"),
         *(
             Path("examples/procedural") / folder / name
             for folder in ("", "cinema")
@@ -87,6 +90,7 @@ def production_files():
         skills / "astrally-environment-production/scripts/audit_pair.py",
         skills / "astrally-environment-production/scripts/smoke_test.sh",
         skills / "astrally-threejs/scripts/capture-subject.mjs",
+        skills / "astrally-blender-anything/requirements.txt",
     ]
     for ext in ("py", "cpp", "h", "swift", "sh", "json", "html"):
         files.extend(sorted(Path("tools/japanimation").glob(f"*.{ext}")))
@@ -95,6 +99,11 @@ def production_files():
     for name in SKILLS:
         folder = skills / name
         files.append(folder / "SKILL.md")
+        if name in {"astrally-blender-anything", "astrally-cinematic-landscapes"}:
+            files.extend([folder / "LICENSE", folder / "UPSTREAM.md"])
+        if name == "astrally-blender-anything":
+            files.extend(sorted(folder.glob("scripts/*.py")))
+            files.extend(sorted(folder.glob("scripts/blender/*.py")))
         if name.startswith("blender-"):
             files.extend(sorted(folder.glob("scripts/*.py")))
             files.extend(sorted(folder.glob("assets/addon_template/*.py")))

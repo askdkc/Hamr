@@ -9,6 +9,11 @@ Astra is responsible for the scene's form, style, editing and visual judgment. A
 
 For every walkthrough or filmed environment, use the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md). Its still budget covers the detail and stress checks below. For live-action realism choose 新規制作 or 初版の改善 from the [Japanese walkthrough prompts](../../../docs/PhotorealWalkthrough.md).
 
+Choose the workflow by source before blocking: for rebuilding a filmed location,
+use [measured footage reconstruction](../astrally-blender-anything/SKILL.md).
+For an original city, town, harbor or landscape, use
+[cinematic landscape production](../astrally-cinematic-landscapes/SKILL.md).
+
 1. **Lock the intent before dressing.** Write three observable visual targets and pick a hero viewpoint, a moving route and a stress angle. Separate observed cues from designed/inferred geometry. Record camera pose/projection, timing, display transform, references and asset provenance. Reserve any unused source views before tuning. When a photo is the target, solve framing and vanishing lines before fitting shapes; do not compensate for camera error with geometry.
 2. **Build reusable scene structure.** Separate metric/blockout geometry, protected circulation and landmarks, state-specific dressing, lights, and post. Name assemblies by role. Establish cross-section, human scale, silhouette, foreground/midground/background and contact before high-frequency detail. Toggle the variants from one scene source rather than generating unrelated scenes; preserve agreed boundaries and camera path through the variants. Purposeful changes such as a collapsed roof get an explicit exception, not a looser global tolerance.
 3. **Develop the picture in layers.** First inspect a neutral clay pass and silhouettes. Then set physically motivated key direction, sky/bounce, exposure and surface roughness separately. Use zone-specific wear with an explanation (water appears where it drains, not everywhere), independently review reflection/refraction, contact and volume, then add controlled bloom or lens effects. No post effect should be used to hide bad geometry. Sweep the camera, including outside the hero frame; check screen-space reflections against actual off-screen geometry where it matters.

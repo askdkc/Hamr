@@ -1,0 +1,135 @@
+{
+  "version": "astrally.world/2",
+  "units": "meters",
+  "up_axis": "Z",
+  "seed": 73021,
+  "duration": 1.0,
+  "generators": {
+    "terrain": {
+      "type": "terrain.heightfield",
+      "origin": [
+        0,
+        0,
+        -0.15
+      ],
+      "relief_m": 0,
+      "size_m": 180
+    },
+    "avenue": {
+      "type": "path.road",
+      "points": [
+        [
+          0,
+          -34,
+          0
+        ],
+        [
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          65,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "type": "architecture.district",
+      "origin": [
+        -18,
+        15,
+        -0.15
+      ],
+      "floors": 4,
+      "blocks": 4,
+      "lit": 0.12,
+      "bays": 3
+    },
+    "east": {
+      "type": "architecture.district",
+      "origin": [
+        17,
+        15,
+        -0.15
+      ],
+      "floors": 6,
+      "blocks": 5,
+      "lit": 0.12,
+      "bays": 3
+    },
+    "skyline": {
+      "type": "architecture.district",
+      "origin": [
+        35,
+        53,
+        -0.15
+      ],
+      "floors": 9,
+      "blocks": 3,
+      "lit": 0.1
+    }
+  },
+  "cameras": {
+    "main": {
+      "position": [
+        -4,
+        -40,
+        21
+      ],
+      "position_end": [
+        -2,
+        -29,
+        18
+      ],
+      "target": [
+        0,
+        20,
+        4
+      ],
+      "lens_mm": 29,
+      "ease": true
+    },
+    "street": {
+      "position": [
+        0,
+        -15,
+        1.7
+      ],
+      "target": [
+        0,
+        42,
+        4
+      ],
+      "lens_mm": 28
+    },
+    "reverse": {
+      "position": [
+        -6,
+        42,
+        17
+      ],
+      "target": [
+        0,
+        8,
+        3
+      ],
+      "lens_mm": 34
+    }
+  },
+  "environment": {
+    "sky": [
+      0.38,
+      0.47,
+      0.63
+    ],
+    "power": 2.4,
+    "sun": [
+      -0.75,
+      0.23,
+      0.52
+    ],
+    "fog": 0.004
+  }
+}

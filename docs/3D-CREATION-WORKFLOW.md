@@ -18,6 +18,9 @@
 
 ## 背景を複数の視点から確認する
 
+撮影済みの場所は[実写からの再構築](FootageReconstruction.md)で撮影カメラと寸法根拠を確かめる。
+一から都市・町・港・自然景観を作る場合は[都市・景観制作](CinematicLandscapes.md)を使う。
+
 柱の裏や窓越しの遠景が初めて見えるコマを、先に検査用として取り分ける。
 静止したセットを同じカメラ経路で `astrally world render` の `--plates` で書き出し、
 [Atlas の視点選択と再投影](ProceduralWorld.md#atlas-background-reconstruction)で他の視点から見える範囲を調べる。

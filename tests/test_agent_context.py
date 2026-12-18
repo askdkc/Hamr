@@ -127,3 +127,36 @@ def test_anime_studio_is_routed_from_both_production_modes(mode):
     assert not (ROOT / ".agents/skills" / studio / "scripts").exists()
     if flags:
         assert payload["character_prompt"]
+
+
+@pytest.mark.parametrize(
+    ("name", "guide"),
+    [
+        ("astrally-blender-anything", "FootageReconstruction.md"),
+        ("astrally-cinematic-landscapes", "CinematicLandscapes.md"),
+    ],
+)
+def test_background_workflows_are_routed_and_bundled(name, guide):
+    result = cli("agent", "context")
+    assert result.returncode == 0, result.stderr
+    skills = json.loads(result.stdout)["skills"]
+    for route in (
+        "astrally-cg-production",
+        "astrally-environment-production",
+        "japanimation-workflow",
+    ):
+        assert f"../{name}/SKILL.md" in skills[route]
+    assert guide in skills[name]
+    listing = cli("docs", "skills", name, "--path")
+    assert listing.returncode == 0, listing.stderr
+    folder = Path(listing.stdout.strip()).parent
+    assert (folder / "LICENSE").is_file()
+    assert (folder / "UPSTREAM.md").is_file()
+    assert (folder.parents[2] / "docs" / guide).is_file()
+
+
+def test_city_starter_builds_an_editable_world(tmp_path):
+    recipe = ROOT / "examples/procedural/cinematic-district.json"
+    result = cli("world", "generate", str(recipe), "--coarse", "--out", str(tmp_path / "district"))
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "district" / "manifest.json").is_file()

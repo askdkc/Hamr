@@ -6,6 +6,8 @@ astrally-anime-character-studio
 astrally-cinematography
 astrally-cinematic-review
 astrally-environment-production
+astrally-blender-anything
+astrally-cinematic-landscapes
 astrally-image-board
 astrally-upscale
 astrally-physical-world

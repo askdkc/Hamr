@@ -129,7 +129,9 @@ Preserve prior projects and pins. Simulation results never grant visual approval
 Animate **characters only**, one transparent cel sequence per character. Preserve the
 hand-drawn performance, including intentional exaggeration, line work and timing.
 Use the [CG workflow](../astrally-cg-production/SKILL.md) for the world, backgrounds,
-camera, props, effects, lighting and physical contact. Treat environment and camera
+camera, props, effects, lighting and physical contact. For filmed background
+references use [measured footage reconstruction](../astrally-blender-anything/SKILL.md);
+for authored cities and landscapes use [cinematic landscape production](../astrally-cinematic-landscapes/SKILL.md). Treat environment and camera
 cards as CG handoff instructions. For `astrally docs japanimation --plan cel-cg`, register
 each character to a camera-invisible Cycles mesh. Export the uncomposited world,
 depth and per-frame projections using the [hybrid steps](../../../docs/JAPANIMATION-WORKFLOW.md).
