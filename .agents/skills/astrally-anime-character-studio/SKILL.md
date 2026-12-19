@@ -26,3 +26,12 @@ scope and existing director gates. This is not a new renderer or a preset face.
    [zero-based repair rule](../../../AGENTS.md#zero-based-repair-after-three-consecutive-misses)
    after three verified misses. Separate visual review, technical checks and
    director approval. Do not assign a likeness score to inferred views.
+
+## Before requesting final review
+
+Run `astrally docs studio --character-gate REVIEW.json`. First bind the selected
+editable revision and the approved artwork; then record separate evidence for the
+protected front, a nearby camera reserved before fitting, and real character action.
+Record results by component; unknown or regressed results block a completion claim
+even if another angle improves. Where the gate is unavailable, mark review unverified.
+A zero exit code prepares a review for the director; it is never director approval.

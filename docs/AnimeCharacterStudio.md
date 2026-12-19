@@ -27,3 +27,21 @@ CG制作とJAPANIMATIONで使う、アニメ調キャラクターの造形・修
 - **JAPANIMATION**：[設定指示書と制作順](JAPANIMATION-WORKFLOW.md#アニメキャラクターの3dモデリング基礎) と既存のキャラクタープロンプトを通す。3Dを手描きの参考や不可視プロキシに使う場合も、位相を揃えて頭部・手・髪・衣装の同一性を確認する。
 - **手**：既存環境では [Humanoitの手リグ取り込み](HumanoitHands.md) も利用できる。取り込み検査と、小物を持ったときの指先の形・奥行き・めり込みは別に確認する。
 - **引き継ぎ**：参照版、最良の編集用Blend、比較した角度と時刻、比較画像・動画、残件を保存する。再オープン・ドライバー・画像・動作の確認、目視確認の範囲、監督承認を分ける。抜き出した静止画だけなら、連続再生は未確認と記録する。
+
+## 完成扱いにする前の確認
+
+`astrally docs studio --character-gate REVIEW.json` で、選んだ編集可能な候補と承認済み原画に
+ひも付いたレビューを確認する。正面、調整に使わなかった角度、実際のキャラクター動作を
+別々の証拠で残し、部位ごとに照合する。正面が良くても、隣の視点で頬や襟が崩れた版は戻す。
+一度に全体を変えず、悪化した部位を特定して別の版で直し、同じ条件で再確認する。
+
+JSON の版は `astrally.character-review/1`、対象は `head` または `full_character`。
+`approved_artwork` と `candidate` は相対 `path` と `sha256` の組。
+`reviews` のキーは `approved_front`、`held_out`、`action`。各記録には
+`evidence`（同じ形式のファイル情報）、`candidate_sha256`、`approved_art_sha256`、
+`reviewed_by`、`parts` を置く。静止比較には別々の `camera_id`。動作には短い無音H.264のMP4/MOVと
+整数の `clock: {frames, fps, width, height}` を使い、実デコードで順序と異なるコマを確かめる。
+頭部は `face`、`eyes`、`hair`。全身はさらに `neck_shoulders`、`hands`、`costume`、`accessories`。
+評価は `pass`、`regression`、`unresolved`、`unreviewed`。一つでも未完了なら終了コード2。
+このコマンドが確認するのは証拠のハッシュと記録の充足であり、目視した事実や未使用角度であることを
+ファイル単体から推定しない。終了コード0でも美術の承認は監督が行う。

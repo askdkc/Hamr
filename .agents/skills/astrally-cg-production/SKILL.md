@@ -117,6 +117,14 @@ match and independent visual and geometry checks pass.
 
 ## Production setup
 
+For films, interactive scenes and shot revisions, open `astrally docs studio`
+or the [CG studio production workflow](../../../docs/CG-Studio-Production.md).
+Lock the brief and timed inputs, prove the hardest action first, and review matched
+wire, clay and beauty frames before final export. Check the captured PNGs with
+`astrally docs studio --check PROOF.json`. A technical evidence pass never grants
+visual approval. Preserve the approved art, reuse the existing assets, and do not
+install tools or hand off assets to external suppliers without authorization.
+
 Start from the requested deliverable, approved references, intended display size and motion. Preserve earlier work. Record the input hashes, required checks and budget before changing the asset. Keep working autonomously through measurable repairs within that budget.
 
 For every new or revised film, animation or walkthrough, follow the mandatory [cinematic review](../astrally-cinematic-review/SKILL.md) from planning through playback. Reserve the full-quality sequence for a passing independent still review.

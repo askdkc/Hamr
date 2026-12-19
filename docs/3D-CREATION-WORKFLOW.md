@@ -1,5 +1,8 @@
 # 3D creation workflow
 
+映像・ウォークスルー・新規シーンは [CG制作の9工程](CG-Studio-Production.md)で制作表と検査を決める。
+`astrally docs studio` で作業票と12の実践例を参照し、`--check` で比較素材を検査できる。
+
 アニメ調の人物・頭部は、[Anime Character Studioの参照整理と比較手順](AnimeCharacterStudio.md)で
 原画への再現性と、ポーズを変えたときの破綻を別々に確認する。
 

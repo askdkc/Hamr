@@ -12,6 +12,11 @@ authorized production. Keep the production credo internal.
 
 ## Director and Astra
 
+For a cut or scene, the calling model selected by the user acts as creative director and supplies the
+[director sheet and separate handoffs](references/director.md). Start with
+`astrally docs japanimation --director-brief BRIEF.json`. Accepting a handoff
+is not video approval. Use other authorized creation agents for separate scopes.
+
 Record the human director's audience, theme, intended emotion, story decisions,
 world constraints, look, character appeal, professional references, quality,
 resolution, fps and permitted trade-offs in the [cut sheet](references/cut.md).
@@ -19,7 +24,8 @@ Carry decisions forward. Ask for direction if a choice changes those terms.
 Only the human director can give final artistic approval for a specific revision.
 Keep board GO, independent reviews and final acceptance distinct.
 
-Astra handles execution and technical choices. Before inventing a method,
+The calling model owns direction and coordination; Astrally returns editable work, playable output and evidence.
+Astra is one possible caller. Before inventing a method,
 check professional production sources and existing assets. Compare alternatives
 on the same frames against approved art. Inspect playback, measure time and peak
 memory, and test an edit after reopening. Report costs, limitations and evidence.

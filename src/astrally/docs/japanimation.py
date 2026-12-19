@@ -227,6 +227,11 @@ def show(args: argparse.Namespace) -> int:
     from astrally.docs.production import production_root
 
     try:
+        if getattr(args,"director_brief",None) is not None:
+            from astrally.production.director_packet import compile_packet
+            packet=compile_packet(json.loads(args.director_brief.read_text(encoding="utf-8")))
+            print(json.dumps(packet,ensure_ascii=False,indent=2))
+            return 0
         cards, documents = lookup(
             production_root() / REFERENCES, ids=args.plan, query=args.search, source=args.source
         )
@@ -249,6 +254,8 @@ def show(args: argparse.Namespace) -> int:
 def register(commands: argparse._SubParsersAction) -> None:
     parser = commands.add_parser("japanimation", help="Browse anime scenes and techniques")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--director-brief", type=Path, metavar="BRIEF_JSON",
+                      help="Compile one locked directing brief into separate creation handoffs")
     mode.add_argument("--search", help="Find scene cues in a Japanese cut description or ID")
     mode.add_argument("--source", help="Trace a source ID, title or topic to methods and scenes")
     mode.add_argument("--plan", nargs="+", metavar="ID", help="Combine scene and technique IDs")
